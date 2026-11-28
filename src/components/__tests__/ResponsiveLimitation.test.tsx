@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ResponsiveLimitation, findMobileAlternative } from '@/components/ResponsiveLimitation'
-import { ROUTES } from '@/lib/nav-registry'
+import { ROUTES, type RouteDef } from '@/lib/nav-registry'
 
 function route(id: string) {
   const match = ROUTES.find((candidate) => candidate.id === id)
@@ -10,21 +10,23 @@ function route(id: string) {
 }
 
 describe('ResponsiveLimitation', () => {
-  it('provides a safe registered alternative for every unsupported route', () => {
-    const unsupported = ROUTES.filter((candidate) => candidate.mobile === 'unsupported')
-    expect(unsupported.length).toBeGreaterThan(0)
-    for (const candidate of unsupported) {
-      const alternative = findMobileAlternative(candidate)
-      expect(alternative, `${candidate.id} needs a mobile alternative`).not.toBeNull()
-      expect(alternative?.mobile).not.toBe('unsupported')
-      expect(ROUTES).toContain(alternative)
-    }
+  // No registered route is desktop-only any more, so the mechanism is exercised with a
+  // route derived from a registered one and marked unsupported.
+  const unsupportedRoute = (): RouteDef => ({ ...route('workspace.ide'), mobile: 'unsupported' })
+
+  it('provides a safe registered alternative for an unsupported route', () => {
+    const candidate = unsupportedRoute()
+    const alternative = findMobileAlternative(candidate)
+    expect(alternative, `${candidate.id} needs a mobile alternative`).not.toBeNull()
+    expect(alternative?.mobile).not.toBe('unsupported')
+    expect(ROUTES).toContain(alternative)
   })
 
   it('blocks an unsupported route on mobile and links to the registered alternative', async () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390, writable: true })
+    const unsupported = unsupportedRoute()
     render(
-      <ResponsiveLimitation route={route('workspace.ide')}>
+      <ResponsiveLimitation route={unsupported}>
         <div data-testid="desktop-route">desktop route body</div>
       </ResponsiveLimitation>,
     )
@@ -33,14 +35,14 @@ describe('ResponsiveLimitation', () => {
       expect(screen.getByRole('heading', { name: /needs a larger screen/i })).toBeInTheDocument()
     })
     expect(screen.queryByTestId('desktop-route')).not.toBeInTheDocument()
-    const alternative = findMobileAlternative(route('workspace.ide'))
+    const alternative = findMobileAlternative(unsupported)
     expect(screen.getByRole('link', { name: `Open ${alternative?.label}` })).toHaveAttribute('href', alternative?.path)
   })
 
   it('keeps the route body on a desktop viewport', async () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280, writable: true })
     render(
-      <ResponsiveLimitation route={route('workspace.ide')}>
+      <ResponsiveLimitation route={unsupportedRoute()}>
         <div data-testid="desktop-route">desktop route body</div>
       </ResponsiveLimitation>,
     )
