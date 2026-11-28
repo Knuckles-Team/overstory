@@ -81,3 +81,4 @@ Gates: `pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm build`, `pytest
 
 - `CITY-PACKAGE-R001.1`, `R001.4`, `R002.1`, `R002.3`, `R003.3`, `CITY-SOURCE-R001.3` and `CITY-SOURCE-R002` provide the package API, the operation list and the move that `R002` to `R006` and `R008` consume. Contract: [contracts/arbora-city-package.md](contracts/arbora-city-package.md).
 - `R007` provides the isolation that `CITY-RUNTIME-R001.3` consumes. Contract: [contracts/cross-origin-isolation.md](contracts/cross-origin-isolation.md).
+- `ARBORA-DEPLOY-R019.7` and `ARBORA-DEPLOY-R019.9` provide the sandbox stack and the scenario driver that `R009` consumes. Contract: [contracts/arbora-sandbox.md](contracts/arbora-sandbox.md).
