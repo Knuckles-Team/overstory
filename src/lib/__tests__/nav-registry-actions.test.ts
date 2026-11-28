@@ -8,6 +8,9 @@ const NO_ACTION_REASON: Record<string, string> = {
   'knowledge.object-detail': 'needs an object id in the path',
   'knowledge.table-explorer': 'renders no enabled control until the SQL catalog is served',
   'knowledge.viz': 'four identically named Render controls; no single accessible name',
+  'control-plane.proposals': 'Accept and Reject stay disabled until a proposal and a reason are chosen',
+  'control-plane.project-mode': 'Change mode stays disabled until a different mode is selected',
+  'observability.host-logs': 'Refresh stays disabled until the log source is polling',
   'apps.city': 'capability-gated app',
 }
 

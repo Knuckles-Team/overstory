@@ -321,6 +321,7 @@ export const ROUTES: readonly RouteDef[] = [
     icon: FileCheck2,
     minRole: 'maintainer',
     mobile: 'adapted',
+    actions: [],
     element: lazy(() => import('@/components/views/ProposalReview')),
   },
   {
@@ -332,6 +333,7 @@ export const ROUTES: readonly RouteDef[] = [
     icon: Waypoints,
     minRole: 'user',
     mobile: 'adapted',
+    actions: [{ id: 'control-plane.artifact-graph.ask', role: 'button', name: 'Ask' }],
     element: lazy(() => import('@/components/views/ArtifactGraph')),
   },
   {
@@ -343,6 +345,7 @@ export const ROUTES: readonly RouteDef[] = [
     icon: SlidersHorizontal,
     minRole: 'maintainer',
     mobile: 'adapted',
+    actions: [],
     element: lazy(() => import('@/components/views/ProjectMode')),
   },
   {
@@ -991,6 +994,7 @@ export const ROUTES: readonly RouteDef[] = [
     icon: ScrollText,
     minRole: 'maintainer',
     mobile: 'adapted',
+    actions: [],
     element: lazy(() => import('@/components/views/HostLogView')),
   },
   {
