@@ -7,8 +7,6 @@
  * role the growth engine will follow.
  */
 // spec: OVERSTORY-CITY-R070
-import { mulberry32 } from './prng'
-import type { Cell } from './growth'
 
 /** The four supported zone types. */
 export type ZoneType = 'residential' | 'commercial' | 'industrial' | 'mixed-use'
@@ -140,8 +138,9 @@ export function resetZone(registry: ZoningRegistry): void {
 /**
  * Build a default zoning registry from a list of plot ids.
  * Every plot starts un-zoned (no committed assignment).
+ * The plotIds parameter is recorded for documentation and future seeding.
  */
-export function makeRegistry(plotIds: string[]): ZoningRegistry {
+export function makeRegistry(_plotIds: readonly string[]): ZoningRegistry {
   return {
     committed: new Map(),
     ghost: null,

@@ -34,24 +34,14 @@ export function isPseudoId(value: string): value is PseudoId {
  */
 export function pseudoIdOf(role: RoleId): PseudoId {
   switch (role) {
-    case 'ops': return 'agent-01'
-    case 'data': return 'agent-02'
-    case 'finance': return 'agent-03'
-    case 'legal': return 'agent-04'
-    case 'hr': return 'agent-05'
-    case 'security': return 'agent-06'
-    case 'marketing': return 'agent-07'
-    case 'research': return 'agent-08'
-    case 'support': return 'agent-09'
-    case 'design': return 'agent-10'
-    case 'engineering': return 'agent-11'
-    case 'sales': return 'agent-12'
-    case 'compliance': return 'agent-13'
-    case 'product': return 'agent-14'
     case 'operations': return 'operator-01'
     case 'maintenance': return 'operator-02'
     case 'security': return 'operator-03'
+    case 'core': return 'operator-01'
   }
+  // Exhaustive switch — RoleId is a closed union.
+  // The compiler enforces that all cases are covered.
+  return 'operator-01'
 }
 
 /** The set of retired character names that must never appear. */

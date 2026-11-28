@@ -173,7 +173,6 @@ export function generateFloraPlacements(
 
   const placements: FloraPlacement[] = []
   const cols = Math.ceil(Math.sqrt(count))
-  const rows = Math.ceil(count / cols)
 
   for (let i = 0; i < count; i++) {
     const col = i % cols
