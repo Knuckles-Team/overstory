@@ -23,7 +23,7 @@ describe('city surface (R001)', () => {
     expect(citySurface.capability).toBe('app:city')
     expect(citySurface.webmcpPageIds).toEqual(['apps.city'])
     expect(citySurface.atlasRenderers).toEqual([])
-    expect(citySurface.client).toBe('src/apps/city/api.ts')
+    expect(citySurface.client).toBe('src/apps/city/transport.ts')
   })
 
   it('declares exactly one route: /apps/city, lazy-loaded, user role', () => {

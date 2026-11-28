@@ -12,9 +12,9 @@
 // spec: OVERSTORY-CITYHOST-R003, OVERSTORY-CITYHOST-R001.1
 import { useEffect, useRef, useState } from 'react'
 import { isCitySandbox } from '@/lib/city-sandbox'
-import { CityHandleContext, type CityHandle } from './handleContext'
+import { CityHandleContext, type CityHandle } from '../handleContext'
 import { CityWebMcp } from './CityWebMcp'
-import { createGatewayTransport } from './transport'
+import { createGatewayTransport } from '../transport'
 import '../city.css'
 
 // Package imports — loaded only in the city route chunk.

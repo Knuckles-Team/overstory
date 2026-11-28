@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { PARITY } from '../core/parity'
-import { createCityTools, type CityToolController } from '../webmcp'
+import { buildCityTools, type CityToolController } from '../webmcp'
 import { ROUTES } from '@/lib/nav-registry'
 
 const ROOT = join(__dirname, '..', '..', '..', '..')
@@ -18,7 +18,7 @@ describe('parity', () => {
   it('classifies every registered city tool and lists nothing that is not registered', () => {
     const actions = new Proxy({}, { get: () => vi.fn() }) as never
     const controller = { actions, readContext: () => ({}) } as unknown as CityToolController
-    const tools = createCityTools(controller).map((t) => t.name.replace('overstory.apps.city.', ''))
+    const tools = buildCityTools(controller).map((t) => t.name.replace('overstory.apps.city.', ''))
     expect([...tools].sort()).toEqual(PARITY.map((p) => p.action).sort())
   })
 

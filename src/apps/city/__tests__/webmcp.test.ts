@@ -11,7 +11,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { LayoutEdit } from '../core/layoutEdit'
 import type { CityActions } from '../core/types'
-import { createCityTools, type CityToolContext, type CityToolController } from '../webmcp'
+import { buildCityTools, type CityToolContext, type CityToolController } from '../webmcp'
 
 const signal = new AbortController().signal
 
@@ -73,14 +73,14 @@ function controller(): CityToolController {
 }
 
 const tool = (control: CityToolController, name: string) => {
-  const found = createCityTools(control).find((t) => t.name === name)
+  const found = buildCityTools(control).find((t) => t.name === name)
   expect(found, `the city surface must expose ${name}`).toBeDefined()
   return found as NonNullable<typeof found>
 }
 
 describe('city_webmcp_surface', () => {
   it('exposes the full operator surface as namespaced tools with output schemas', () => {
-    const tools = createCityTools(controller())
+    const tools = buildCityTools(controller())
     expect(tools.map((t) => t.name)).toEqual([
       'overstory.apps.city.get-context',
       'overstory.apps.city.set-view',
@@ -201,7 +201,7 @@ describe('city_webmcp_surface', () => {
 
   it('classifies the read as a read and the rest as confirmed local mutations', () => {
     const classes = Object.fromEntries(
-      createCityTools(controller()).map((t) => [t.name.split('.').at(-1), t.capability?.mutationClass]),
+      buildCityTools(controller()).map((t) => [t.name.split('.').at(-1), t.capability?.mutationClass]),
     )
     expect(classes).toEqual({
       'get-context': 'read',
