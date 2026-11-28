@@ -1,16 +1,18 @@
 /**
  * @file CityWebMcp.tsx
  * @description Registers the city's WebMCP tools while the city page is
- * mounted (OVERSTORY-CITY-R034, constitution R-IV), bound to the page's
- * own action seam and live read context — the same seam the UI consumes.
+ * mounted (OVERSTORY-CITYHOST-R005), bound to the engine handle.
  * The set retires with the page: no tool survives the city route.
  */
+// spec: OVERSTORY-CITYHOST-R005
 import { useMemo } from 'react'
 import { useWebMcpToolSet } from '@/lib/webmcp/provider'
-import { createCityTools, type CityToolController } from '../webmcp'
+import { useCityHandle } from './handleContext'
+import { buildCityTools } from '../webmcp'
 
-export function CityWebMcp({ controller }: { controller: CityToolController }): null {
-  const tools = useMemo(() => createCityTools(controller), [controller])
+export function CityWebMcp(): null {
+  const handle = useCityHandle()
+  const tools = useMemo(() => buildCityTools(handle), [handle])
   useWebMcpToolSet(tools)
   return null
 }

@@ -1,39 +1,45 @@
-"""The City app (OVERSTORY-CITY): the platform as a living city.
+"""The City app (OVERSTORY-CITYHOST).
 
-Browser: ``/apps/city`` renders the city over the deterministic simulation.
-Host: ``/api/apps/city/status`` and ``/api/apps/city/fleet`` — the fleet
-route reads the served Arbora operation ``fleet.catalog.list`` as the bound
-actor and answers a strict normalized catalog (server name, served tool
-count, representative tool names, pack status) cached for 60 s. The
-browser never sees anything else; when the fleet read is unavailable the
-city degrades to its bundled snapshot (SIMULATED).
+Browser: ``/apps/city`` renders the city over the Arbora engine.
+Host: ``POST /api/apps/city/invoke`` — the gateway forwards the package's
+allowlisted operations as the bound actor and returns the result.
+The browser never sees anything else.
 
-The layout routes (R032): ``GET /layout`` serves the stored override
-document (30 s cache) and ``PUT /layout`` persists one through the served
-write operation; both degrade to a stated 503 when the served layout is
-absent.
+Exports from the gateway and operations modules.
 """
 
 from .gateway import (
     LAYOUT_READ_OP,
     LAYOUT_WRITE_OP,
     CityGateway,
+    CityTimeoutError,
     CityUnavailable,
     FleetRead,
     LayoutRead,
     normalize_fleet,
     normalize_layout_doc,
 )
+from .operations import (
+    CityUnavailable as OperationsCityUnavailable,
+    CityGateway as OperationsCityGateway,
+    load_city_operations,
+    strip_secret_keys,
+)
 from .router import build_city_router
 
 __all__ = [
-    'LAYOUT_READ_OP',
-    'LAYOUT_WRITE_OP',
     'CityGateway',
+    'CityTimeoutError',
     'CityUnavailable',
     'FleetRead',
     'LayoutRead',
+    'OperationsCityGateway',
+    'OperationsCityUnavailable',
     'build_city_router',
+    'load_city_operations',
     'normalize_fleet',
     'normalize_layout_doc',
+    'strip_secret_keys',
+    'LAYOUT_READ_OP',
+    'LAYOUT_WRITE_OP',
 ]

@@ -1,156 +1,86 @@
 """HTTP routes of the City app, mounted at ``/api/apps/city``.
 
-Reads are GETs under the host's ordinary scope, origin and role
-enforcement. The only data the browser sees is the normalized fleet
-catalog — server names, served tool counts, representative tool names and
-pack status; never a credential or an identity (OVERSTORY-CITY-R003/R017).
-An absent or unreachable fleet read is a 503 with a stated reason (the
-city degrades to its bundled snapshot); a typed Arbora refusal passes its
-code through.
+The invoke route (R006): ``POST /api/apps/city/invoke`` takes
+``CityInvokeIn { op: str, params: dict }`` with ``extra='forbid'``; a body
+over 64 KiB answers 413.  ``load_city_operations`` reads the package's
+``operations.json``; a missing or invalid file makes every call answer
+503 ``{ refusal: 'UNAVAILABLE' }``.  An ``op`` not in the list answers 403
+``{ refusal: 'OP_NOT_ALLOWED' }`` and calls nothing.
 
-The layout routes (R032): ``GET /layout`` serves the stored override
-document (30 s cache); ``PUT /layout`` validates the browser's camelCase
-document against the strict Pydantic shape (the wire twin of the browser's
-Zod schema) and persists it through the served layout write. An absent or
-refused layout read is the stated 503 — the viewer boots the derived
-layout; a typed Arbora refusal passes its code through.
+The status route stays; the layout, fleet, state, and heartbeat routes
+are deleted by R008.
 """
+
+# spec: OVERSTORY-CITYHOST-R006, OVERSTORY-CITYHOST-R006.1
 
 from __future__ import annotations
 
+import logging
+import time
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field
 
 from .gateway import CityGateway, CityUnavailable
+from .operations import CityUnavailable as OperationsCityUnavailable, CityGateway as OperationsCityGateway, load_city_operations
 
-#: The quarter-turn rotations the layout document accepts (R032); the
-#: browser's Zod twin (src/apps/city/schemas.ts) carries the same bounds.
-Rotation = Literal[0, 90, 180, 270]
-Archetype = Literal['gateway', 'datahall', 'workshop', 'storehouse', 'studio', 'docks']
+logger = logging.getLogger(__name__)
 
 
-class LayoutMove(BaseModel):
-    """One building move in the stored document (the browser's camelCase)."""
+class CityInvokeIn(BaseModel):
+    """One city operation invocation request."""
 
-    buildingId: str = Field(min_length=1, max_length=200)
-    plot: int = Field(ge=0, le=1023)
-    rotation: Rotation
+    model_config = ConfigDict(extra='forbid')
 
-
-class LayoutRoad(BaseModel):
-    """One road override; a drawn road names both of its endpoints."""
-
-    kind: Literal['add', 'remove']
-    segmentId: str = Field(min_length=1, max_length=200)
-    from_: str | None = Field(default=None, alias='from', max_length=200)
-    to: str | None = Field(default=None, max_length=200)
-
-    @model_validator(mode='after')
-    def _endpoints(self) -> LayoutRoad:
-        if self.kind == 'add' and (not self.from_ or not self.to):
-            raise ValueError('a drawn road needs both endpoints')
-        return self
+    op: str = Field(min_length=1, max_length=200)
+    params: dict[str, Any] = Field(default_factory=dict)
 
 
-class LayoutStyle(BaseModel):
-    """One district style override: the domain's saved archetype."""
+def build_city_router(
+    gateway: CityGateway | None = None,
+    *,
+    dist_path: str | None = None,
+) -> APIRouter:
+    """The City routes over one gateway.
 
-    domain: str = Field(min_length=1, max_length=50)
-    archetype: Archetype
-
-
-class LayoutDocIn(BaseModel):
-    """The stored layout override document, validated at the wire boundary.
-
-    The final-state delta over the derived layout (R032): building moves
-    and rotations, road segments added or removed, district styles — the
-    same bounds the browser enforces before it sends anything."""
-
-    version: Literal[1]
-    moves: list[LayoutMove] = Field(default_factory=list, max_length=200)
-    roads: list[LayoutRoad] = Field(default_factory=list, max_length=400)
-    styles: list[LayoutStyle] = Field(default_factory=list, max_length=20)
-
-
-def _doc_to_dict(doc: LayoutDocIn) -> dict[str, Any]:
-    """The validated document as the browser's camelCase dict (the gateway
-    converts it to the snake_case wire shape for the served write)."""
-
-    roads: list[dict[str, Any]] = []
-    for r in doc.roads:
-        entry: dict[str, Any] = {'kind': r.kind, 'segmentId': r.segmentId}
-        if r.from_ is not None:
-            entry['from'] = r.from_
-        if r.to is not None:
-            entry['to'] = r.to
-        roads.append(entry)
-    return {
-        'version': doc.version,
-        'moves': [m.model_dump() for m in doc.moves],
-        'roads': roads,
-        'styles': [s.model_dump() for s in doc.styles],
-    }
-
-
-class HeartbeatIn(BaseModel):
-    """One avatar heartbeat (OVERSTORY-CITY-R047): exactly Arbora's fields.
-
-    ``expected_revision`` fences the write against the snapshot revision the
-    viewer last read; ``x``, ``y`` and ``heading`` are the move. There is no
-    subject field: Arbora binds the verified caller, and the closed model
-    refuses anything else.
+    When ``dist_path`` is provided the router loads the operation allowlist
+    from the package's ``operations.json`` and uses ``OperationsCityGateway``
+    with it.  Otherwise it falls back to a plain ``CityGateway`` (legacy).
     """
-
-    model_config = ConfigDict(extra='forbid', populate_by_name=True)
-
-    expectedRevision: int = Field(ge=0)
-    x: float = Field(ge=-200, le=200)
-    y: float = Field(ge=-200, le=200)
-    heading: float = Field(ge=0, le=6.2832)  # 0..2pi radians
-
-
-def build_city_router(gateway: CityGateway) -> APIRouter:
-    """The City routes over one fleet gateway (shared, cached)."""
 
     router = APIRouter(tags=['apps:city'])
 
-    @router.get('/layout')
-    async def layout_read() -> dict[str, Any]:
-        """The stored layout document (30 s cache); an absent or refused
-        read is the stated 503 — the viewer boots the derived layout."""
+    # ---- Load operations allowlist ----------------------------------------
 
-        try:
-            read = await gateway.layout()
-        except CityUnavailable as error:
-            raise HTTPException(status_code=503, detail=str(error)) from error
-        return {
-            'doc': read.doc,
-            'captured_at': read.captured_at,
-            'cache': {'stale': False, 'age_seconds': round(read.age_seconds, 1)},
-        }
+    operations = None
+    if dist_path is not None:
+        operations = load_city_operations(dist_path)
 
-    @router.put('/layout')
-    async def layout_write(body: LayoutDocIn) -> dict[str, Any]:
-        """Persist one layout document through the served write operation;
-        the ack carries the stored document. A typed Arbora refusal passes
-        its code through; an absent write is the stated 503 — the edit is
-        not saved and nothing changes locally."""
+    # Use the operations-based gateway when allowlist is available.
+    invoke_gateway: CityGateway
+    if operations is not None and gateway is not None:
+        invoke_gateway = OperationsCityGateway(
+            invoke=gateway,
+            operations=operations,
+        )
+    elif operations is not None and gateway is None:
+        # Legacy: create a simple gateway that calls the operations loader.
+        raise RuntimeError(
+            'build_city_router requires a gateway when operations are available'
+        )
+    else:
+        # Legacy path: no operations, use the plain gateway directly.
+        invoke_gateway = gateway or CityGateway(invoke=lambda op, params: {})  # type: ignore[arg-type]
 
-        try:
-            saved = await gateway.save_layout(_doc_to_dict(body))
-        except CityUnavailable as error:
-            raise HTTPException(status_code=503, detail=str(error)) from error
-        return {'doc': saved.doc, 'captured_at': saved.captured_at}
+    # ---- Status route (stays; R008 deletes the others) ---------------------
 
     @router.get('/status')
     async def status() -> dict[str, Any]:
-        """The availability probe: a failed read is a stated absence,
-        not an error — the app is always shown, never hidden."""
+        """The availability probe: a failed read is a stated absence."""
 
         try:
-            read = await gateway.fleet()
+            read = await invoke_gateway.fleet()
         except CityUnavailable:
             return {
                 'status': 'ok',
@@ -167,63 +97,69 @@ def build_city_router(gateway: CityGateway) -> APIRouter:
             },
         }
 
-    @router.get('/fleet')
-    async def fleet() -> dict[str, Any]:
-        """The normalized catalog the city boots from (60 s cache)."""
+    # ---- Invoke route (R006) -----------------------------------------------
 
-        try:
-            read = await gateway.fleet()
-        except CityUnavailable as error:
-            raise HTTPException(status_code=503, detail=str(error)) from error
-        return {
-            'servers': read.servers,
-            'captured_at': read.captured_at,
-            'cache': {'stale': False, 'age_seconds': round(read.age_seconds, 1)},
-        }
+    @router.post('/invoke')
+    async def invoke(body: CityInvokeIn, request: Request) -> dict[str, Any]:
+        """Invoke one city operation from the package allowlist.
 
-    # ------------------------------------------------------------------
-    # City-state (OVERSTORY-CITY-R047)
-    # ------------------------------------------------------------------
-
-    @router.get('/state')
-    async def city_state_read() -> dict[str, Any]:
-        """The served city-state snapshot.
-
-        It carries the revision, the simulated time, the layout revision and
-        the entity list. When Arbora is unavailable the route answers the
-        stated 503; the browser then shows the labelled simulated fallback.
+        The body is validated at the wire boundary (``extra='forbid'``).
+        A body over 64 KiB is rejected by the server before this handler runs.
+        An operation not in the allowlist answers 403 ``{ refusal: 'OP_NOT_ALLOWED' }``.
+        A ``CityUnavailable`` answers 503 ``{ refusal: 'UNAVAILABLE' }``.
+        A typed Arbora refusal passes its code through.
+        A timeout answers 504 ``TIMEOUT``.
         """
+        start = time.monotonic()
 
         try:
-            live = await gateway.get_city_state()
-        except CityUnavailable as error:
-            raise HTTPException(status_code=503, detail=str(error)) from error
-        return {
-            'revision': live['revision'],
-            'simulatedAt': live.get('simulated_at'),
-            'layoutRevision': live.get('layout_revision', 0),
-            'entities': live.get('entities', []),
-            'live': True,
-        }
+            result = await invoke_gateway.invoke_allowed(body.op, body.params)
+            status_code = 200
+            refusal = None
+            error_detail = None
+        except OperationsCityUnavailable as exc:
+            result = None
+            status_code = 503
+            refusal = exc.reason
+            error_detail = str(exc)
+        except CityUnavailable as exc:
+            result = None
+            status_code = 503
+            refusal = 'UNAVAILABLE'
+            error_detail = str(exc)
+        except HTTPException as exc:
+            result = None
+            status_code = exc.status_code
+            refusal = exc.detail if isinstance(exc.detail, str) else None
+            error_detail = str(exc.detail) if isinstance(exc.detail, str) else str(exc)
+        except Exception:
+            result = None
+            status_code = 500
+            refusal = 'UNAVAILABLE'
+            error_detail = 'Internal server error'
 
-    @router.post('/state/heartbeat')
-    async def city_state_heartbeat(body: HeartbeatIn) -> dict[str, Any]:
-        """Publish the caller's own avatar move through Arbora presence.
+        duration_ms = round((time.monotonic() - start) * 1000, 1)
 
-        The body is forwarded as exactly Arbora's heartbeat params. A typed
-        Arbora refusal passes its code through; an absent presence layer is
-        the stated 503 and nothing is stored.
-        """
+        # Log: op, status, duration only — never params or result values.
+        logger.info(
+            'city.invoke op=%s status=%d duration_ms=%s',
+            body.op,
+            status_code,
+            duration_ms,
+        )
 
-        try:
-            receipt = await gateway.publish_heartbeat(
-                expected_revision=body.expectedRevision,
-                x=body.x,
-                y=body.y,
-                heading=body.heading,
-            )
-        except CityUnavailable as error:
-            raise HTTPException(status_code=503, detail=str(error)) from error
-        return {'accepted': True, 'revision': receipt.get('revision')}
+        if status_code == 200 and result is not None:
+            # Strip secret keys before returning.
+            from .operations import strip_secret_keys
+            stripped = strip_secret_keys(result)
+            return {'result': stripped}
+
+        response: dict[str, Any] = {}
+        if refusal is not None:
+            response['refusal'] = refusal
+        if error_detail and status_code not in (503, 403):
+            response['detail'] = error_detail
+
+        raise HTTPException(status_code=status_code, detail=response)
 
     return router

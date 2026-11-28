@@ -26,9 +26,12 @@
     "format": "prettier --write",
     "lint": "eslint",
     "lint-fix": "eslint --fix --quiet",
-    "dev": "vite",
+    "dev": "pnpm run city:kit && vite",
+    "predev": "pnpm run city:kit",
     "dev:server": "uv run python -m overstory.server --port 38001",
-    "build": "node scripts/no_fabrication_gate.mjs && pnpm run site:assets:test && pnpm run site:assets && pnpm run site:assets:check && pnpm run site:config:check && pnpm run site:image-alt:check && pnpm run site:brand:check && tsc -b && vite build && node scripts/publish-dist.mjs",
+    "city:kit": "arbora-city-kit --out public/city-kit",
+    "build": "pnpm run city:kit && node scripts/no_fabrication_gate.mjs && pnpm run site:assets:test && pnpm run site:assets && pnpm run site:assets:check && pnpm run site:config:check && pnpm run site:image-alt:check && pnpm run site:brand:check && tsc -b && vite build && node scripts/publish-dist.mjs",
+    "prebuild": "pnpm run city:kit",
     "preview": "vite preview --outDir agent/overstory/dist",
     "test": "vitest run",
     "test:ui": "vitest --ui",
@@ -46,6 +49,7 @@
     "dist"
   ],
   "dependencies": {
+    "@knuckles-team/arbora-city": "^0.1.0",
     "@ai-sdk/mcp": "^2.0.78",
     "@ai-sdk/react": "^4.0.147",
     "@mcpc-tech/acp-ai-provider": "^0.3.9",

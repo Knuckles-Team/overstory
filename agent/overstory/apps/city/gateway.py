@@ -124,6 +124,10 @@ class CityUnavailable(Exception):
     """The fleet catalog, or the capability a route needs, is not available."""
 
 
+class CityTimeoutError(Exception):
+    """The operation exceeded the gateway timeout."""
+
+
 @dataclass(frozen=True)
 class FleetRead:
     """One normalized, whitelisted fleet catalog read.
@@ -628,6 +632,32 @@ class CityGateway:
         except Exception as error:
             raise _classified(error) from error
         return value
+
+    # ------------------------------------------------------------------
+    # Invoke gateway (OVERSTORY-CITYHOST-R006)
+    # ------------------------------------------------------------------
+
+    async def invoke_allowed(
+        self,
+        op: str,
+        params: dict[str, Any],
+    ) -> Any:
+        """Run the operation as the bound actor with a 10 s timeout.
+
+        Returns the ``result`` value.  Raises:
+          - :class:`CityUnavailable` (503) when the gateway is unavailable.
+          - :class:`CityTimeoutError` (504) on timeout.
+          - :class:`HTTPException` for typed Arbora refusals (409).
+        """
+        try:
+            result = await asyncio.wait_for(self._invoke(op, params), timeout=10.0)
+            return result
+        except TimeoutError:
+            raise CityTimeoutError('The operation exceeded its deadline') from None
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise CityUnavailable('The operation is not available') from exc
 
     # ------------------------------------------------------------------
     # City-state (OVERSTORY-CITY-R047)

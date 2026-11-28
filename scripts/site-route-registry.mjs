@@ -121,6 +121,14 @@ function scalarBoolean(object, field) {
   return new RegExp(`\\b${field}\\s*:\\s*(true|false)`).exec(object)?.[1] === 'true'
 }
 
+function scalarStringOrEnum(object, field) {
+  const pattern = new RegExp(`\\b${field}\\s*:\\s*(['"])(.*?)\\1`).exec(object)
+  if (pattern) return pattern[2]
+  // Check for enum values like 'cross-origin'
+  const enumPattern = new RegExp(`\\b${field}\\s*:\\s*(['"])([^'"]+)\\1`).exec(object)
+  return enumPattern?.[2]
+}
+
 function routeRecord(object, sourceName) {
   const id = scalarString(object, 'id')
   const path = scalarString(object, 'path')
@@ -131,6 +139,7 @@ function routeRecord(object, sourceName) {
     visibility: scalarString(object, 'visibility') ?? 'private',
     indexable: scalarBoolean(object, 'indexable'),
     canonicalPath: scalarString(object, 'canonicalPath'),
+    isolation: scalarStringOrEnum(object, 'isolation') ?? undefined,
   }
 }
 
@@ -197,9 +206,14 @@ export function projectStaticRouteMetadata(routes) {
 
 /** Build-only handoff used by the Python SPA server for truthful HTTP status. */
 export function projectSpaRouteManifest(routes) {
+  const regularRoutes = routes.filter((route) => route.path !== '*').map((route) => route.path)
+  const isolatedRoutes = routes
+    .filter((route) => route.isolation === 'cross-origin')
+    .map((route) => route.path)
   return {
-    schema_version: 1,
-    routes: routes.filter((route) => route.path !== '*').map((route) => route.path),
+    schema_version: 2,
+    routes: regularRoutes,
+    isolated_routes: isolatedRoutes,
   }
 }
 

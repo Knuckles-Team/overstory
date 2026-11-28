@@ -91,7 +91,7 @@ _REMOTE_DEFAULT_BURST = 40.0
 _MAX_WEBSOCKET_MESSAGE_BYTES = 1024 * 1024
 _MAX_BEARER_TOKEN_BYTES = 16 * 1024
 _SPA_ROUTE_MANIFEST_FILENAME = 'spa-routes.json'
-_SPA_ROUTE_MANIFEST_SCHEMA_VERSION = 1
+_SPA_ROUTE_MANIFEST_SCHEMA_VERSION = 2
 _SPA_FALLBACK_EXEMPT_PREFIXES = ('api', 'chat', 'configure', 'mcp', 'a2a', 'ag-ui')
 ApplicationComposer = Callable[[FastAPI], None]
 # `/api/enhanced/sessions` (D-WUI-27, D-WUI-33) is deliberately NOT here: nav-registry.ts
@@ -727,6 +727,26 @@ def _is_html_response_start(message: Any) -> bool:
     )
 
 
+def _matches_isolated_route(path: str, patterns: list[str]) -> bool:
+    """Whether ``path`` matches one of the isolated route patterns."""
+
+    for pattern in patterns:
+        if path == pattern or path.startswith(pattern + '/'):
+            return True
+    return False
+
+
+def _isolation_headers(path: str, patterns: list[str]) -> list[tuple[bytes, bytes]]:
+    """COOP and COEP for isolated routes."""
+
+    if _matches_isolated_route(path, patterns):
+        return [
+            (b'cross-origin-opener-policy', b'same-origin'),
+            (b'cross-origin-embedder-policy', b'require-corp'),
+        ]
+    return []
+
+
 def _nonce_html_document(
     start: Any, body: bytes, policy: bytes
 ) -> tuple[list[tuple[bytes, bytes]], bytes, bytes]:
@@ -751,6 +771,8 @@ class SecurityHeadersMiddleware:
     """Attach browser hardening and prevent API responses from being cached.
 
     HTML documents are buffered so each one carries its own style nonce.
+    Isolated route patterns come from the SPA manifest's ``isolated_routes``
+    field; matching HTML responses get COOP and COEP headers.
     """
 
     def __init__(
@@ -758,11 +780,13 @@ class SecurityHeadersMiddleware:
         app: Any,
         *,
         content_security_policy: str = _DEFAULT_CONTENT_SECURITY_POLICY,
+        isolated_route_patterns: list[str] | None = None,
     ) -> None:
         if any(character in content_security_policy for character in ('\r', '\n')):
             raise RuntimeError('Invalid Overstory content security policy')
         self.app = app
         self.content_security_policy = content_security_policy.encode('ascii')
+        self.isolated_route_patterns = isolated_route_patterns or []
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         if scope.get('type') != 'http':
@@ -782,13 +806,17 @@ class SecurityHeadersMiddleware:
                     await self._send_html(held, send, no_store=no_store)
                 return
             if message.get('type') == 'http.response.start':
+                headers = _hardened_response_headers(
+                    list(message.get('headers') or []),
+                    content_security_policy=self.content_security_policy,
+                    no_store=no_store,
+                )
+                # Add isolation headers for matching routes.
+                iso_headers = _isolation_headers(path, self.isolated_route_patterns)
+                headers.extend(iso_headers)
                 message = {
                     **message,
-                    'headers': _hardened_response_headers(
-                        list(message.get('headers') or []),
-                        content_security_policy=self.content_security_policy,
-                        no_store=no_store,
-                    ),
+                    'headers': headers,
                 }
             await send(message)
 
@@ -2252,6 +2280,7 @@ def _ensure_security_headers_middleware(
     app: FastAPI,
     *,
     content_security_policy: str,
+    isolated_route_patterns: list[str] | None = None,
 ) -> None:
     """Install the response hardening boundary outside every application route."""
 
@@ -2262,6 +2291,7 @@ def _ensure_security_headers_middleware(
         app.add_middleware(
             SecurityHeadersMiddleware,
             content_security_policy=content_security_policy,
+            isolated_route_patterns=isolated_route_patterns,
         )
 
 
@@ -2415,7 +2445,13 @@ def _valid_spa_route_pattern(value: Any) -> bool:
 
 
 def _parse_spa_route_manifest(payload: Any) -> tuple[str, ...] | None:
-    """Validate the route-manifest schema without accepting partial input."""
+    """Validate the route-manifest schema without accepting partial input.
+
+    Schema version 2 adds ``isolated_routes``; older versions (without it)
+    are refused so the middleware can never serve COOP/COEP to an unknown
+    path.  A manifest whose ``isolated_routes`` is not a subset of
+    ``routes`` is also refused.
+    """
 
     if not isinstance(payload, dict) or payload.get('schema_version') != (
         _SPA_ROUTE_MANIFEST_SCHEMA_VERSION
@@ -2428,6 +2464,19 @@ def _parse_spa_route_manifest(payload: Any) -> tuple[str, ...] | None:
         return None
     if len(routes) != len(set(routes)):
         return None
+
+    # Schema version 2+: read the optional ``isolated_routes`` field.
+    isolated: list[str] | None = payload.get('isolated_routes')
+    if isolated is not None:
+        if not isinstance(isolated, list):
+            return None
+        for item in isolated:
+            if not _valid_spa_route_pattern(item):
+                return None
+        if set(isolated) - set(routes):
+            # isolated_routes contains a path not in routes — refuse.
+            return None
+
     return tuple(routes)
 
 
@@ -2463,6 +2512,29 @@ def _load_spa_route_patterns(dist_path: Path) -> tuple[str, ...]:
         )
         return ()
     return routes
+
+
+def _load_isolated_route_patterns(dist_path: Path) -> list[str]:
+    """Load the isolated route patterns from the SPA route manifest.
+
+    Returns an empty list when the manifest is missing, invalid, or
+    schema-version 1 (which has no ``isolated_routes`` field).
+    """
+
+    manifest_path = dist_path / _SPA_ROUTE_MANIFEST_FILENAME
+    try:
+        payload = json.loads(manifest_path.read_text(encoding='utf-8'))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return []
+
+    if not isinstance(payload, dict):
+        return []
+    if payload.get('schema_version') != _SPA_ROUTE_MANIFEST_SCHEMA_VERSION:
+        return []
+    isolated = payload.get('isolated_routes')
+    if not isinstance(isolated, list):
+        return []
+    return [i for i in isolated if _valid_spa_route_pattern(i)]
 
 
 def _matches_spa_route(path: str, route_patterns: tuple[str, ...]) -> bool:
@@ -2876,9 +2948,11 @@ def create_agent_web_app(
             mint_graph_session=mint_graph_session,
             session_boundary=session_boundary,
         )
+    isolated_patterns = _load_isolated_route_patterns(dist_path)
     _ensure_security_headers_middleware(
         app,
         content_security_policy=content_security_policy,
+        isolated_route_patterns=isolated_patterns,
     )
     # Starlette prepends later middleware. Install Host validation after the
     # OIDC owner so malformed/disallowed Host never reaches `/auth/*`.
