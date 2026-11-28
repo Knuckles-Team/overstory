@@ -31,3 +31,4 @@ Governing spec: [spec.md](spec.md).
 ## Quality and release proof
 
 `pnpm test -- src/apps/city src/lib/__tests__/route-isolation.test.tsx`, `pytest agent/overstory/__tests__/test_city_invoke.py agent/overstory/__tests__/test_route_isolation.py`, and `pnpm exec playwright test -c e2e/city-isolation.config.ts` cover every row. `pnpm build` and `node --test scripts/city-chunk.test.mjs scripts/city-cutover.test.mjs` are the release proof.
+| T-015 | `OVERSTORY-CITYHOST-R009` | Browser | The real sandbox stack from `arbora-sandbox up`. Then `arbora-sandbox drive outage`, and Chromium on `/apps/city`. | `e2e/city-sandbox-stack.browser.ts::scenario_events_appear_in_the_city_on_the_sandbox_stack`: the fire shows at the observatory building and the provenance is `live`. The test then stops the stack with `arbora-sandbox down`. | planned |

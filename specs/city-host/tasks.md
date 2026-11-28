@@ -18,3 +18,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [ ] T012 [US3] OVERSTORY-CITYHOST-R007.4 Implement and bind the test for Browser proof: the city shares memory, and other pages are unchanged.
 - [ ] T013 [US3] OVERSTORY-CITYHOST-R007 Prove the rollup through its child rows: The city page is cross-origin isolated, and no other page is (rollup).
 - [ ] T014 [US4] OVERSTORY-CITYHOST-R008 Implement and bind the test for Hard cutover: the moved code and specs leave overstory.
+- [ ] T015 [US1] OVERSTORY-CITYHOST-R009 Implement and bind the test for The host runs the city route against the sandbox Arbora with no mocks.
