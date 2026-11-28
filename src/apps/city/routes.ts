@@ -31,6 +31,7 @@ export const APP_ROUTES: readonly RouteDef[] = [
           },
         }
       : {}),
+    actions: [],
     element: lazy(() => import('./components/CityPage')),
   },
 ]
