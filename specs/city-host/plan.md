@@ -4,12 +4,12 @@ Governing spec: [spec.md](spec.md). Rows: [requirements.md](requirements.md).
 
 ## Summary
 
-The page calls `mountCity` from `arbora-city/engine` with an Arbora source whose transport posts to `POST /api/apps/city/invoke`. The host allowlists the package's `operations.json` and calls Arbora as the bound actor. The route manifest marks `/apps/city` isolated, the security middleware sends COOP and COEP on that document only, and crossing the boundary loads a new document.
+The page calls `mountCity` from `@knuckles-team/arbora-city/engine` with an Arbora source whose transport posts to `POST /api/apps/city/invoke`. The host allowlists the package's `operations.json` and calls Arbora as the bound actor. The route manifest marks `/apps/city` isolated, the security middleware sends COOP and COEP on that document only, and crossing the boundary loads a new document.
 
 ## Technical Context
 
 - **Language/Version**: TypeScript 6.0 (strict) with React 19 in the browser; Python 3.14 with FastAPI in the host
-- **Primary Dependencies**: `arbora-city` ^0.1.0, `three` 0.186, `zod` 4.6, `vite` 8, `vitest` 5, `@playwright/test`; FastAPI and pydantic in the host
+- **Primary Dependencies**: `@knuckles-team/arbora-city` ^0.1.0, `three` 0.186, `zod` 4.6, `vite` 8, `vitest` 5, `@playwright/test`; FastAPI and pydantic in the host
 - **Storage**: N/A: the host caches one catalog read for 60 s in memory
 - **Testing**: Vitest under `src/**/__tests__/`, pytest under `agent/overstory/__tests__/`, node tests under `scripts/`, Playwright under `e2e/`
 - **Target Platform**: Evergreen browsers; the overstory FastAPI host
@@ -75,7 +75,7 @@ Gates: `pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm build`, `pytest
 
 ## Production caller chain
 
-`/apps/city` -> `CityPage` -> `mountCity` (`arbora-city/engine`) -> `createArboraSource(createGatewayTransport())` -> `POST /api/apps/city/invoke` -> `CityGateway.invoke_allowed` -> Arbora `invoke`. Document load -> `SecurityHeadersMiddleware` -> COOP and COEP for `/apps/city`. Obsolete paths deleted by `R008`: the `EventSource('/avatar/presence')` client of `src/apps/city/api.ts` and the routes `/fleet`, `/layout`, `/state` and `/state/heartbeat`.
+`/apps/city` -> `CityPage` -> `mountCity` (`@knuckles-team/arbora-city/engine`) -> `createArboraSource(createGatewayTransport())` -> `POST /api/apps/city/invoke` -> `CityGateway.invoke_allowed` -> Arbora `invoke`. Document load -> `SecurityHeadersMiddleware` -> COOP and COEP for `/apps/city`. Obsolete paths deleted by `R008`: the `EventSource('/avatar/presence')` client of `src/apps/city/api.ts` and the routes `/fleet`, `/layout`, `/state` and `/state/heartbeat`.
 
 ## Cross-repo seams
 
