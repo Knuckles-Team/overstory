@@ -305,6 +305,60 @@ export function buildCityTools(handle: CityHandle): readonly WebMcpToolDefinitio
     }),
   )
 
+  // ---- NPC interaction tools ---------------------------------------------------
+
+  const NpcResponseSchema = z
+    .object({
+      npcId: z.string().min(1).max(200),
+      npcName: z.string().min(1).max(200),
+      role: z.string().min(1).max(50),
+      district: z.string().min(1).max(100),
+      response: z.string().min(1).max(1000),
+      emotion: z.enum(['happy', 'neutral', 'worried', 'angry', 'tired']),
+      gesture: z.enum(['nod', 'wave', 'point', 'shrug', 'shake']),
+      duration: z.number().int().min(1).max(30),
+    })
+    .strict()
+  tools.push(
+    makeTool({
+      name: appToolName(APP, 'npc-dialogue'),
+      title: 'npc dialogue',
+      description:
+        'Initiate a conversation with an NPC character by ID. Returns their response, emotion, gesture, and duration.',
+      inputSchema: z.object({ npcId: z.string().min(1).max(200), prompt: z.string().min(1).max(500) }).strict(),
+      outputSchema: NpcResponseSchema,
+      jsonSchema: z.toJSONSchema(z.object({ npcId: z.string().min(1).max(200), prompt: z.string().min(1).max(500) })),
+      execute: async ({ npcId, prompt }) => handle.npcDialogue(npcId, prompt),
+    }),
+  )
+
+  const NpcInfoSchema = z
+    .array(
+      z
+        .object({
+          npcId: z.string().min(1).max(200),
+          npcName: z.string().min(1).max(200),
+          role: z.string().min(1).max(50),
+          district: z.string().min(1).max(100),
+          distance: z.number().int().min(0),
+        })
+        .strict(),
+    )
+    .max(20)
+  tools.push(
+    makeTool({
+      name: appToolName(APP, 'npc-nearby'),
+      title: 'npc nearby',
+      description:
+        'List NPCs near the current selection or avatar position, with distance.',
+      inputSchema: Empty,
+      outputSchema: NpcInfoSchema,
+      jsonSchema: z.toJSONSchema(Empty),
+      readOnly: true,
+      execute: async () => handle.npcNearby(),
+    }),
+  )
+
   // ---- Read tools: each reads handle.getState() ----------------------------
 
   // get-context (read-only)

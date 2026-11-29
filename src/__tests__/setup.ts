@@ -118,7 +118,8 @@ function routeFetch(input: RequestInfo | URL): Promise<Response> {
 }
 
 function installDefaultFetch(): void {
-  global.fetch = vi.fn(routeFetch)
+  // Use Object.defineProperty since vitest may make fetch a read-only property.
+  Object.defineProperty(global, 'fetch', { value: vi.fn(routeFetch), writable: true, configurable: true })
 }
 
 // Install before every test so suites that call `vi.restoreAllMocks()` (which

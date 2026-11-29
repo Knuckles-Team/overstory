@@ -31,7 +31,7 @@ import {
   type CoreDef,
   type RoleId,
 } from './ecosystem'
-import { BUILDING_POS, PLOTS, HOUSES, buildingDoor, plotDoor, findPath, type Vec2 } from './layout'
+import { BUILDING_POS, PLOTS, HOUSES, buildingDoor, plotDoor, findPath, project, inWater, type Vec2 } from './layout'
 import { pathOn, type RoadGraph } from '@/lib/scene3d/roads'
 import {
   makeTrafficRoutes,
@@ -447,7 +447,7 @@ export const ECONOMIC_MOOD_MIN = -1
 export const ECONOMIC_MOOD_MAX = 1
 
 /** One recorded operator action, stamped and bounded to the replay window. */
-function recordAction(kind: RecordedAction['kind'], target?: string): void {
+export function recordAction(kind: RecordedAction['kind'], target?: string): void {
   world.actions.push({ kind, ts: world.absGameS, target })
   while (world.actions.length > 0 && world.actions[0].ts < world.absGameS - ACTION_WINDOW_GAME_S) {
     world.actions.shift()
@@ -1640,6 +1640,16 @@ export function tickSim(dtGame: number, dtReal: number, dtWall = dtReal): void {
     if (ch.kind === 'ai') tickAgent(ch, dtReal)
     else tickHumans(ch, dtReal)
     ch.move(dtReal)
+    // Guard: characters must never be on water. Project to the nearest road,
+    // and if that is still on water (bay coastline), fall back to the home door.
+    if (inWater(ch.pos.x, ch.pos.z)) {
+      const safe = project(ch.pos.x, ch.pos.z)
+      if (inWater(safe.x, safe.z)) {
+        ch.setPos(ch.homeDoor.x, ch.homeDoor.z)
+      } else {
+        ch.setPos(safe.x, safe.z)
+      }
+    }
   }
 
   // R108: accumulate foot traffic from characters at commercial buildings.

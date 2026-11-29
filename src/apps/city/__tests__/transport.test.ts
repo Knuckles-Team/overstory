@@ -5,8 +5,7 @@
  */
 // spec: OVERSTORY-CITYHOST-R004
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createGatewayTransport } from '../transport'
-import { TransportError } from '@knuckles-team/arbora-city/source'
+import { createGatewayTransport, TransportError } from '../transport'
 
 describe('transport status code mapping', () => {
   let fetchMock: ReturnType<typeof vi.fn>
@@ -52,7 +51,9 @@ describe('transport status code mapping', () => {
     })
 
     const transport = createGatewayTransport(fetchMock)
-    await expect(transport.invoke('test.op', {})).rejects.toThrow('UNAVAILABLE')
+    const err: TransportError = await transport.invoke('test.op', {}).catch((e) => e)
+    expect(err).toBeInstanceOf(TransportError)
+    expect(err.code).toBe('UNAVAILABLE')
   })
 
   it('504 rejects with TIMEOUT', async () => {
@@ -64,7 +65,9 @@ describe('transport status code mapping', () => {
     })
 
     const transport = createGatewayTransport(fetchMock)
-    await expect(transport.invoke('test.op', {})).rejects.toThrow('TIMEOUT')
+    const err: TransportError = await transport.invoke('test.op', {}).catch((e) => e)
+    expect(err).toBeInstanceOf(TransportError)
+    expect(err.code).toBe('TIMEOUT')
   })
 
   it.each([401, 403, 409, 422])('HTTP %d rejects with REFUSED and refusal', async (status) => {
@@ -76,13 +79,18 @@ describe('transport status code mapping', () => {
     })
 
     const transport = createGatewayTransport(fetchMock)
-    await expect(transport.invoke('test.op', {})).rejects.toThrow('REFUSED')
+    const err: TransportError = await transport.invoke('test.op', {}).catch((e) => e)
+    expect(err).toBeInstanceOf(TransportError)
+    expect(err.code).toBe('REFUSED')
+    expect(err.details).toBe('REFUSED_REASON')
   })
 
   it('network error rejects with UNAVAILABLE', async () => {
     fetchMock.mockRejectedValue(new Error('Network error'))
 
     const transport = createGatewayTransport(fetchMock)
-    await expect(transport.invoke('test.op', {})).rejects.toThrow('UNAVAILABLE')
+    const err: TransportError = await transport.invoke('test.op', {}).catch((e) => e)
+    expect(err).toBeInstanceOf(TransportError)
+    expect(err.code).toBe('UNAVAILABLE')
   })
 })

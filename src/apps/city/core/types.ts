@@ -223,6 +223,8 @@ export interface CityActions {
    * and the accessible non-canvas view, not only a fallback.
    */
   setView(view: '3d' | '2d'): void
+  /** Context-loss/restore path: swap view without disposing (R015). */
+  setViewSilent(view: '3d' | '2d'): void
   /** Seek the recorded history to `offsetS` in-game seconds after boot (R029). */
   scrub(offsetS: number): void
   /** Turn the synthesized ambience on or off (R042). Starts muted; turning on needs a user gesture. */

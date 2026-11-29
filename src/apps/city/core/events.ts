@@ -116,21 +116,14 @@ export function isReplaying(): boolean {
 function emit(evt: CityEvent): CityEvent {
   evt.id = `ev-${++seq}`
   evt.ts = evt.ts ?? (timeSource ? timeSource() : 0)
-  // The replay mark is stamped by the bus from the replay driver's window
-  // flag — a caller-supplied mark is stripped, so the feed's "replayed"
-  // label is as trustworthy as its provenance mark (R029/R010).
   if (replaying) evt.replay = true
   else delete evt.replay
-  // Every event lands in the recent ring, including startup asset-verification
-  // and mode events: the UI mounts after them and must be able to replay a
-  // complete picture (and surface asset failures) from the ring (P7).
   recent.push(evt)
   if (recent.length > MAX_RECENT) recent.shift()
   for (const fn of listeners) {
     try {
       fn(evt)
     } catch (err) {
-      // A broken subscriber must not kill the city (P7: fail visibly, not silently).
       console.warn('[events] subscriber failed for', evt.type, err)
     }
   }

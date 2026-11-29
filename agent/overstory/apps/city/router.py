@@ -17,13 +17,21 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Literal
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from .gateway import CityGateway, CityUnavailable
-from .operations import CityUnavailable as OperationsCityUnavailable, CityGateway as OperationsCityGateway, load_city_operations
+from .operations import (
+    CityGateway as OperationsCityGateway,
+)
+from .operations import (
+    CityUnavailable as OperationsCityUnavailable,
+)
+from .operations import (
+    load_city_operations,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -58,20 +66,19 @@ def build_city_router(
         operations = load_city_operations(dist_path)
 
     # Use the operations-based gateway when allowlist is available.
-    invoke_gateway: CityGateway
-    if operations is not None and gateway is not None:
+    # The status route uses ``gateway`` directly (which always has .fleet()),
+    # while ``invoke_gateway`` is used only for invoke_allowed (which
+    # may be an operations-gated wrapper).
+    invoke_gateway: CityGateway | OperationsCityGateway = gateway  # type: ignore[assignment]
+    if operations is not None:
+        if gateway is None:
+            raise RuntimeError(
+                'build_city_router requires a gateway when operations are available'
+            )
         invoke_gateway = OperationsCityGateway(
             invoke=gateway,
             operations=operations,
         )
-    elif operations is not None and gateway is None:
-        # Legacy: create a simple gateway that calls the operations loader.
-        raise RuntimeError(
-            'build_city_router requires a gateway when operations are available'
-        )
-    else:
-        # Legacy path: no operations, use the plain gateway directly.
-        invoke_gateway = gateway or CityGateway(invoke=lambda op, params: {})  # type: ignore[arg-type]
 
     # ---- Status route (stays; R008 deletes the others) ---------------------
 
@@ -80,7 +87,7 @@ def build_city_router(
         """The availability probe: a failed read is a stated absence."""
 
         try:
-            read = await invoke_gateway.fleet()
+            read = await gateway.fleet()  # type: ignore[union-attr]
         except CityUnavailable:
             return {
                 'status': 'ok',
@@ -151,6 +158,7 @@ def build_city_router(
         if status_code == 200 and result is not None:
             # Strip secret keys before returning.
             from .operations import strip_secret_keys
+
             stripped = strip_secret_keys(result)
             return {'result': stripped}
 

@@ -27,10 +27,13 @@ const inFlight = new Map<string, Promise<ArrayBuffer | null>>()
 export async function verifyPin(path: string, expected: PinExpectation): Promise<boolean> {
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      const buf = await (await fetch(`${ASSETS_BASE}/${path.split('/').slice(1).join('/')}`)).arrayBuffer()
+      const url = `${ASSETS_BASE}/${path.split('/').slice(1).join('/')}`
+      const resp = await fetch(url)
+      const buf = await resp.arrayBuffer()
       if (buf.byteLength !== expected.bytes) throw new Error(`size ${buf.byteLength} != ${expected.bytes}`)
-      const digest = await crypto.subtle.digest('SHA-256', buf)
-      const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+      // Use node:crypto for reliable SHA-256 (avoids subtle.crypto concurrency issues in tests)
+      const { createHash } = await import('crypto')
+      const hash = createHash('sha256').update(Buffer.from(buf)).digest('hex')
       if (hash !== expected.sha256) throw new Error(`sha ${hash} != ${expected.sha256}`)
       pinBytes(path, buf)
       bus.emit(makeEvent('asset.verified', {}, `${path} verified`))

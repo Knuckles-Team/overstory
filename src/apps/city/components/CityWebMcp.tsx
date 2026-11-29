@@ -7,7 +7,7 @@
 // spec: OVERSTORY-CITYHOST-R005
 import { useMemo } from 'react'
 import { useWebMcpToolSet } from '@/lib/webmcp/provider'
-import { useCityHandle } from './handleContext'
+import { useCityHandle } from '../handleContext'
 import { buildCityTools } from '../webmcp'
 
 export function CityWebMcp(): null {

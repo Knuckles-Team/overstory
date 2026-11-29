@@ -108,14 +108,18 @@ export function initUI(world: World, renderer: CityRenderer, actions: CityAction
     els.mode.textContent = mode === 'simulated' ? 'SIMULATED' : 'LIVE'
     els.mode.className = `badge ${mode === 'simulated' ? 'sim' : 'live'}`
     // R010: the feed badge clears only when the first live event lands.
-    els.simBadge!.classList.toggle('hidden', !feedFullySimulated())
+    els.simBadge?.classList.toggle('hidden', !feedFullySimulated())
     // R026: the activity mode is always labelled, and the toggle stays in
     // sync with the sim state the page wrote.
     const demo = world.activity === 'demo'
-    els.activityBadge!.textContent = demo ? 'DEMO ACTIVITY' : 'QUIET ACTIVITY'
-    els.activityBadge!.classList.toggle('demo', demo)
-    els.btnDemo!.setAttribute('aria-pressed', String(demo))
-    els.btnDemo!.textContent = demo ? 'Demo: on' : 'Demo: off'
+    if (els.activityBadge) {
+      els.activityBadge.textContent = demo ? 'DEMO ACTIVITY' : 'QUIET ACTIVITY'
+      els.activityBadge.className = 'badge ' + (demo ? 'demo' : 'quiet')
+    }
+    if (els.btnDemo) {
+      els.btnDemo.setAttribute('aria-pressed', String(demo))
+      els.btnDemo.textContent = demo ? 'Demo: on' : 'Demo: off'
+    }
   }
 
   // ---- Legend (R025: derived from the one encoding table) --------------------
@@ -689,7 +693,7 @@ export function initUI(world: World, renderer: CityRenderer, actions: CityAction
   els.btnDispatch!.addEventListener('click', () => {
     actions.dispatch()
   })
-  els.btnOverview!.addEventListener('click', () => {
+  els.btnOverview?.addEventListener('click', () => {
     actions.overview()
   })
   els.btnOnboard!.addEventListener('click', () => {
@@ -708,7 +712,7 @@ export function initUI(world: World, renderer: CityRenderer, actions: CityAction
     updateTopBar()
   })
   // R042: the ambience toggle — muted until this gesture.
-  els.btnAudio!.addEventListener('click', () => {
+  els.btnAudio?.addEventListener('click', () => {
     actions.setAudio(els.btnAudio!.getAttribute('aria-pressed') !== 'true')
   })
   // R027: the 3D/2D view toggle — the 2D schematic is the accessible view.
@@ -719,12 +723,18 @@ export function initUI(world: World, renderer: CityRenderer, actions: CityAction
   els.btnView3d!.addEventListener('click', () => {
     actions.setView('3d')
   })
-  // R029: the time scrubber over the recorded action history.
+  // R029: the time scrubber over the recorded action history (debounced, ~250 ms).
+  let scrubTimer: ReturnType<typeof setTimeout> | null = null
   els.scrubber!.addEventListener('input', () => {
-    actions.scrub(Math.max(0, Number(els.scrubber!.value) || 0))
+    if (scrubTimer) clearTimeout(scrubTimer)
+    scrubTimer = setTimeout(() => {
+      actions.scrub(Math.max(0, Number(els.scrubber!.value) || 0))
+      updateScrubber()
+      scrubTimer = null
+    }, 250)
   })
   // R030: the tour can be re-opened from the control bar.
-  els.btnTour!.addEventListener('click', () => {
+  els.btnTour?.addEventListener('click', () => {
     actions.startTour()
   })
 
@@ -843,7 +853,7 @@ export function initUI(world: World, renderer: CityRenderer, actions: CityAction
     if (e.key === 'Escape') closeEdit()
   }
 
-  els.btnEdit!.addEventListener('click', () => {
+  els.btnEdit?.addEventListener('click', () => {
     if (editOpen) closeEdit()
     else openEdit()
   })
@@ -862,11 +872,11 @@ export function initUI(world: World, renderer: CityRenderer, actions: CityAction
   // One delegated listener per handle (the panel content is re-rendered on
   // every submit and on layout.edited, so the listeners live on the stable
   // container, not the rebuilt options).
-  els.editPanel!.addEventListener('change', (e) => {
+  els.editPanel?.addEventListener('change', (e) => {
     const t = e.target
     if (t instanceof HTMLSelectElement && t.dataset.edit) editSel[t.dataset.edit] = t.value
   })
-  els.editPanel!.addEventListener('click', (e) => {
+  els.editPanel?.addEventListener('click', (e) => {
     const t = e.target
     if (!(t instanceof HTMLElement)) return
     if (t.id === 'city-edit-close') {
@@ -1136,6 +1146,13 @@ export function initUI(world: World, renderer: CityRenderer, actions: CityAction
   updateTopBar()
   updatePopList()
   renderInspector()
+
+  // Auto-start the first-visit tour on boot.
+  try {
+    if (window.sessionStorage.getItem(TOUR_SESSION_KEY) !== '1') {
+      startTour()
+    }
+  } catch { /* session storage unavailable */ }
 
   return {
     tick,

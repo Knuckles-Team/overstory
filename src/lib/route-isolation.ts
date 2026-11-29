@@ -9,7 +9,7 @@
  */
 // spec: OVERSTORY-CITYHOST-R007.3
 import { useEffect, useRef } from 'react'
-import { routeById, type RouteDef } from '@/lib/nav-registry'
+import type { RouteDef } from '@/lib/nav-registry'
 
 /** Read-only access to the current document's cross-origin isolation status. */
 export function crossOriginIsolated(): boolean {
@@ -28,17 +28,8 @@ export function useIsolationBoundary(): void {
 
   useEffect(() => {
     const checkIsolation = (): void => {
-      const pathname = window.location.pathname
-      const matched = routeById(window.location.hash.slice(1)) ?? null
-      // Try to find the route by pathname first, then by ID
-      const route: RouteDef | null | undefined = (
-        window.__overstoryRouteForPath
-          ? (window.__overstoryRouteForPath as (path: string) => RouteDef | null)(pathname)
-          : null
-      )
-
       // Fallback: scan ROUTES for a matching path
-      const matchingRoute = matchingRouteByPath(pathname)
+      const matchingRoute = matchingRouteByPath(window.location.pathname)
 
       const currentIsolation = matchingRoute?.isolation ?? null
       if (currentIsolation !== lastIsolationRef.current) {
@@ -54,7 +45,7 @@ export function useIsolationBoundary(): void {
     // Check on mount and on popstate (back/forward navigation)
     checkIsolation()
     window.addEventListener('popstate', checkIsolation)
-    return () => window.removeEventListener('popstate', checkIsolation)
+    return (): void => window.removeEventListener('popstate', checkIsolation)
   }, [])
 }
 
@@ -64,7 +55,7 @@ export function useIsolationBoundary(): void {
  */
 function matchingRouteByPath(pathname: string): RouteDef | null {
   // Access the global route registry if available
-  const routes = (window as any).__overstoryRoutes as RouteDef[] | undefined
+  const routes = (window as { __overstoryRoutes?: RouteDef[] }).__overstoryRoutes
   if (!routes) return null
   for (const route of routes) {
     if (route.path === pathname || pathname.startsWith(route.path + '/')) {

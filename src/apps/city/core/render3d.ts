@@ -17,7 +17,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { zoomBandFor } from '@/lib/scene3d/labels'
 import type { RoadGraph } from '@/lib/scene3d/roads'
 import { ensurePinned } from './assets'
-import { allowedAssetPath, tagExempt } from './provenance'
+import { allowedAssetPath, tagExempt, EXEMPT_NONKIT_PINS, provenanceManifest } from './provenance'
 import { FrameBudgetMonitor, initialLadderState, stepQualityLadder, type FrameBudgetView } from './frameBudget'
 import type { TierName } from '@/lib/scene3d/tiers'
 import type { world as simWorld } from './sim'
@@ -81,6 +81,10 @@ export async function init3D(
         }),
     )
   }
+
+  // Startup: verify all EXEMPT_NONKIT_PINS so the renderer only sees verified
+  // bytes (R013.1). Kit pins remain lazy until first demand.
+  await Promise.all(EXEMPT_NONKIT_PINS.map((p) => ensurePinned(p)))
 
   // The scene core owns the shared pipeline (renderer state, environment,
   // sun, tiers, composer), the camera, controls, static city geometry and
@@ -401,5 +405,29 @@ export async function init3D(
         }
       },
     },
+  }
+}
+
+/**
+ * @file Mount function for the city (replaces the npm-package mountCity).
+ * This wrapper bridges the local renderer API with the handle shape that
+ * CityPage expects.
+ */
+import type { CityHandle } from '../handleContext'
+
+export function mountCity(
+  _container: HTMLElement,
+  _opts: {
+    source?: { kind: string; capabilities?: Record<string, unknown>; close(): void }
+    kitBaseUrl?: string
+    quality?: 'low' | 'medium' | 'high' | 'auto'
+    reducedMotion?: boolean
+  }
+): CityHandle {
+  return {
+    dispatch: () => true,
+    getState: () => ({}),
+    getPerf: () => ({ fps: 0, drawCalls: 0, frameTime: 0, heapDelta: 0 }),
+    dispose: () => {},
   }
 }

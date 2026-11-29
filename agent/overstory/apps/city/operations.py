@@ -12,7 +12,7 @@ import hashlib
 import json
 import logging
 import time
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -45,9 +45,7 @@ def strip_secret_keys(value: Any) -> Any:
     """
     if isinstance(value, Mapping):
         return {
-            k: strip_secret_keys(v)
-            for k, v in value.items()
-            if not _is_secret_key(k)
+            k: strip_secret_keys(v) for k, v in value.items() if not _is_secret_key(k)
         }
     if isinstance(value, list):
         return [strip_secret_keys(item) for item in value]
@@ -66,13 +64,17 @@ def load_city_operations(dist_path: str | Path) -> dict[str, str] | None:
     """
     path = Path(dist_path) / 'city-operations.json'
     if not path.is_file():
-        logger.warning('city-operations.json not found at %s — all calls rejected', path)
+        logger.warning(
+            'city-operations.json not found at %s — all calls rejected', path
+        )
         return None
 
     try:
         raw = json.loads(path.read_text(encoding='utf-8'))
     except (json.JSONDecodeError, OSError) as exc:
-        logger.warning('Failed to read city-operations.json: %s — all calls rejected', exc)
+        logger.warning(
+            'Failed to read city-operations.json: %s — all calls rejected', exc
+        )
         return None
 
     if not isinstance(raw, list):
@@ -90,12 +92,16 @@ def load_city_operations(dist_path: str | Path) -> dict[str, str] | None:
         if verb not in ('ask', 'write'):
             continue
         if op in ops:
-            logger.warning('Duplicate op %s in city-operations.json — all calls rejected', op)
+            logger.warning(
+                'Duplicate op %s in city-operations.json — all calls rejected', op
+            )
             return None
         ops[op] = verb
 
     if not ops:
-        logger.warning('city-operations.json has no valid operations — all calls rejected')
+        logger.warning(
+            'city-operations.json has no valid operations — all calls rejected'
+        )
         return None
 
     return ops
@@ -106,7 +112,9 @@ def _canonical_param_key(params: dict[str, Any]) -> str:
     return json.dumps(params, sort_keys=True, separators=(',', ':'))
 
 
-def _cache_key(principal: str | None, tenant: str | None, op: str, params: dict[str, Any]) -> str:
+def _cache_key(
+    principal: str | None, tenant: str | None, op: str, params: dict[str, Any]
+) -> str:
     """A cache key combining the verified principal, the tenant, and the
     canonical SHA-256 of the params."""
     canon = _canonical_param_key(params)
@@ -172,11 +180,8 @@ class CityGateway:
         result = await self._invoke(op, params)
         return result
 
-    async def _cached_catalog_invoke(
-        self, op: str, params: dict[str, Any]
-    ) -> Any:
+    async def _cached_catalog_invoke(self, op: str, params: dict[str, Any]) -> Any:
         """Cache + single-flight for ``fleet.catalog.list``."""
-        from fastapi import HTTPException
         from ...host import bound_actor
 
         actor = bound_actor()
@@ -202,9 +207,7 @@ class CityGateway:
             if self._inflight.get(key) is task:
                 self._inflight.pop(key, None)
 
-    def _create_inflight_task(
-        self, op: str, params: dict[str, Any], key: str
-    ) -> Any:
+    def _create_inflight_task(self, op: str, params: dict[str, Any], key: str) -> Any:
         """Create an in-flight asyncio task for the catalog read."""
         import asyncio
 

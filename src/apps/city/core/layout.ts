@@ -22,7 +22,7 @@ export interface Vec2 {
 }
 
 // Nearest road projection: a building door always lands on a road.
-function project(x: number, z: number): Vec2 {
+export function project(x: number, z: number): Vec2 {
   const dx = Math.min(...X_ROADS.map((r) => Math.abs(x - r)))
   const dz = Math.min(...Z_ROADS.map((r) => Math.abs(z - r)))
   if (dx <= dz) {

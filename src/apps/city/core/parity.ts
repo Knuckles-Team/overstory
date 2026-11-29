@@ -30,7 +30,8 @@ export const PARITY: readonly ParityEntry[] = [
   { action: 'audio', kind: 'view' },
   { action: 'dispatch', kind: 'work', gap: 'OVERSTORY-CITY-R022' },
   { action: 'npc-dialogue', kind: 'work', gap: 'OVERSTORY-CITY-R022' },
-  { action: 'npc-nearby', kind: 'work', gap: 'OVERSTORY-CITY-R022' },
+  { action: 'npc-nearby', kind: 'view' },
   { action: 'onboard', kind: 'work', route: '/fleet' },
   { action: 'layout-edit', kind: 'work', gap: 'OVERSTORY-CITY-R040' },
+  { action: 'perf', kind: 'view' },
 ]

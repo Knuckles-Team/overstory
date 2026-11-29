@@ -57,8 +57,13 @@ describe('cross-origin isolation boundary (R007.3)', () => {
 
     mockGlobalRoutes([cityRoute])
     vi.spyOn(window, 'location', 'get').mockReturnValue({
-      ...window.location,
+      assign: assignSpy,
       pathname: '/apps/city',
+      search: '',
+      hash: '',
+      href: 'http://localhost/apps/city',
+      reload: vi.fn(),
+      replace: vi.fn(),
     } as Location)
 
     renderHook(() => useIsolationBoundary())
@@ -94,8 +99,13 @@ describe('cross-origin isolation boundary (R007.3)', () => {
 
     mockGlobalRoutes([chatRoute, atlasRoute])
     vi.spyOn(window, 'location', 'get').mockReturnValue({
-      ...window.location,
+      assign: assignSpy,
       pathname: '/atlas',
+      search: '',
+      hash: '',
+      href: 'http://localhost/atlas',
+      reload: vi.fn(),
+      replace: vi.fn(),
     } as Location)
 
     renderHook(() => useIsolationBoundary())

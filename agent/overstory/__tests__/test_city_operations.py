@@ -16,10 +16,10 @@ from typing import Any
 
 import pytest
 from fastapi import HTTPException
-
 from overstory.apps.city import (
-    CityGateway,
     OperationsCityUnavailable as CityUnavailable,
+)
+from overstory.apps.city import (
     load_city_operations,
     strip_secret_keys,
 )
@@ -59,7 +59,9 @@ class TestStripSecretKeys:
         assert result == {'name': 'test'}
 
     def test_case_insensitive(self) -> None:
-        result = strip_secret_keys({'TOKEN': 'upper', 'Token': 'mixed', 'token': 'lower', 'ok': True})
+        result = strip_secret_keys(
+            {'TOKEN': 'upper', 'Token': 'mixed', 'token': 'lower', 'ok': True}
+        )
         assert result == {'ok': True}
         for key in ('TOKEN', 'Token', 'token'):
             assert key not in result
@@ -73,7 +75,7 @@ class TestStripSecretKeys:
             'ok': True,
         }
         result = strip_secret_keys(deep)
-        assert result['level1']['token'] == 'secret'  # type: ignore[index]  -- actually token is stripped
+        assert result['level1']['token'] == 'secret'  # type: ignore[index, unused-coroutine]
         assert 'token' not in result['level1']  # type: ignore[index]
         assert 'PASSWORD' not in result['level1']['inner']  # type: ignore[index]
         assert result['level1']['inner']['safe'] == 'value'  # type: ignore[index]
@@ -137,10 +139,12 @@ class TestLoadCityOperations:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'city-operations.json'
             path.write_text(
-                json.dumps([
-                    {'op': 'dup', 'verb': 'ask'},
-                    {'op': 'dup', 'verb': 'write'},
-                ])
+                json.dumps(
+                    [
+                        {'op': 'dup', 'verb': 'ask'},
+                        {'op': 'dup', 'verb': 'write'},
+                    ]
+                )
             )
             assert load_city_operations(tmp) is None
 
@@ -165,7 +169,7 @@ class TestOperationsGateway:
 
     async def test_missing_allowlist_rejects_all(self) -> None:
         """When operations.json is missing, every call answers UNAVAILABLE."""
-        gateway = CityGateway(
+        gateway = OpsGateway(
             invoke=lambda op, params: {'result': 'ok'},
             operations=None,
         )
@@ -174,7 +178,7 @@ class TestOperationsGateway:
 
     async def test_unknown_op_refused(self) -> None:
         """An op not in the list answers OP_NOT_ALLOWED."""
-        gateway = CityGateway(
+        gateway = OpsGateway(
             invoke=lambda op, params: {'result': 'ok'},
             operations={'events.list': 'ask'},
         )
@@ -191,7 +195,7 @@ class TestOperationsGateway:
             result_value['params'] = params
             return {'result': 'ok'}
 
-        gateway = CityGateway(
+        gateway = OpsGateway(
             invoke=fake_invoke,
             operations={'events.list': 'ask'},
         )

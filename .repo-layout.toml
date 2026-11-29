@@ -61,3 +61,4 @@ tests = "the Python backend test suite: characterization tests plus dashboard/he
 "uv.lock" = "uv lockfile for the Python backend"
 "vite.config.ts" = "Vite bundler config"
 "vitest.config.ts" = "Vitest unit-test runner config"
+"SUMMARY.md" = "city implementation summary documenting what was delivered"

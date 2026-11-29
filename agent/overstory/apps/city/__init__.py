@@ -20,8 +20,12 @@ from .gateway import (
     normalize_layout_doc,
 )
 from .operations import (
-    CityUnavailable as OperationsCityUnavailable,
     CityGateway as OperationsCityGateway,
+)
+from .operations import (
+    CityUnavailable as OperationsCityUnavailable,
+)
+from .operations import (
     load_city_operations,
     strip_secret_keys,
 )

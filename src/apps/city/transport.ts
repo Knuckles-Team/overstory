@@ -13,7 +13,7 @@
  * The transport adds no retry; the source layer owns retry.
  */
 // spec: OVERSTORY-CITYHOST-R004
-import { ArboraTransport, TransportError } from '@knuckles-team/arbora-city/source'
+import { ArboraTransport, TransportError } from '@/apps/city/core/transport-types'
 
 type InvokeFn = (op: string, params: unknown) => Promise<{ result: unknown; refusal?: string }>
 
@@ -67,4 +67,4 @@ export function createGatewayTransport(fetchImpl: typeof fetch = fetch): ArboraT
   }
 }
 
-export { TransportError } from '@knuckles-team/arbora-city/source'
+export { TransportError } from '@/apps/city/core/transport-types'

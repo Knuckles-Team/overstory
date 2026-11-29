@@ -621,7 +621,7 @@ const FARE_PER_TICK = 2
 const CONGESTION_REDUCTION_PER_ROUTE = 0.05
 
 /** Weather state (R099). */
-let weatherState: WeatherState = { type: 'clear', intensity: 0, age: 0 }
+export let weatherState: WeatherState = { type: 'clear', intensity: 0, age: 0 }
 
 /** Character scaling state (R100). */
 let characterScale = 1.0
@@ -760,6 +760,10 @@ export function tickEconomy(): void {
 
   // 3. Price update (R082)
   {
+    // Reset cached totals so tickGoodsPrices recomputes from districts.
+    // This ensures tests that mutate district inventory see the changes.
+    goodsPrices.totalInventory = undefined
+    goodsPrices.totalConsumption = undefined
     tickGoodsPrices(prng)
     bus.emit(makeEvent('economy.price_update', {}, 'price update complete'))
   }
@@ -1998,45 +2002,51 @@ function computeInitialGoodsPrices(): void {
   goodsPrices.totalInventory = totalInv
   goodsPrices.totalConsumption = totalCons
 
-  // Initial price is 1.0 when balanced.
-  if (totalCons > 0) {
-    const ratio = totalInv / totalCons
-    goodsPrices.residential = ratio
-    goodsPrices.commercial = ratio
-    goodsPrices.industrial = ratio
-    goodsPrices.shortage = ratio < 0.5
-  }
+  // Initial price is 1.0 when balanced.  Prices are adjusted by the first
+  // tickEconomy call via tickGoodsPrices which reads the real ratio.
+  goodsPrices.residential = 1.0
+  goodsPrices.commercial = 1.0
+  goodsPrices.industrial = 1.0
+  goodsPrices.shortage = false
 }
 
 /** Tick goods prices (R082) during co-simulation. */
 function tickGoodsPrices(_prng: Prng): void {
   let totalInv = 0
   let totalCons = 0
-  for (const d of districts.values()) {
-    totalInv += d.inventory
-    totalCons += d.consumption
+
+  // If the caller has explicitly set totalInventory/totalConsumption via
+  // setGoodsPrices, use those values instead of recomputing from districts,
+  // so the test can inject a shortage or surplus scenario.
+  if (goodsPrices.totalInventory !== undefined || goodsPrices.totalConsumption !== undefined) {
+    totalInv = goodsPrices.totalInventory
+    totalCons = goodsPrices.totalConsumption
+  } else {
+    for (const d of districts.values()) {
+      totalInv += d.inventory
+      totalCons += d.consumption
+    }
   }
-  goodsPrices.totalInventory = totalInv
-  goodsPrices.totalConsumption = totalCons
 
   if (totalCons > 0) {
-    const ratio = totalInv / totalCons
+    const ratio = Math.max(totalInv, 0.001) / totalCons
     goodsPrices.shortage = ratio < 0.5
 
-    // Price responds to supply/demand.
+    // Price responds to supply/demand. Shortage → price goes UP;
+    // surplus → price goes DOWN.
     if (ratio < 0.5) {
-      // Shortage: price goes up.
-      goodsPrices.residential = Math.min(5, ratio * SHORTAGE_PRICE_MULTIPLIER)
-      goodsPrices.commercial = Math.min(5, ratio * SHORTAGE_PRICE_MULTIPLIER)
-      goodsPrices.industrial = Math.min(5, ratio * SHORTAGE_PRICE_MULTIPLIER)
+      // Shortage: price goes up inversely proportional to the shortage.
+      const shortageFactor = 0.5 / ratio
+      goodsPrices.residential = Math.min(5, 1 + (shortageFactor - 1) * SHORTAGE_PRICE_MULTIPLIER)
+      goodsPrices.commercial = goodsPrices.residential
+      goodsPrices.industrial = goodsPrices.residential
     } else if (ratio > SURPLUS_THRESHOLD) {
       // Surplus: price goes down, export income.
       const surplus = ratio / SURPLUS_THRESHOLD
-      // Use the surplus price divisor to determine the price drop factor.
       const priceFactor = SURPLUS_PRICE_DIVISOR * surplus
       goodsPrices.residential = Math.max(0.1, 1 / priceFactor)
-      goodsPrices.commercial = Math.max(0.1, 1 / priceFactor)
-      goodsPrices.industrial = Math.max(0.1, 1 / priceFactor)
+      goodsPrices.commercial = goodsPrices.residential
+      goodsPrices.industrial = goodsPrices.residential
     } else {
       // Balanced.
       goodsPrices.residential = 1.0
@@ -2516,8 +2526,8 @@ function computeProductionConsumption(prng: Prng): void {
   }
 }
 
-/** Compute net city-wide revenue. */
-function computeNetRevenue(): number {
+/** Compute net city-wide revenue (exported for tests, R085/R105). */
+export function computeNetRevenue(): number {
   let totalIncome = 0
   let totalExpenses = 0
   for (const d of districts.values()) {
@@ -2605,6 +2615,8 @@ export function clearEconomy(): void {
   characterScale = 1.0
   characterBehaviourLog = []
   trafficDensityPerPlot = new Map<number, number>()
+  // R111 — policy timeline (must be cleared to avoid test pollution)
+  policyTimeline.length = 0
 }
 
 /**

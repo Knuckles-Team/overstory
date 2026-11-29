@@ -22,16 +22,11 @@ describe('city handle context', () => {
       dispose: vi.fn(),
     }
 
-    const { result } = renderHook(
-      () => useCityHandle(),
-      {
-        wrapper: ({ children }) => (
-          <CityHandleContext.Provider value={mockHandle}>
-            {children}
-          </CityHandleContext.Provider>
-        ),
-      },
-    )
+    const { result } = renderHook(() => useCityHandle(), {
+      wrapper: ({ children }) => (
+        <CityHandleContext.Provider value={mockHandle}>{children}</CityHandleContext.Provider>
+      ),
+    })
 
     expect(result.current).toBe(mockHandle)
   })
