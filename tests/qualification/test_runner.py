@@ -97,7 +97,11 @@ def test_collection_and_explicit_missing_prerequisites(tmp_path, opt_in):
     if opt_in:
         assert result.returncode == 1, result.stdout + result.stderr
         assert 'Unexpected candidate import:' in result.stdout
-        assert 'skipped' not in result.stdout
+        # The live sign-in probe (OVERSTORY-IDENTITY-R001) skips with its explicit
+        # prerequisite reason when the live environment is absent. It is the only
+        # permitted skip under opt-in.
+        assert ' 1 skipped' in result.stdout
     else:
         assert result.returncode == 0, result.stdout + result.stderr
-        assert '7 skipped' in result.stdout
+        # Eight cases are collected: the composed-mode, OIDC lifecycle and live probes.
+        assert '8 skipped' in result.stdout
