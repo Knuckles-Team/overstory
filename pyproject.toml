@@ -16,7 +16,7 @@ classifiers = [
 requires-python = ">=3.12"
 dependencies = [ "medulla>=3.0.0",
     # The in-run harness: only `meristem.core.paths` (XDG config/data dirs).
-    "meristem>=5,<6",
+    "meristem>=6,<7",
     # Persistence privacy: `scion_sdk.privacy` scrubs values before the
     # WebUI stores or logs them.
     "scion-sdk>=0.7.0,<1.0.0",
