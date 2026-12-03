@@ -45,6 +45,8 @@ const KNOWN_NON_ROUTE_COMPONENTS: Record<string, string> = {
   'admin/RbacPanel.tsx': 'rendered by AdminView',
   'admin/ShardsPanel.tsx': 'rendered by AdminView',
   'admin/TenantsPanel.tsx': 'rendered by AdminView',
+  'EditorCompatibilityPanel.tsx': 'rendered by WorkspaceIDEView (R001.4 / R034 workbench manifest panel)',
+  'RetrievalComparison.tsx': 'rendered by the KnowledgeBaseView Retrieval tab (R001.1)',
   'DecisionsView.tsx':
     'not yet routed: requires a DecisionsTransport (src/components/decisions/decisions-transport.ts) that the authenticated Arbora decision-read client has not landed on this repository to supply; land a route once a real transport exists',
 }
