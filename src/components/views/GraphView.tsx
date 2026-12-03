@@ -314,7 +314,7 @@ function CanvasReady({
           `db.labels()` order, so it returns the alphabetically-first labels
           and never reaches RuntimeSignal/WorkItem/Concept at all. */}
       <div
-        className="absolute top-2 right-2 z-10 rounded-md border border-border/40 bg-card/90 px-2.5 py-1 text-xs text-muted-foreground backdrop-blur-sm"
+        className="absolute top-2 right-2 z-10 rounded-md border border-border/40 bg-card/90 px-2.5 py-1 text-xs text-muted-foreground"
         data-testid="graph-sample-notice"
       >
         {sampleNoticeText(typeFilter, nodes.length, stats, breakdown, loadStatus)}

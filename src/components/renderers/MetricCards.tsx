@@ -67,7 +67,7 @@ export function MetricCards({ metrics, observedAt, staleAfterSeconds, now, class
       <div className="flex items-center justify-between mb-2 text-xs text-muted-foreground">
         <span>{hasObservation ? `Observed ${new Date(observedMs).toLocaleString()}` : 'Freshness unknown'}</span>
         {isStale && (
-          <Badge variant="outline" className="text-amber-600 dark:text-amber-500 border-amber-500/30 gap-1">
+          <Badge variant="outline" className="text-[color:var(--status-warning)] border-amber-500/30 gap-1">
             <AlertTriangle className="size-3" /> stale
           </Badge>
         )}

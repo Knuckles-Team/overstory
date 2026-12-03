@@ -356,13 +356,12 @@ function OwnedPalette({ context }: { context: CommandContext }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button
-          ref={trigger}
-          aria-label="Find destination"
-          className={`${workspaceButtonClass} workspace-command-trigger`}
-        >
+        <button ref={trigger} className={`${workspaceButtonClass} workspace-command-trigger`}>
           <Search size={16} aria-hidden="true" />
-          Find destination
+          <span className="workspace-command-label">Find destination</span>
+          <span className="workspace-command-short" aria-hidden="true">
+            Find
+          </span>
           <kbd aria-hidden="true">Ctrl / ⌘ K</kbd>
         </button>
       </DialogTrigger>

@@ -23,6 +23,19 @@ const Toaster = ({ ...props }: ToasterProps) => {
           '--normal-text': 'var(--popover-foreground)',
           '--normal-border': 'var(--border)',
           '--border-radius': 'var(--radius)',
+          // Sonner's own tinted palette reads 4.35:1; the status tokens meet 4.5:1 in both modes.
+          '--error-bg': 'var(--status-danger-surface)',
+          '--error-text': 'var(--destructive)',
+          '--error-border': 'var(--destructive)',
+          '--warning-bg': 'var(--status-warning-surface)',
+          '--warning-text': 'var(--status-warning)',
+          '--warning-border': 'var(--status-warning)',
+          '--success-bg': 'var(--status-success-surface)',
+          '--success-text': 'var(--status-success)',
+          '--success-border': 'var(--status-success)',
+          '--info-bg': 'var(--status-info-surface)',
+          '--info-text': 'var(--status-info)',
+          '--info-border': 'var(--status-info)',
         } as React.CSSProperties
       }
       {...props}

@@ -34,7 +34,7 @@ interface StatusMeta {
 const STATUS_META: Record<StatusKind, StatusMeta> = {
   loading: { label: 'Loading…', icon: Loader2, role: 'status', classes: 'text-muted-foreground', spin: true },
   empty: { label: 'Nothing here yet.', icon: Inbox, role: 'status', classes: 'text-muted-foreground' },
-  stale: { label: 'Stale.', icon: Clock, role: 'status', classes: 'text-amber-600 dark:text-amber-500' },
+  stale: { label: 'Stale.', icon: Clock, role: 'status', classes: 'text-[color:var(--status-warning)]' },
   denied: { label: 'Denied.', icon: Ban, role: 'alert', classes: 'text-destructive' },
   error: { label: 'Error.', icon: AlertTriangle, role: 'alert', classes: 'text-destructive' },
   success: {
@@ -43,7 +43,7 @@ const STATUS_META: Record<StatusKind, StatusMeta> = {
     role: 'status',
     classes: 'text-emerald-600 dark:text-emerald-500',
   },
-  pending: { label: 'Pending.', icon: Hourglass, role: 'status', classes: 'text-amber-600 dark:text-amber-500' },
+  pending: { label: 'Pending.', icon: Hourglass, role: 'status', classes: 'text-[color:var(--status-warning)]' },
 }
 
 export interface StatusMessageProps {

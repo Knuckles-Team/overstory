@@ -205,12 +205,12 @@ function McpAppCard({ app, selected, onLaunch }: McpAppCardProps) {
             </Badge>
           ))}
           {!app.tool.enabled && (
-            <Badge variant="outline" className="text-[10px] text-amber-600 dark:text-amber-500">
+            <Badge variant="outline" className="text-[10px] text-[color:var(--status-warning)]">
               disabled
             </Badge>
           )}
           {!(app.tool.name in KNOWN_APP_TOOL_POLICY) && (
-            <Badge variant="outline" className="text-[10px] text-amber-600 dark:text-amber-500">
+            <Badge variant="outline" className="text-[10px] text-[color:var(--status-warning)]">
               no tool policy
             </Badge>
           )}
@@ -301,7 +301,7 @@ function McpAppEditor({ propsJson, propsError, onChange }: McpAppEditorProps) {
         aria-describedby={propsError ? 'mcp-app-init-props-error' : undefined}
       />
       {propsError && (
-        <p id="mcp-app-init-props-error" className="text-xs text-amber-600 dark:text-amber-500" role="alert">
+        <p id="mcp-app-init-props-error" className="text-xs text-[color:var(--status-warning)]" role="alert">
           {propsError}
         </p>
       )}

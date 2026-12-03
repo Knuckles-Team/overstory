@@ -70,7 +70,7 @@ function IdentityCard() {
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         {identity.needsSignIn ? (
-          <p className="text-amber-600 dark:text-amber-500">
+          <p className="text-[color:var(--status-warning)]">
             Your session has expired or was never established.{' '}
             <a href="/" className="underline">
               Sign in

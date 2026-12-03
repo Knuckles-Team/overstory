@@ -12,7 +12,7 @@ export function UnavailableNotice({ capability, reason = null }: UnavailableNoti
   const safeReason = safeSourceDisplayText(reason)
   return (
     <div
-      className="flex items-start gap-2 text-sm text-amber-600 dark:text-amber-500"
+      className="flex items-start gap-2 text-sm text-[color:var(--status-warning)]"
       data-testid="atlas-unavailable-notice"
       role="status"
       aria-live="polite"

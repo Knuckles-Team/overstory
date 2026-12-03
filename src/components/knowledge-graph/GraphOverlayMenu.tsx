@@ -34,7 +34,7 @@ export function GraphOverlayMenu({
     <details
       aria-label="Graph overlays"
       data-testid="graph-overlay-menu"
-      className="absolute left-4 top-14 z-20 max-w-[16rem] rounded-lg border border-border bg-card/90 p-2 text-xs shadow-lg backdrop-blur-sm"
+      className="absolute left-4 top-14 z-20 max-w-[16rem] rounded-lg border border-border bg-card/90 p-2 text-xs shadow-lg"
     >
       <summary className="cursor-pointer font-semibold text-foreground">Overlays</summary>
       <div className="mt-1 flex flex-col gap-1">

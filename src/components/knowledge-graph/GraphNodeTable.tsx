@@ -58,7 +58,7 @@ export function GraphNodeTable({
       onToggle={(e) => {
         setOpen(e.currentTarget.open)
       }}
-      className="absolute bottom-4 right-4 z-10 max-w-[22rem] rounded-lg border border-border bg-card/90 text-xs shadow-lg backdrop-blur-sm"
+      className="absolute bottom-4 right-4 z-10 max-w-[22rem] rounded-lg border border-border bg-card/90 text-xs shadow-lg"
     >
       <summary className="cursor-pointer px-2 py-1 font-semibold text-foreground">
         Nodes in view ({nodes.length}) as a table

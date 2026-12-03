@@ -95,7 +95,7 @@ export function GraphLegend({
   return (
     <div
       data-testid="graph-legend"
-      className="absolute bottom-4 left-4 z-10 max-w-[13rem] rounded-lg border border-border bg-card/90 backdrop-blur-sm p-2.5 text-xs shadow-lg"
+      className="absolute bottom-4 left-4 z-10 max-w-[13rem] rounded-lg border border-border bg-card/90 p-2.5 text-xs shadow-lg"
     >
       {/* "In view", not "Node types". These counts describe the bounded page
           of nodes the canvas is holding — not the graph. Labelling them as a

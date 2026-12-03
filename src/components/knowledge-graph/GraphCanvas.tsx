@@ -447,7 +447,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
               role="group"
               aria-label="Selected node actions"
               data-testid="graph-node-actions"
-              className="absolute right-4 top-12 z-10 flex items-center gap-1 rounded-lg border border-border bg-card/90 p-1.5 text-xs shadow-lg backdrop-blur-sm"
+              className="absolute right-4 top-12 z-10 flex items-center gap-1 rounded-lg border border-border bg-card/90 p-1.5 text-xs shadow-lg"
             >
               <span className="max-w-[10rem] truncate px-1 font-medium text-foreground">
                 {scene.labelOf(scene.selectedId)}

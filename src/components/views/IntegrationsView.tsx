@@ -46,7 +46,7 @@ import {
 
 const STATUS_BADGE_CLASSES: Record<IntegrationCatalogItem['status'], string> = {
   available: 'border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/5',
-  degraded: 'border-amber-500/30 text-amber-600 dark:text-amber-500 bg-amber-500/5',
+  degraded: 'border-amber-500/30 text-[color:var(--status-warning)] bg-amber-500/5',
   blocked: 'border-red-500/30 text-red-600 dark:text-red-400 bg-red-500/5',
   not_configured: 'border-border/60 text-muted-foreground bg-accent/10',
 }
