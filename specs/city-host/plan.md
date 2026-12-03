@@ -65,6 +65,12 @@ Two decisions, recorded in [research.md](research.md): the embedder policy and t
 
 The package dependency first, then the transport and gateway, then the mount and tools, then the isolation rows, then the cutover in the change window of `CITY-PACKAGE-R002.1`.
 
+### Amendments
+
+#### 2026-12-03: rows aligned with the published package 0.1.0
+
+The published `0.1.0` ships no `kit.json`, and its `arbora-city-kit` exits 1 without fetching. The kit fetch moved from `R002` to the new child row `R002.1`, which waits for `CITY-PACKAGE-R003.3`; `R008` moves the kit to `public/city-kit/` so the page reads it at `kitBaseUrl` meanwhile. `CityHandle.dispose()` closes the source, so `R003` no longer has the page call `close()`. The handle has no query method and `PerfSample` has no `snapshotTransport` field, so `R005` names the tool set the handle can serve and `R007.4` reads the perf sample without that field. `R008` keeps `transport.test.ts`, the test of `R004`.
+
 ## Complexity Tracking
 
 none

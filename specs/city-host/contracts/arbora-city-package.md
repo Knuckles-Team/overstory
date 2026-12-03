@@ -13,6 +13,7 @@ Provider: arbora-city CITY-SOURCE-R003
 Provider: arbora-city CITY-KIT-R015
 Consumer: overstory OVERSTORY-CITYHOST-R001.1
 Consumer: overstory OVERSTORY-CITYHOST-R002
+Consumer: overstory OVERSTORY-CITYHOST-R002.1
 Consumer: overstory OVERSTORY-CITYHOST-R003
 Consumer: overstory OVERSTORY-CITYHOST-R004
 Consumer: overstory OVERSTORY-CITYHOST-R005
@@ -21,7 +22,7 @@ Consumer: overstory OVERSTORY-CITYHOST-R008
 
 ## Wire shape
 
-- `@knuckles-team/arbora-city/engine`: `mountCity(container, { source, kitBaseUrl, quality?, seed?, reducedMotion? }) -> CityHandle`; `CityHandle` has `dispatch`, `getState`, `getPerf`, `on` and `dispose`.
+- `@knuckles-team/arbora-city/engine`: `mountCity(container, { source, kitBaseUrl, quality?, seed?, reducedMotion? }) -> CityHandle`; `CityHandle` has `dispatch`, `getState`, `getPerf`, `on` and `dispose`; `dispose` also closes the source.
 - `@knuckles-team/arbora-city/source`: `createArboraSource(transport, options?)`, `createDemoSource()`, `TransportError { code: 'UNAVAILABLE' | 'REFUSED' | 'TIMEOUT', refusal? }`, and `ArboraTransport { invoke(op, params): Promise<unknown> }`.
 - `@knuckles-team/arbora-city/source/operations.json`: a list of `{ op, verb }`, `verb` `ask` or `write`. The host copies it to `<dist>/city-operations.json` and allowlists exactly it.
 - `arbora-city-kit --out public/city-kit`: exit 0 on success, 2 usage, 3 digest mismatch, 4 download failure; a failure leaves no output directory.
