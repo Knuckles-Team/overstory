@@ -318,10 +318,15 @@ function RouteContentSurface({
     <ResponsiveLimitation route={route}>{renderRouteBody(route, isObjectDetail, objectId)}</ResponsiveLimitation>
   )
 
+  // The route body scrolls on its own, so it takes focus: keyboard users can scroll a page
+  // that has no other focusable content (WCAG 2.1.1). spec: OVERSTORY-DESIGN-R003.3
   return (
     <div
       className="workspace-route-content flex min-h-0 min-w-0 flex-1 flex-col overflow-auto p-3 sm:p-5"
       data-workspace-route={route.id}
+      role="region"
+      aria-label={`${route.label} content`}
+      tabIndex={0}
     >
       <div className="mx-auto w-full">{body}</div>
     </div>

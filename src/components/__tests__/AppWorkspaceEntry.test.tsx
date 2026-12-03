@@ -112,7 +112,7 @@ it('mounts Work by default, replaces only the entry, and retains query/hash/hist
   render(<App />)
   const heading = await screen.findByRole('heading', { name: 'Tasks and conversations' })
   expect(heading).toBeVisible()
-  expect(screen.getByRole('button', { name: /^Account menu for entry-user/ })).toBeVisible()
+  expect(screen.getByRole('button', { name: /^entry-user/ })).toBeVisible()
   expect(heading.closest('.workspace-route-content')).toHaveAttribute('data-workspace-route', 'workspace.work-proof')
   expect(window.location.pathname + window.location.search + window.location.hash).toBe(
     '/workspace/work?conversation=existing#context',

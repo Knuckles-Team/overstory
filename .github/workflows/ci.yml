@@ -181,6 +181,7 @@ jobs:
         run: |
           pnpm exec playwright test --config e2e/strict-style-policy.config.ts
           pnpm exec playwright test --config e2e/responsive-route-matrix.config.ts
+          pnpm exec playwright test --config e2e/professional-ui.config.ts
       - name: Preserve design baseline screenshots and digest manifest
         if: ${{ always() && steps.design_matrix.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

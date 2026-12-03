@@ -134,8 +134,6 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton
                 size={compact ? 'default' : 'lg'}
-                // The name contains every visible word, so voice control can target it.
-                aria-label={`Account menu for ${displayName} ${email ?? (identity.needsSignIn ? 'Not signed in' : identity.role)}`}
                 className={
                   compact
                     ? 'min-h-11 w-11 justify-center p-0 data-[state=open]:bg-sidebar-accent'
