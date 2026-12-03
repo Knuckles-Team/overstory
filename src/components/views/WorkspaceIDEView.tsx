@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { api, type EditorContext } from '@/lib/api'
 import { createSafeStorage } from '@/lib/safe-storage'
+import { EditorCompatibilityPanel } from '@/components/views/EditorCompatibilityPanel'
 import { usePageContextPublisher, type PageContextContribution } from '@/lib/page-context'
 
 // The existing openvscode-server deployment (`services/code-server`,
@@ -145,6 +146,13 @@ export default function WorkspaceIDEView() {
                   `${lastFile ? `Last opened: ${lastFile}. ` : ''}The agent will see the open file and selection once you pick one.`
                 )}
               </CardDescription>
+              <EditorCompatibilityPanel
+                scope={
+                  editorContext?.workspaceId && editorContext.sessionId
+                    ? { workspaceId: editorContext.workspaceId, sessionId: editorContext.sessionId }
+                    : null
+                }
+              />
               {!storage.persistent && (
                 <p role="status" className="mt-1 text-xs text-muted-foreground">
                   Browser storage is blocked here, so IDE settings won&apos;t persist after you reload.

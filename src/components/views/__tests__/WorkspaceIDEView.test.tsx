@@ -1,5 +1,6 @@
 // spec: OVERSTORY-DESIGN-R004.1.2
-import { render, screen, act } from '@testing-library/react'
+import { screen, act } from '@testing-library/react'
+import { renderWithProviders as render } from '@/__tests__/fixtures'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import WorkspaceIDEView from '@/components/views/WorkspaceIDEView'
 

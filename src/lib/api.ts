@@ -1288,6 +1288,9 @@ const ontologyActionSchema = z.object({
 // loaded, and the backend returns an empty shape in that case.
 export interface EditorContext {
   workspaceRoot: string | null
+  /** The workbench workspace and session the bridge reports. Absent until the host publishes them. */
+  workspaceId?: string
+  sessionId?: string
   filePath: string | null
   languageId?: string
   dirty?: boolean
@@ -1312,6 +1315,8 @@ export interface EditorContext {
 
 const editorContextSchema: z.ZodType<EditorContext> = z.object({
   workspaceRoot: z.string().nullable(),
+  workspaceId: z.string().min(1).max(256).optional(),
+  sessionId: z.string().min(1).max(256).optional(),
   filePath: z.string().nullable(),
   languageId: z.string().optional(),
   dirty: z.boolean().optional(),
