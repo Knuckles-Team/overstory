@@ -1,6 +1,6 @@
 /** Server data cached for one identity or auth mode never reaches the next. */
 import type { QueryClient } from '@tanstack/react-query'
-import { useRef } from 'react'
+import { Fragment, useRef, type ReactNode } from 'react'
 import type { Identity } from './auth'
 
 /** The part of an identity that scopes cached server data: who, which mode, and whether signed in. */
@@ -28,4 +28,28 @@ export function useIdentityScopedQueryCache(client: QueryClient, identity: Ident
   previous.current = scope
   void client.cancelQueries()
   client.clear()
+}
+
+/**
+ * Remount everything below on an identity or mode change, so every live stream
+ * (EventSource, WebSocket, polling feed, chat stream) runs its unmount cleanup
+ * and aborts before the new identity can open its own. The first resolution out
+ * of the loading state is not a change.
+ */
+export function IdentityScopeBoundary({
+  identity,
+  loading,
+  children,
+}: {
+  identity: Identity
+  loading: boolean
+  children: ReactNode
+}) {
+  const scope = identityCacheScope(identity, loading)
+  const state = useRef({ scope, epoch: 0 })
+  if (state.current.scope !== scope) {
+    if (state.current.scope !== 'loading') state.current.epoch += 1
+    state.current.scope = scope
+  }
+  return <Fragment key={state.current.epoch}>{children}</Fragment>
 }

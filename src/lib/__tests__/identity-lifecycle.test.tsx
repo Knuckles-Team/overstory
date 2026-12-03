@@ -1,8 +1,8 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { reclaimDraft, retireDraft } from '@/lib/chat-draft-stash'
-import { useIdentityScopedQueryCache } from '@/lib/identity-query-cache'
+import { IdentityScopeBoundary, useIdentityScopedQueryCache } from '@/lib/identity-query-cache'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { invoke } from '@/lib/arbora-api/invoke'
@@ -335,5 +335,67 @@ describe('session renewal', () => {
     expect(reclaimDraft('owner-a')).toBe('unsent')
     expect(reclaimDraft('owner-b')).toBe('')
     expect(reclaimDraft('owner-a')).toBe('')
+  })
+
+  it('retires caches and closes every live stream in this tab when another tab signs out or switches identity', async () => {
+    const client = new QueryClient()
+    const closed: string[] = []
+    const aborted: string[] = []
+    // Live consumers of each kind: an event stream, a socket and a fetch with a streaming body.
+    function Streams({ owner }: { owner: string }) {
+      // Opened once per mount, like the real consumers: only a remount can retire them.
+      const label = useRef(owner).current
+      useEffect(() => {
+        const controller = new AbortController()
+        controller.signal.addEventListener('abort', () => aborted.push(`fetch:${label}`))
+        const source = { close: () => closed.push(`sse:${label}`) }
+        const socket = { close: () => closed.push(`ws:${label}`) }
+        return () => {
+          controller.abort()
+          source.close()
+          socket.close()
+        }
+      }, [label])
+      return null
+    }
+    function Tab() {
+      const { identity, loading } = useIdentity()
+      useIdentityScopedQueryCache(client, identity, loading)
+      return (
+        <IdentityScopeBoundary identity={identity} loading={loading}>
+          {!loading && <Streams owner={identity.userKey} />}
+        </IdentityScopeBoundary>
+      )
+    }
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(signedIn()))
+      .mockResolvedValue(Response.json({ ...signedIn(), subject: 'second-user' }))
+    vi.stubGlobal('fetch', fetcher)
+    render(<Tab />)
+    await waitFor(() => {
+      expect(fetcher).toHaveBeenCalledTimes(1)
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    client.setQueryData(['private'], 'first-user-data')
+
+    // The other tab wrote the shared hint into storage; this tab only receives the event.
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent('storage', { key: IDENTITY_STORAGE_KEY, newValue: 'other-tab' }))
+    })
+
+    await waitFor(() => {
+      expect(closed).toEqual(expect.arrayContaining(['sse:fixture-user', 'ws:fixture-user']))
+    })
+    expect(aborted).toContain('fetch:fixture-user')
+    await waitFor(() => {
+      expect(client.getQueryData(['private'])).toBeUndefined()
+    })
+    await waitFor(() => {
+      expect(closed).not.toContain('sse:second-user')
+    })
+    expect(fetcher).toHaveBeenCalledTimes(2)
   })
 })

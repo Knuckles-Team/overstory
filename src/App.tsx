@@ -24,7 +24,7 @@
 
 import { useMemo, Suspense, lazy, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useIdentityScopedQueryCache } from './lib/identity-query-cache'
+import { IdentityScopeBoundary, useIdentityScopedQueryCache } from './lib/identity-query-cache'
 import { AppSidebar } from './components/app-sidebar.tsx'
 import { AuthModeBanner } from './components/AuthModeBanner.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
@@ -527,20 +527,22 @@ export default function App() {
                     Play Arbora City
                   </a>
                 )}
-                <AppSurface
-                  pageRoute={pageRoute}
-                  isPublicRoute={isPublicRoute}
-                  isNotFound={isNotFound}
-                  activeRoute={activeRoute}
-                  isChat={isChat}
-                  isDashboard={isDashboard}
-                  routeAccessDenied={routeAccessDenied}
-                  identity={identity}
-                  identityLoading={identityLoading}
-                  isObjectDetail={isObjectDetail}
-                  objectId={objectId}
-                  currentView={currentView}
-                />
+                <IdentityScopeBoundary identity={identity} loading={identityLoading}>
+                  <AppSurface
+                    pageRoute={pageRoute}
+                    isPublicRoute={isPublicRoute}
+                    isNotFound={isNotFound}
+                    activeRoute={activeRoute}
+                    isChat={isChat}
+                    isDashboard={isDashboard}
+                    routeAccessDenied={routeAccessDenied}
+                    identity={identity}
+                    identityLoading={identityLoading}
+                    isObjectDetail={isObjectDetail}
+                    objectId={objectId}
+                    currentView={currentView}
+                  />
+                </IdentityScopeBoundary>
               </WebMcpProvider>
             </PageContextProvider>
           </ThemeProvider>
