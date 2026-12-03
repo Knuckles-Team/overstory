@@ -25,6 +25,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { fetchValidated, looseArray } from '@/lib/api-validation'
+import GoalPanel from './GoalPanel'
 
 interface GoalIteration {
   iteration: number
@@ -965,6 +966,9 @@ export default function GoalsView() {
             void handleCancelGoal(goalId, e)
           },
         })}
+      </div>
+      <div className="xl:col-span-12">
+        <GoalPanel />
       </div>
     </div>
   )
