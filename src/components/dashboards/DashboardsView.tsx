@@ -27,6 +27,7 @@ import { createDashboardTools } from '@/lib/dashboards/tools'
 import type { ArboraDashboardStore } from '@/lib/dashboards/store-arbora'
 import { useWebMcpToolSet } from '@/lib/webmcp/provider'
 import { ApprovalBanner, PanelForm, ParamsFieldset, type PanelDraft } from './DashboardParts'
+import { LargeSourcePanel } from './LargeSourcePanel'
 import { PanelBody } from './PanelBody'
 import { roleLabel, ShareDialog } from './ShareDialog'
 import { useDashboards } from './useDashboards'
@@ -427,6 +428,8 @@ export default function DashboardsView({ remote }: { remote?: ArboraDashboardSto
           )}
         </>
       )}
+
+      <LargeSourcePanel />
 
       <section aria-labelledby={`${ids}-activity`}>
         <h2 id={`${ids}-activity`} className="text-sm font-medium">
