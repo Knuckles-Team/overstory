@@ -29,6 +29,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { StatusMessage } from '@/components/ui/status-message'
+import { UsageGroupsPanel } from '@/components/usage/UsageGroupsPanel'
 import { gatewayPost } from '@/lib/gateway'
 import RunHarnessPanel from '@/components/run/RunHarnessPanel'
 
@@ -701,6 +702,7 @@ export default function ObservabilityView() {
                 }}
               />
               {metricsTabContent({ metricUnavailable, metricError, series })}
+              <UsageGroupsPanel />
             </CardContent>
           </Card>
         </TabsContent>

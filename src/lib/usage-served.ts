@@ -115,3 +115,83 @@ export function costPerSolved(cost: number | null, solved: number | null): numbe
     return null
   return cost / solved
 }
+
+export const USAGE_GROUPS = ['model', 'project', 'agent'] as const
+export type UsageGroupBy = (typeof USAGE_GROUPS)[number]
+
+/**
+ * One engine rollup group. Tokens-in, tokens-out and cached tokens are owner-defined categories that
+ * overlap, so no total is formed. A group the engine could not price has no cost and no currency.
+ */
+export const usageGroupSchema = z
+  .object({
+    key: z.string().min(1).max(256),
+    calls: count,
+    tokens_in: count,
+    tokens_out: count,
+    tokens_cached: count,
+    errors: count,
+    cost_micro: count.nullish(),
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .nullish(),
+    latency_p95_ms: count,
+  })
+  .strict()
+  .refine((group) => (group.cost_micro == null) === (group.currency == null), {
+    message: 'cost and currency are present together or not at all',
+  })
+export type UsageGroup = z.infer<typeof usageGroupSchema>
+
+const groupedReadSchema = z.object({
+  value: z
+    .object({
+      view: z.literal('rollup'),
+      groups: z.array(usageGroupSchema).max(10000),
+      index_watermark_ms: count.nullish(),
+    })
+    .loose(),
+})
+
+export interface UsageWindow {
+  fromMs?: number
+  toMs?: number
+}
+
+export interface GroupedUsage {
+  groupBy: UsageGroupBy
+  window: { fromMs: number | null; toMs: number | null }
+  groups: UsageGroup[]
+  /** The engine's index watermark; null when it reported none. */
+  watermarkMs: number | null
+}
+
+/** Read the tenant rollup grouped by model, project or agent, as the engine returns it. */
+export const readGroupedUsage = (
+  groupBy: UsageGroupBy,
+  window: UsageWindow = {},
+  signal?: AbortSignal,
+): Promise<ServedReply<GroupedUsage>> => {
+  const params: Record<string, unknown> = { group_by: groupBy }
+  if (window.fromMs !== undefined) params.from_ms = window.fromMs
+  if (window.toMs !== undefined) params.to_ms = window.toMs
+  return callServed(USAGE_READ_OP, params, groupedReadSchema, { signal }).then((reply) =>
+    reply.kind === 'ready'
+      ? {
+          kind: 'ready',
+          result: {
+            groupBy,
+            window: { fromMs: window.fromMs ?? null, toMs: window.toMs ?? null },
+            groups: reply.result.value.groups,
+            watermarkMs: reply.result.value.index_watermark_ms ?? null,
+          },
+        }
+      : reply,
+  )
+}
+
+/** The distinct currencies of the priced groups. More than one means costs are not comparable. */
+export function groupCurrencies(groups: readonly UsageGroup[]): string[] {
+  return [...new Set(groups.flatMap((group) => (group.currency ? [group.currency] : [])))].sort()
+}
