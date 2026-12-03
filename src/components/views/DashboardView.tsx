@@ -28,6 +28,8 @@ import {
 import { cn } from '@/lib/utils'
 import { safeExternalUrl } from '@/lib/safe-url'
 import { fetchValidated, looseArray } from '@/lib/api-validation'
+import { useIdentity } from '@/lib/auth'
+import { useDashboardLayoutPreference, type SavedLayout } from '@/lib/dashboard-layout-pref'
 import { StatusMessage } from '@/components/ui/status-message'
 import DashboardSettings from './DashboardSettings'
 import DefaultOverviewPanel from './DefaultOverviewPanel'
@@ -602,6 +604,36 @@ export default function DashboardView() {
   // falls back to the server-supplied `group.collapsed` default.
   const [collapsedOverrides, setCollapsedOverrides] = useState<Record<string, boolean>>({})
   const isGroupCollapsed = (group: ServiceGroup): boolean => collapsedOverrides[group.name] ?? group.collapsed
+
+  // OVERSTORY-APPS-R005.2: the layout is kept per principal through the
+  // Arbora preference operations. A refused or absent operation reads as
+  // not available; no other store stands in for it.
+  const { identity } = useIdentity()
+  const layoutPref = useDashboardLayoutPreference(identity.userKey)
+  const appliedLayoutFor = useRef<string | null>(null)
+  const layoutReady = layoutPref.state.status === 'ready'
+  const savedLayout = layoutPref.state.status === 'ready' ? layoutPref.state.layout : null
+  useEffect(() => {
+    if (!layoutReady || appliedLayoutFor.current === identity.userKey) return
+    appliedLayoutFor.current = identity.userKey
+    setColumns(savedLayout?.columns ?? 4)
+    setCardSize(savedLayout?.cardSize ?? 'medium')
+    setTheme(savedLayout?.theme ?? 'system')
+    setRefreshInterval(savedLayout?.refreshInterval ?? 30)
+    setCollapsedOverrides(savedLayout?.collapsed ?? {})
+  }, [layoutReady, savedLayout, identity.userKey])
+  const saveLayout = (change: Partial<SavedLayout>): void => {
+    if (!layoutReady) return
+    const cardSizeValue = cardSize === 'small' || cardSize === 'large' ? cardSize : 'medium'
+    layoutPref.save({
+      columns,
+      cardSize: cardSizeValue,
+      theme,
+      refreshInterval,
+      collapsed: collapsedOverrides,
+      ...change,
+    })
+  }
   const visibleWidgetIdsRef = useRef<string[]>([])
   const lastSentSubscriptionKeyRef = useRef<string | null>(null)
 
@@ -856,10 +888,22 @@ export default function DashboardView() {
             cardSize={cardSize}
             theme={theme}
             refreshInterval={refreshInterval}
-            onColumnsChange={setColumns}
-            onCardSizeChange={setCardSize}
-            onThemeChange={setTheme}
-            onRefreshIntervalChange={setRefreshInterval}
+            onColumnsChange={(value) => {
+              setColumns(value)
+              saveLayout({ columns: value })
+            }}
+            onCardSizeChange={(value) => {
+              setCardSize(value)
+              saveLayout({ cardSize: value === 'small' || value === 'large' ? value : 'medium' })
+            }}
+            onThemeChange={(value) => {
+              setTheme(value)
+              saveLayout({ theme: value })
+            }}
+            onRefreshIntervalChange={(value) => {
+              setRefreshInterval(value)
+              saveLayout({ refreshInterval: value })
+            }}
           />
         </div>
       </div>
@@ -871,6 +915,13 @@ export default function DashboardView() {
           'reset' means a reconnect proved a gap occurred (data was just
           replaced by a fresh snapshot and may have skipped updates, so it is
           announced immediately, `aria-live="assertive"`). */}
+      {layoutPref.state.status === 'unavailable' && (
+        <StatusMessage status="empty" label="Saved layout is not available" className="px-6 py-1.5 text-xs" />
+      )}
+      {layoutPref.saveFailed && (
+        <StatusMessage status="error" label="Layout was not saved" className="px-6 py-1.5 text-xs" />
+      )}
+
       {dataFreshness !== 'fresh' &&
         (() => {
           const banner = freshnessBannerContent(dataFreshness)
@@ -895,7 +946,9 @@ export default function DashboardView() {
           dataFreshness,
           isGroupCollapsedFn: isGroupCollapsed,
           onToggleCollapsed: (group) => {
-            setCollapsedOverrides((prev) => ({ ...prev, [group.name]: !isGroupCollapsed(group) }))
+            const next = { ...collapsedOverrides, [group.name]: !isGroupCollapsed(group) }
+            setCollapsedOverrides(next)
+            saveLayout({ collapsed: next })
           },
         })}
       </div>
