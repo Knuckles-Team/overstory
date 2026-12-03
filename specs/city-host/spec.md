@@ -59,7 +59,7 @@ A maintainer must find the city code in one place. Old trailers must still resol
 ## Requirements
 
 - **FR-001**: The city route, its surface and its sandbox stay in overstory. Rows: `OVERSTORY-CITYHOST-R001`, `OVERSTORY-CITYHOST-R001.1`.
-- **FR-002**: Overstory depends on the package and fetches the kit at build. Rows: `OVERSTORY-CITYHOST-R002`.
+- **FR-002**: Overstory depends on the package, ships its operation list and fetches the kit at build. Rows: `OVERSTORY-CITYHOST-R002`, `OVERSTORY-CITYHOST-R002.1`.
 - **FR-003**: The page mounts and disposes the engine with one call each. Rows: `OVERSTORY-CITYHOST-R003`.
 - **FR-004**: The browser transport posts to the host gateway only. Rows: `OVERSTORY-CITYHOST-R004`.
 - **FR-005**: Every operator capability is a WebMCP tool over the engine handle. Rows: `OVERSTORY-CITYHOST-R005`.
