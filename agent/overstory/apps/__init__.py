@@ -110,10 +110,10 @@ def default_apps() -> list[AppBackend]:
                 )
             ),
             available=lambda: True,
-            anonymous_reads=('status', 'fleet', 'layout'),
+            anonymous_reads=('status',),
             unavailable_reason=(
-                'City is always available: an unreachable fleet read '
-                'degrades the city to its bundled snapshot.'
+                'City is always available: an unreachable Arbora shows '
+                'the city as degraded.'
             ),
         ),
     ]

@@ -1,6 +1,8 @@
-"""The City app routes (OVERSTORY-CITY-R003/R014/R017) and the apps catalog.
+"""The City fleet read behind ``GET /status`` (OVERSTORY-CITYHOST-R006,
+R006.1) and the apps catalog.
 
-The routes run through a real FastAPI app (``build_apps_router``) with a
+The gateway's normalized fleet read runs on one event loop, and the status
+route through a real FastAPI app (``build_apps_router``), with a
 fake fleet invoker that answers the served operation ``fleet.catalog.list``
 with the captured live shape (cursor-paginated browse + summary for the
 server list, a per-server tool-item read filtered by ``servers`` for
@@ -10,7 +12,7 @@ per served pack -- and how it whitelists, caches, degrades one refused
 pack, bounds the whole read by a deadline and refuses.
 """
 
-# spec: OVERSTORY-CITY-R003, OVERSTORY-CITY-R017
+# spec: OVERSTORY-CITYHOST-R006, OVERSTORY-CITYHOST-R006.1
 
 from __future__ import annotations
 
@@ -25,6 +27,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from overstory.apps import AppBackend, build_apps_router, default_apps
 from overstory.apps.city import CityGateway, build_city_router, normalize_fleet
+from overstory.apps.city.gateway import CityUnavailable
 
 BROWSE: dict[str, Any] = {
     'items': [],
@@ -154,10 +157,32 @@ def _client(
     return TestClient(app)
 
 
-def test_the_fleet_route_serves_the_whitelisted_catalog() -> None:
+class _Fleet:
+    """The gateway's fleet read on one persistent event loop."""
+
+    def __init__(
+        self, fake: Any, clock: Clock | None = None, **gateway_kwargs: Any
+    ) -> None:
+        self.gateway = CityGateway(
+            invoke=fake.invoke, clock=clock or time.time, **gateway_kwargs
+        )
+        self._loop = asyncio.new_event_loop()
+
+    def read(self) -> dict[str, Any]:
+        try:
+            read = self._loop.run_until_complete(self.gateway.fleet())
+        finally:
+            self._loop.run_until_complete(asyncio.sleep(0))
+        return {
+            'servers': read.servers,
+            'captured_at': read.captured_at,
+            'age_seconds': round(read.age_seconds, 1),
+        }
+
+
+def test_the_fleet_read_serves_the_whitelisted_catalog() -> None:
     fake = FakeFleet()
-    client = _client(fake)
-    body = client.get('/api/apps/city/fleet').json()
+    body = _Fleet(fake).read()
 
     # Exactly one browse read and one tool read per served pack with tools.
     assert [op for op, _ in fake.calls] == ['fleet.catalog.list', 'fleet.catalog.list']
@@ -197,7 +222,7 @@ def test_the_fleet_route_serves_the_whitelisted_catalog() -> None:
     captured = datetime.fromisoformat(body['captured_at'])
     assert captured.tzinfo is not None
     assert abs((datetime.now(UTC) - captured).total_seconds()) < 300
-    assert body['cache'] == {'stale': False, 'age_seconds': 0.0}
+    assert body['age_seconds'] == 0.0
 
 
 def test_tool_names_are_bounded_at_twelve_per_pack() -> None:
@@ -214,7 +239,7 @@ def test_tool_names_are_bounded_at_twelve_per_pack() -> None:
             ]
         }
     )
-    body = _client(fake).get('/api/apps/city/fleet').json()
+    body = _Fleet(fake).read()
     alpha = next(s for s in body['servers'] if s['server'] == 'alpha-mcp')
     assert len(alpha['tools']) == 12
     assert alpha['tools'] == [f'tool_{i}' for i in range(12)]
@@ -223,25 +248,25 @@ def test_tool_names_are_bounded_at_twelve_per_pack() -> None:
 def test_the_catalog_is_cached_for_sixty_seconds() -> None:
     fake = FakeFleet()
     clock = Clock()
-    client = _client(fake, clock)
-    client.get('/api/apps/city/fleet')
+    fleet = _Fleet(fake, clock)
+    fleet.read()
     assert len(fake.calls) == 2  # browse + one tool read per served pack
 
     clock.value += 59
-    body = client.get('/api/apps/city/fleet').json()
+    body = fleet.read()
     assert len(fake.calls) == 2  # served from cache
-    assert body['cache']['age_seconds'] == 59.0
+    assert body['age_seconds'] == 59.0
 
     clock.value += 2  # 61 s: the read is no longer trusted
-    client.get('/api/apps/city/fleet')
+    fleet.read()
     assert len(fake.calls) == 4
 
 
 def test_an_unreachable_or_absent_catalog_is_a_stated_503() -> None:
-    unreachable = _client(FakeFleet(failure=HTTPException(503, 'arbora_unreachable')))
-    response = unreachable.get('/api/apps/city/fleet')
-    assert response.status_code == 503
-    assert response.json()['detail'] == 'The fleet catalog is not available'
+    failure = HTTPException(503, 'arbora_unreachable')
+    with pytest.raises(CityUnavailable, match='The fleet catalog is not available'):
+        _Fleet(FakeFleet(failure=failure)).read()
+    unreachable = _client(FakeFleet(failure=failure))
     status = unreachable.get('/api/apps/city/status').json()
     assert status == {
         'status': 'ok',
@@ -249,20 +274,20 @@ def test_an_unreachable_or_absent_catalog_is_a_stated_503() -> None:
         'connectors': {'served': 0, 'registered': 0},
     }
 
-    absent = _client(FakeFleet(failure=HTTPException(501, {'error': 'not_available'})))
-    assert absent.get('/api/apps/city/fleet').status_code == 503
+    with pytest.raises(CityUnavailable):
+        _Fleet(FakeFleet(failure=HTTPException(501, {'error': 'not_available'}))).read()
 
 
 def test_any_other_upstream_failure_is_unavailable_too() -> None:
-    broken = _client(FakeFleet(failure=RuntimeError('boom')))
-    assert broken.get('/api/apps/city/fleet').status_code == 503
+    with pytest.raises(CityUnavailable):
+        _Fleet(FakeFleet(failure=RuntimeError('boom'))).read()
 
 
 def test_a_typed_refusal_passes_its_code_through() -> None:
-    refused = _client(FakeFleet(failure=HTTPException(403, 'PERMISSION_DENIED')))
-    response = refused.get('/api/apps/city/fleet')
-    assert response.status_code == 403
-    assert response.json()['detail'] == 'PERMISSION_DENIED'
+    with pytest.raises(HTTPException) as refused:
+        _Fleet(FakeFleet(failure=HTTPException(403, 'PERMISSION_DENIED'))).read()
+    assert refused.value.status_code == 403
+    assert refused.value.detail == 'PERMISSION_DENIED'
 
 
 def test_normalize_fleet_drops_unrecognized_entries() -> None:
@@ -301,10 +326,11 @@ def test_the_apps_catalog_reports_the_city_available() -> None:
         body = client.get('/api/apps').json()
     by_id = {entry['id']: entry for entry in body['apps']}
     assert by_id['city'] == {'id': 'city', 'available': True, 'detail': None}
-    # The city router carries its two routes.
+    # The city router carries the status probe and the invoke gateway only.
     city = next(a for a in default_apps() if a.app_id == 'city')
     paths = {route.path for route in city.router.routes}
-    assert {'/status', '/fleet'} <= paths
+    assert paths == {'/status', '/invoke'}
+    assert city.anonymous_reads == ('status',)
 
 
 def test_default_apps_registers_one_city_backend() -> None:
@@ -504,11 +530,10 @@ def test_a_refused_pack_degrades_only_that_pack() -> None:
         ],
     }
     fake = _RefusingFleet('alpha-mcp', browse=browse, tool_items=tool_items)
-    response = _client(fake).get('/api/apps/city/fleet')
+    body = _Fleet(fake).read()
 
     # The refusal degrades one pack's tool list; the read as a whole stands.
-    assert response.status_code == 200
-    servers = {s['server']: s for s in response.json()['servers']}
+    servers = {s['server']: s for s in body['servers']}
     assert servers['alpha-mcp']['tools'] == []
     assert servers['alpha-mcp']['toolCount'] == 5
     assert servers['beta-mcp']['tools'] == ['beta_0', 'beta_1']
@@ -540,7 +565,7 @@ def test_the_catalog_read_paginates_by_cursor() -> None:
         },
     }
     fake = FakeFleet(pages=pages)
-    body = _client(fake).get('/api/apps/city/fleet').json()
+    body = _Fleet(fake).read()
 
     # Both pages' servers land in the answer, read by following the cursor.
     assert {s['server'] for s in body['servers']} == {'alpha-mcp', 'beta-mcp'}
@@ -564,9 +589,8 @@ def test_a_paged_catalog_past_the_safety_cap_is_unavailable() -> None:
         ],
     }
     fake = FakeFleet(pages={None: page, 'next': page})
-    response = _client(fake).get('/api/apps/city/fleet')
-    assert response.status_code == 503
-    assert response.json()['detail'] == 'The fleet catalog read exceeded its page limit'
+    with pytest.raises(CityUnavailable, match='exceeded its page limit'):
+        _Fleet(fake).read()
     assert len(fake.calls) == 10  # the safety cap, not an endless loop
 
 
@@ -574,23 +598,7 @@ def test_the_fresh_read_deadline_bounds_the_whole_read() -> None:
     # A slow upstream past the overall fresh-read deadline answers the
     # stated 503; the failed flight leaves no in-flight state behind.
     slow = _CountingFleet(['pack-00'], delay=0.2)
-    gateway = CityGateway(
-        invoke=slow.invoke,
-        clock=time.time,
-        fresh_read_deadline_s=0.05,
-        tool_read_timeout_s=5.0,
-    )
-    app = FastAPI()
-    backend = AppBackend(
-        app_id='city',
-        router=build_city_router(gateway),
-        available=lambda: True,
-        unavailable_reason='never: the city degrades to its bundled snapshot',
-    )
-    app.include_router(build_apps_router([backend]))
-    client = TestClient(app)
-
-    response = client.get('/api/apps/city/fleet')
-    assert response.status_code == 503
-    assert response.json()['detail'] == 'The fleet catalog read exceeded its deadline'
-    assert gateway._inflight == {}
+    fleet = _Fleet(slow, fresh_read_deadline_s=0.05, tool_read_timeout_s=5.0)
+    with pytest.raises(CityUnavailable, match='exceeded its deadline'):
+        fleet.read()
+    assert fleet.gateway._inflight == {}
