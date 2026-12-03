@@ -2,6 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 for (const theme of ['light', 'dark', 'glass']) {
   test(`Arbora shell identity and contrast in ${theme}`, async ({ page }, info) => {
+    // Two viewports of real keyboard traversal take 25-30 s on a busy runner; the default 30 s cap flakes.
+    test.setTimeout(120_000)
     await prepareIdentity(page, theme)
     const map = page.getByRole('complementary', { name: 'Workspace map' })
     const selected = map
