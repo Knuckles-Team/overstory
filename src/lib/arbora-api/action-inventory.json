@@ -1,0 +1,331 @@
+[
+  {
+    "action": "overstory.apps.city.audio",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.clear-selection",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.dispatch",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.focus",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.get-context",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.layout-edit",
+    "owner": "city host",
+    "disposition": "explicit-unavailable",
+    "operation": null,
+    "note": "Persists through the app host gateway, which has no served Arbora operation yet; migration belongs to the city spec."
+  },
+  {
+    "action": "overstory.apps.city.npc-dialogue",
+    "owner": "city host",
+    "disposition": "generated-operation",
+    "operation": "agents.run",
+    "note": "Sends the character prompt through the agents.run operation."
+  },
+  {
+    "action": "overstory.apps.city.npc-nearby",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.onboard",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.overview",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.scrub",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.select",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.set-activity-mode",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.set-speed",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.set-view",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.start-tour",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.markets.get-view",
+    "owner": "markets app",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads Markets view state in the browser."
+  },
+  {
+    "action": "overstory.apps.markets.open-listing",
+    "owner": "markets app",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads Markets view state in the browser."
+  },
+  {
+    "action": "overstory.apps.markets.search-listings",
+    "owner": "markets app",
+    "disposition": "explicit-unavailable",
+    "operation": null,
+    "note": "Reads the app host gateway, which has no served Arbora operation yet; migration belongs to the apps spec."
+  },
+  {
+    "action": "overstory.apps.markets.set-chart",
+    "owner": "markets app",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads Markets view state in the browser."
+  },
+  {
+    "action": "overstory.apps.markets.set-scanner-filters",
+    "owner": "markets app",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads Markets view state in the browser."
+  },
+  {
+    "action": "overstory.atlas.get-state",
+    "owner": "overstory shell",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Reads the Atlas view state held in the browser."
+  },
+  {
+    "action": "overstory.atlas.select",
+    "owner": "overstory shell",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Selects an Atlas item in the browser."
+  },
+  {
+    "action": "overstory.atlas.set-filters",
+    "owner": "overstory shell",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Sets Atlas filters in the browser."
+  },
+  {
+    "action": "overstory.dashboard.add_panel",
+    "owner": "overstory dashboards",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Edits the open dashboard document in the browser; a person can undo it."
+  },
+  {
+    "action": "overstory.dashboard.create",
+    "owner": "overstory dashboards",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Edits the open dashboard document in the browser; a person can undo it."
+  },
+  {
+    "action": "overstory.dashboard.list_data_sources",
+    "owner": "overstory dashboards",
+    "disposition": "generated-operation",
+    "operation": "query.uql",
+    "note": "Reads node-type counts through a UQL query."
+  },
+  {
+    "action": "overstory.dashboard.preview_query",
+    "owner": "overstory dashboards",
+    "disposition": "generated-operation",
+    "operation": "query.uql",
+    "note": "Runs a UQL query through Arbora and returns a short sample."
+  },
+  {
+    "action": "overstory.dashboard.remove_panel",
+    "owner": "overstory dashboards",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Edits the open dashboard document in the browser; a person can undo it."
+  },
+  {
+    "action": "overstory.dashboard.set_layout",
+    "owner": "overstory dashboards",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Edits the open dashboard document in the browser; a person can undo it."
+  },
+  {
+    "action": "overstory.dashboard.update_panel",
+    "owner": "overstory dashboards",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Edits the open dashboard document in the browser; a person can undo it."
+  },
+  {
+    "action": "overstory.explore.edit-query",
+    "owner": "overstory workspace",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Edits the visible draft only; it never submits."
+  },
+  {
+    "action": "overstory.explore.graph.refresh",
+    "owner": "overstory workspace",
+    "disposition": "generated-operation",
+    "operation": "eg.graph.GetNodesByLabel",
+    "note": "Re-reads the graph sample through the generated client."
+  },
+  {
+    "action": "overstory.explore.graph.select",
+    "owner": "overstory workspace",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Selects a node in the loaded graph sample."
+  },
+  {
+    "action": "overstory.explore.lens",
+    "owner": "overstory workspace",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes the Explore lens in the browser."
+  },
+  {
+    "action": "overstory.explore.request-query-submission",
+    "owner": "overstory workspace",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Opens an attended review dialog; the person confirms."
+  },
+  {
+    "action": "overstory.explore.select",
+    "owner": "overstory workspace",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes the Explore selection in the browser."
+  },
+  {
+    "action": "overstory.get-page-context",
+    "owner": "overstory shell",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Reads the page context the browser already holds."
+  },
+  {
+    "action": "overstory.navigate",
+    "owner": "overstory shell",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes the browser route."
+  },
+  {
+    "action": "overstory.operate.select",
+    "owner": "overstory workspace",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Navigates fleet children and capabilities; it invokes nothing."
+  },
+  {
+    "action": "overstory.work.cancel-task.review",
+    "owner": "overstory workspace",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Opens an attended review dialog; the person confirms."
+  },
+  {
+    "action": "overstory.work.conversation.review",
+    "owner": "overstory workspace",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Opens an attended review dialog; the person confirms."
+  },
+  {
+    "action": "overstory.work.inspect-current-task",
+    "owner": "overstory workspace",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Navigates to the task the response returned."
+  },
+  {
+    "action": "overstory.work.lens",
+    "owner": "overstory workspace",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes the Work lens in the browser."
+  },
+  {
+    "action": "overstory.work.select",
+    "owner": "overstory workspace",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes the Work selection in the browser."
+  },
+  {
+    "action": "overstory.workspace.command",
+    "owner": "overstory workspace",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Runs a workspace command in the browser."
+  },
+  {
+    "action": "overstory.workspace.commands",
+    "owner": "overstory workspace",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Lists workspace commands held in the browser."
+  }
+]
