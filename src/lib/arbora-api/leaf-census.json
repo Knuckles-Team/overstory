@@ -1,0 +1,5938 @@
+[
+  {
+    "id": "section:chat",
+    "kind": "section",
+    "parent": null,
+    "component": "src/lib/nav-registry.ts",
+    "role": null,
+    "manual": "Navigation section chat",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:chat.console",
+    "kind": "route",
+    "parent": "section:chat",
+    "component": "App.tsx persistent/public surface",
+    "role": "reader",
+    "manual": "Open /chat",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:chat.console.message-input",
+    "kind": "control",
+    "parent": "route:chat.console",
+    "component": "App.tsx persistent/public surface",
+    "role": "reader",
+    "manual": "textbox \"Message input\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "section:workspace",
+    "kind": "section",
+    "parent": null,
+    "component": "src/lib/nav-registry.ts",
+    "role": null,
+    "manual": "Navigation section workspace",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:workspace.files",
+    "kind": "route",
+    "parent": "section:workspace",
+    "component": "@/components/views/FilesView",
+    "role": "admin",
+    "manual": "Open /files",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:workspace.files.refresh",
+    "kind": "control",
+    "parent": "route:workspace.files",
+    "component": "@/components/views/FilesView",
+    "role": "admin",
+    "manual": "button \"Refresh\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:workspace.files.upload",
+    "kind": "control",
+    "parent": "route:workspace.files",
+    "component": "@/components/views/FilesView",
+    "role": "admin",
+    "manual": "button \"Upload\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:workspace.dashboards",
+    "kind": "route",
+    "parent": "section:workspace",
+    "component": "@/components/dashboards/DashboardsView",
+    "role": "reader",
+    "manual": "Open /data-dashboards",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:workspace.dashboards.create",
+    "kind": "control",
+    "parent": "route:workspace.dashboards",
+    "component": "@/components/dashboards/DashboardsView",
+    "role": "reader",
+    "manual": "button \"Create\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:workspace.catalog",
+    "kind": "route",
+    "parent": "section:workspace",
+    "component": "src/lib/nav-registry.ts",
+    "role": "reader",
+    "manual": "Open /asset-catalog",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:workspace.catalog.search",
+    "kind": "control",
+    "parent": "route:workspace.catalog",
+    "component": "src/lib/nav-registry.ts",
+    "role": "reader",
+    "manual": "button \"Search\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:workspace.ide",
+    "kind": "route",
+    "parent": "section:workspace",
+    "component": "@/components/views/WorkspaceIDEView",
+    "role": "user",
+    "manual": "Open /ide",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:workspace.ide.reload-the-ide-frame",
+    "kind": "control",
+    "parent": "route:workspace.ide",
+    "component": "@/components/views/WorkspaceIDEView",
+    "role": "user",
+    "manual": "button \"Reload the IDE frame\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "section:control-plane",
+    "kind": "section",
+    "parent": null,
+    "component": "src/lib/nav-registry.ts",
+    "role": null,
+    "manual": "Navigation section control-plane",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.sessions",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "@/components/views/SessionsView",
+    "role": "user",
+    "manual": "Open /sessions",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.sessions.reload",
+    "kind": "control",
+    "parent": "route:control-plane.sessions",
+    "component": "@/components/views/SessionsView",
+    "role": "user",
+    "manual": "button \"Reload\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.fleet",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "@/components/views/FleetView",
+    "role": "admin",
+    "manual": "Open /fleet",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.fleet.refresh",
+    "kind": "control",
+    "parent": "route:control-plane.fleet",
+    "component": "@/components/views/FleetView",
+    "role": "admin",
+    "manual": "button \"Refresh\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.fleet.domain-health",
+    "kind": "control",
+    "parent": "route:control-plane.fleet",
+    "component": "@/components/views/FleetView",
+    "role": "admin",
+    "manual": "tab \"Domain Health\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.proposals",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "src/lib/nav-registry.ts",
+    "role": "maintainer",
+    "manual": "Open /proposals",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.artifact-graph",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "src/lib/nav-registry.ts",
+    "role": "user",
+    "manual": "Open /artifact-graph",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.artifact-graph.ask",
+    "kind": "control",
+    "parent": "route:control-plane.artifact-graph",
+    "component": "src/lib/nav-registry.ts",
+    "role": "user",
+    "manual": "button \"Ask\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.project-mode",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "src/lib/nav-registry.ts",
+    "role": "maintainer",
+    "manual": "Open /project-mode",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.goals",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "@/components/views/GoalsView",
+    "role": "admin",
+    "manual": "Open /goals",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.goals.toggle-advanced-goal-options",
+    "kind": "control",
+    "parent": "route:control-plane.goals",
+    "component": "@/components/views/GoalsView",
+    "role": "admin",
+    "manual": "button \"Toggle advanced goal options\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.workflows",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "@/components/views/WorkflowEditorView",
+    "role": "admin",
+    "manual": "Open /workflows",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.prompts",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "@/components/views/PromptsView",
+    "role": "admin",
+    "manual": "Open /prompts",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.skills",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "@/components/views/SkillsView",
+    "role": "maintainer",
+    "manual": "Open /skills",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.skills.search-catalog",
+    "kind": "control",
+    "parent": "route:control-plane.skills",
+    "component": "@/components/views/SkillsView",
+    "role": "maintainer",
+    "manual": "textbox \"Search catalog...\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.skills.add-mcp-server",
+    "kind": "control",
+    "parent": "route:control-plane.skills",
+    "component": "@/components/views/SkillsView",
+    "role": "maintainer",
+    "manual": "button \"Add MCP Server\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.scheduler",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "@/components/views/SchedulingView",
+    "role": "admin",
+    "manual": "Open /scheduling",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.scheduler.week",
+    "kind": "control",
+    "parent": "route:control-plane.scheduler",
+    "component": "@/components/views/SchedulingView",
+    "role": "admin",
+    "manual": "tab \"Week\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.scheduler.refresh",
+    "kind": "control",
+    "parent": "route:control-plane.scheduler",
+    "component": "@/components/views/SchedulingView",
+    "role": "admin",
+    "manual": "button \"Refresh\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.sdd",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "@/components/views/SDDView",
+    "role": "maintainer",
+    "manual": "Open /sdd",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.sdd.specifications",
+    "kind": "control",
+    "parent": "route:control-plane.sdd",
+    "component": "@/components/views/SDDView",
+    "role": "maintainer",
+    "manual": "tab \"Specifications\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.agent-library",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "@/components/views/AgentLibraryView",
+    "role": "maintainer",
+    "manual": "Open /agent-library",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.agent-library.library",
+    "kind": "control",
+    "parent": "route:control-plane.agent-library",
+    "component": "@/components/views/AgentLibraryView",
+    "role": "maintainer",
+    "manual": "tab \"Library\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.agent-library.compose-an-agent",
+    "kind": "control",
+    "parent": "route:control-plane.agent-library",
+    "component": "@/components/views/AgentLibraryView",
+    "role": "maintainer",
+    "manual": "tab \"Compose an Agent\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.llm-templates",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "@/components/views/LLMTemplatesView",
+    "role": "maintainer",
+    "manual": "Open /llm-templates",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.llm-templates.new-template",
+    "kind": "control",
+    "parent": "route:control-plane.llm-templates",
+    "component": "@/components/views/LLMTemplatesView",
+    "role": "maintainer",
+    "manual": "button \"New template\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.llm-templates.search-models",
+    "kind": "control",
+    "parent": "route:control-plane.llm-templates",
+    "component": "@/components/views/LLMTemplatesView",
+    "role": "maintainer",
+    "manual": "textbox \"Search models\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:control-plane.mcp-apps",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "@/components/views/McpAppsView",
+    "role": "user",
+    "manual": "Open /mcp-apps",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.mcp-apps.reload-mcp-tool-inventory",
+    "kind": "control",
+    "parent": "route:control-plane.mcp-apps",
+    "component": "@/components/views/McpAppsView",
+    "role": "user",
+    "manual": "button \"Reload MCP tool inventory\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:console.confirm",
+    "kind": "detail",
+    "parent": "section:control-plane",
+    "component": "@/components/views/ConsoleConfirmView",
+    "role": "reader",
+    "manual": "Open /console/confirm/:planRef",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:workspace.entry",
+    "kind": "route",
+    "parent": "section:workspace",
+    "component": "src/lib/nav-registry.ts",
+    "role": "reader",
+    "manual": "Open /",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "section:knowledge",
+    "kind": "section",
+    "parent": null,
+    "component": "src/lib/nav-registry.ts",
+    "role": null,
+    "manual": "Navigation section knowledge",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:workspace.operate",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "src/lib/nav-registry.ts",
+    "role": "reader",
+    "manual": "Open /workspace/operate",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:workspace.operate.reprobe-readiness",
+    "kind": "control",
+    "parent": "route:workspace.operate",
+    "component": "src/lib/nav-registry.ts",
+    "role": "reader",
+    "manual": "button \"Reprobe readiness\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:workspace.work-proof",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "src/lib/nav-registry.ts",
+    "role": "user",
+    "manual": "Open /workspace/work",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:workspace.work-proof.find-destination",
+    "kind": "control",
+    "parent": "route:workspace.work-proof",
+    "component": "src/lib/nav-registry.ts",
+    "role": "user",
+    "manual": "button \"Find destination\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:workspace.explore-proof",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "src/lib/nav-registry.ts",
+    "role": "user",
+    "manual": "Open /workspace/explore",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:workspace.explore-proof.search-knowledge",
+    "kind": "control",
+    "parent": "route:workspace.explore-proof",
+    "component": "src/lib/nav-registry.ts",
+    "role": "user",
+    "manual": "textbox \"Search knowledge\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.atlas",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/AtlasView",
+    "role": "reader",
+    "manual": "Open /explore",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.atlas.start-knowledge-graph",
+    "kind": "control",
+    "parent": "route:knowledge.atlas",
+    "component": "@/components/views/AtlasView",
+    "role": "reader",
+    "manual": "button \"Knowledge Graph\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.graph",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/GraphView",
+    "role": "reader",
+    "manual": "Open /graph",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.graph.visual-canvas",
+    "kind": "control",
+    "parent": "route:knowledge.graph",
+    "component": "@/components/views/GraphView",
+    "role": "reader",
+    "manual": "tab \"Visual Canvas\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.graph.cypher-console",
+    "kind": "control",
+    "parent": "route:knowledge.graph",
+    "component": "@/components/views/GraphView",
+    "role": "reader",
+    "manual": "tab \"Cypher Console\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.graph-3d",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/Graph3DView",
+    "role": "reader",
+    "manual": "Open /graph-3d",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.graph-3d.reload-the-3d-graph-data",
+    "kind": "control",
+    "parent": "route:knowledge.graph-3d",
+    "component": "@/components/views/Graph3DView",
+    "role": "reader",
+    "manual": "button \"Reload the 3D graph data\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.graph-3d-lod",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/Graph3DLodView",
+    "role": "reader",
+    "manual": "Open /graph-3d/lod",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.graph-3d-lod.reload-the-lod-graph-data",
+    "kind": "control",
+    "parent": "route:knowledge.graph-3d-lod",
+    "component": "@/components/views/Graph3DLodView",
+    "role": "reader",
+    "manual": "button \"Reload the LOD graph data\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.temporal-graph",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/TemporalGraphView",
+    "role": "reader",
+    "manual": "Open /temporal-graph",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.temporal-graph.temporal-scrubber",
+    "kind": "control",
+    "parent": "route:knowledge.temporal-graph",
+    "component": "@/components/views/TemporalGraphView",
+    "role": "reader",
+    "manual": "slider \"temporal-scrubber\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.code-graph",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/CodeGraphView",
+    "role": "admin",
+    "manual": "Open /code-graph",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.code-graph.navigator",
+    "kind": "control",
+    "parent": "route:knowledge.code-graph",
+    "component": "@/components/views/CodeGraphView",
+    "role": "admin",
+    "manual": "tab \"Navigator\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.code-graph.call-graph",
+    "kind": "control",
+    "parent": "route:knowledge.code-graph",
+    "component": "@/components/views/CodeGraphView",
+    "role": "admin",
+    "manual": "tab \"Call Graph\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.viz",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/VizDemoView",
+    "role": "reader",
+    "manual": "Open /viz",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.extraction",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/ExtractionView",
+    "role": "user",
+    "manual": "Open /extraction",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.extraction.extract",
+    "kind": "control",
+    "parent": "route:knowledge.extraction",
+    "component": "@/components/views/ExtractionView",
+    "role": "user",
+    "manual": "button \"Extract\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.object-explorer",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/ObjectExplorerView",
+    "role": "user",
+    "manual": "Open /explorer",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.object-explorer.search-objects",
+    "kind": "control",
+    "parent": "route:knowledge.object-explorer",
+    "component": "@/components/views/ObjectExplorerView",
+    "role": "user",
+    "manual": "textbox \"Search objects\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.object-explorer.save-set",
+    "kind": "control",
+    "parent": "route:knowledge.object-explorer",
+    "component": "@/components/views/ObjectExplorerView",
+    "role": "user",
+    "manual": "button \"Save Set\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.object-detail",
+    "kind": "detail",
+    "parent": "section:knowledge",
+    "component": "@/components/views/ObjectView",
+    "role": "reader",
+    "manual": "Open /object/:id",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.vertex-explorer",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/VertexView",
+    "role": "user",
+    "manual": "Open /vertex",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.vertex-explorer.load-object-set",
+    "kind": "control",
+    "parent": "route:knowledge.vertex-explorer",
+    "component": "@/components/views/VertexView",
+    "role": "user",
+    "manual": "button \"Load Object Set\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.schema",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/SchemaView",
+    "role": "reader",
+    "manual": "Open /schema",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.schema.import-export",
+    "kind": "control",
+    "parent": "route:knowledge.schema",
+    "component": "@/components/views/SchemaView",
+    "role": "reader",
+    "manual": "button \"Import / Export\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.sparql",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/SparqlView",
+    "role": "maintainer",
+    "manual": "Open /sparql",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.sparql.sparql",
+    "kind": "control",
+    "parent": "route:knowledge.sparql",
+    "component": "@/components/views/SparqlView",
+    "role": "maintainer",
+    "manual": "tab \"SPARQL\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.sparql.run-query",
+    "kind": "control",
+    "parent": "route:knowledge.sparql",
+    "component": "@/components/views/SparqlView",
+    "role": "maintainer",
+    "manual": "button \"Run Query\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.cypher",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/CypherReplView",
+    "role": "admin",
+    "manual": "Open /cypher",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.cypher.run",
+    "kind": "control",
+    "parent": "route:knowledge.cypher",
+    "component": "@/components/views/CypherReplView",
+    "role": "admin",
+    "manual": "button \"Run\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.cypher.uql-query",
+    "kind": "control",
+    "parent": "route:knowledge.cypher",
+    "component": "@/components/views/CypherReplView",
+    "role": "admin",
+    "manual": "textbox \"UQL query\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.catalogue",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/CatalogueView",
+    "role": "user",
+    "manual": "Open /catalogue",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.catalogue.search",
+    "kind": "control",
+    "parent": "route:knowledge.catalogue",
+    "component": "@/components/views/CatalogueView",
+    "role": "user",
+    "manual": "textbox \"Search\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.catalogue.apply-filters",
+    "kind": "control",
+    "parent": "route:knowledge.catalogue",
+    "component": "@/components/views/CatalogueView",
+    "role": "user",
+    "manual": "button \"Apply filters\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.perspectives",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/MagmaView",
+    "role": "user",
+    "manual": "Open /magma",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.perspectives.run-query",
+    "kind": "control",
+    "parent": "route:knowledge.perspectives",
+    "component": "@/components/views/MagmaView",
+    "role": "user",
+    "manual": "button \"Run Query\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.data-analyst",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/DataAnalystView",
+    "role": "user",
+    "manual": "Open /data-analyst",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.data-analyst.analyst",
+    "kind": "control",
+    "parent": "route:knowledge.data-analyst",
+    "component": "@/components/views/DataAnalystView",
+    "role": "user",
+    "manual": "tab \"Analyst\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.table-explorer",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/TableExplorerView",
+    "role": "admin",
+    "manual": "Open /table-explorer",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.base",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/KnowledgeBaseView",
+    "role": "admin",
+    "manual": "Open /knowledge",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.base.search-knowledge-bases",
+    "kind": "control",
+    "parent": "route:knowledge.base",
+    "component": "@/components/views/KnowledgeBaseView",
+    "role": "admin",
+    "manual": "textbox \"Search knowledge bases...\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.base.browse",
+    "kind": "control",
+    "parent": "route:knowledge.base",
+    "component": "@/components/views/KnowledgeBaseView",
+    "role": "admin",
+    "manual": "tab \"Browse\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:knowledge.memories",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/MemoryView",
+    "role": "user",
+    "manual": "Open /memories",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.memories.add-memory",
+    "kind": "control",
+    "parent": "route:knowledge.memories",
+    "component": "@/components/views/MemoryView",
+    "role": "user",
+    "manual": "button \"Add Memory\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.memories.browse",
+    "kind": "control",
+    "parent": "route:knowledge.memories",
+    "component": "@/components/views/MemoryView",
+    "role": "user",
+    "manual": "tab \"Browse\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "section:observability",
+    "kind": "section",
+    "parent": null,
+    "component": "src/lib/nav-registry.ts",
+    "role": null,
+    "manual": "Navigation section observability",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:observability.dashboard",
+    "kind": "route",
+    "parent": "section:observability",
+    "component": "@/components/views/DashboardView",
+    "role": "reader",
+    "manual": "Open /overview",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:observability.dashboard.search-services",
+    "kind": "control",
+    "parent": "route:observability.dashboard",
+    "component": "@/components/views/DashboardView",
+    "role": "reader",
+    "manual": "textbox \"Search services...\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:observability.dashboard.refresh-all",
+    "kind": "control",
+    "parent": "route:observability.dashboard",
+    "component": "@/components/views/DashboardView",
+    "role": "reader",
+    "manual": "button \"Refresh all\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:observability.live-dashboards",
+    "kind": "route",
+    "parent": "section:observability",
+    "component": "@/components/views/dashboards/LiveDashboardsView",
+    "role": "user",
+    "manual": "Open /dashboards",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:observability.live-dashboards.refresh-all",
+    "kind": "control",
+    "parent": "route:observability.live-dashboards",
+    "component": "@/components/views/dashboards/LiveDashboardsView",
+    "role": "user",
+    "manual": "button \"Refresh all\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:observability.live-dashboards.time-range",
+    "kind": "control",
+    "parent": "route:observability.live-dashboards",
+    "component": "@/components/views/dashboards/LiveDashboardsView",
+    "role": "user",
+    "manual": "combobox \"Time range\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:observability.decisions",
+    "kind": "route",
+    "parent": "section:observability",
+    "component": "src/lib/nav-registry.ts",
+    "role": "reader",
+    "manual": "Open /decisions",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:observability.decisions.explorer",
+    "kind": "control",
+    "parent": "route:observability.decisions",
+    "component": "src/lib/nav-registry.ts",
+    "role": "reader",
+    "manual": "tab \"Explorer\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:observability.system-status",
+    "kind": "route",
+    "parent": "section:observability",
+    "component": "@/components/views/SystemStatusView",
+    "role": "reader",
+    "manual": "Open /system-status",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:observability.system-status.refresh",
+    "kind": "control",
+    "parent": "route:observability.system-status",
+    "component": "@/components/views/SystemStatusView",
+    "role": "reader",
+    "manual": "button \"Refresh\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:observability.arbora-readiness",
+    "kind": "route",
+    "parent": "section:observability",
+    "component": "@/components/views/ArboraReadinessView",
+    "role": "reader",
+    "manual": "Open /arbora-readiness",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:observability.arbora-readiness.reprobe-readiness",
+    "kind": "control",
+    "parent": "route:observability.arbora-readiness",
+    "component": "@/components/views/ArboraReadinessView",
+    "role": "reader",
+    "manual": "button \"Reprobe readiness\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:observability.observability",
+    "kind": "route",
+    "parent": "section:observability",
+    "component": "@/components/views/ObservabilityView",
+    "role": "maintainer",
+    "manual": "Open /observability",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:observability.observability.runs",
+    "kind": "control",
+    "parent": "route:observability.observability",
+    "component": "@/components/views/ObservabilityView",
+    "role": "maintainer",
+    "manual": "tab \"Runs\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:observability.observability.run",
+    "kind": "control",
+    "parent": "route:observability.observability",
+    "component": "@/components/views/ObservabilityView",
+    "role": "maintainer",
+    "manual": "button \"Run\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:observability.broker",
+    "kind": "route",
+    "parent": "section:observability",
+    "component": "@/components/views/BrokerView",
+    "role": "maintainer",
+    "manual": "Open /broker",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:observability.broker.refresh",
+    "kind": "control",
+    "parent": "route:observability.broker",
+    "component": "@/components/views/BrokerView",
+    "role": "maintainer",
+    "manual": "button \"Refresh\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:observability.host-logs",
+    "kind": "route",
+    "parent": "section:observability",
+    "component": "src/lib/nav-registry.ts",
+    "role": "maintainer",
+    "manual": "Open /host-logs",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:observability.usage",
+    "kind": "route",
+    "parent": "section:observability",
+    "component": "@/components/views/UsageView",
+    "role": "user",
+    "manual": "Open /usage",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "section:integrations",
+    "kind": "section",
+    "parent": null,
+    "component": "src/lib/nav-registry.ts",
+    "role": null,
+    "manual": "Navigation section integrations",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:integrations.ecosystem",
+    "kind": "route",
+    "parent": "section:integrations",
+    "component": "@/components/views/EcosystemView",
+    "role": "maintainer",
+    "manual": "Open /ecosystem",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:integrations.ecosystem.infrastructure-hub",
+    "kind": "control",
+    "parent": "route:integrations.ecosystem",
+    "component": "@/components/views/EcosystemView",
+    "role": "maintainer",
+    "manual": "button \"Infrastructure Hub\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:integrations.catalog",
+    "kind": "route",
+    "parent": "section:integrations",
+    "component": "@/components/views/IntegrationsView",
+    "role": "user",
+    "manual": "Open /integrations",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:integrations.catalog.filter-integrations",
+    "kind": "control",
+    "parent": "route:integrations.catalog",
+    "component": "@/components/views/IntegrationsView",
+    "role": "user",
+    "manual": "textbox \"Filter integrations\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "section:documentation",
+    "kind": "section",
+    "parent": null,
+    "component": "src/lib/nav-registry.ts",
+    "role": null,
+    "manual": "Navigation section documentation",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:documentation.learn",
+    "kind": "route",
+    "parent": "section:documentation",
+    "component": "@/components/views/LearnView",
+    "role": "reader",
+    "manual": "Open /learn",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:documentation.learn.presentation-mode",
+    "kind": "control",
+    "parent": "route:documentation.learn",
+    "component": "@/components/views/LearnView",
+    "role": "reader",
+    "manual": "button \"Presentation mode\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:documentation.docs",
+    "kind": "route",
+    "parent": "section:documentation",
+    "component": "@/components/views/KnowledgeView",
+    "role": "reader",
+    "manual": "Open /docs",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:documentation.docs.search-knowledge",
+    "kind": "control",
+    "parent": "route:documentation.docs",
+    "component": "@/components/views/KnowledgeView",
+    "role": "reader",
+    "manual": "textbox \"Search knowledge...\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "section:admin",
+    "kind": "section",
+    "parent": null,
+    "component": "src/lib/nav-registry.ts",
+    "role": null,
+    "manual": "Navigation section admin",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:admin.console",
+    "kind": "route",
+    "parent": "section:admin",
+    "component": "@/components/views/AdminView",
+    "role": "admin",
+    "manual": "Open /admin",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:admin.console.users",
+    "kind": "control",
+    "parent": "route:admin.console",
+    "component": "@/components/views/AdminView",
+    "role": "admin",
+    "manual": "tab \"users\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:admin.users",
+    "kind": "route",
+    "parent": "section:admin",
+    "component": "@/components/views/UserManagementView",
+    "role": "admin",
+    "manual": "Open /users",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:admin.users.refresh",
+    "kind": "control",
+    "parent": "route:admin.users",
+    "component": "@/components/views/UserManagementView",
+    "role": "admin",
+    "manual": "button \"Refresh\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:admin.users.search-users",
+    "kind": "control",
+    "parent": "route:admin.users",
+    "component": "@/components/views/UserManagementView",
+    "role": "admin",
+    "manual": "textbox \"Search users\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:admin.elevation",
+    "kind": "route",
+    "parent": "section:admin",
+    "component": "src/lib/nav-registry.ts",
+    "role": "admin",
+    "manual": "Open /elevation",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:admin.elevation.refresh",
+    "kind": "control",
+    "parent": "route:admin.elevation",
+    "component": "src/lib/nav-registry.ts",
+    "role": "admin",
+    "manual": "button \"Refresh\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:admin.ops",
+    "kind": "route",
+    "parent": "section:admin",
+    "component": "@/components/views/OpsPanelView",
+    "role": "admin",
+    "manual": "Open /ops",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:admin.ops.pipeline",
+    "kind": "control",
+    "parent": "route:admin.ops",
+    "component": "@/components/views/OpsPanelView",
+    "role": "admin",
+    "manual": "tab \"Pipeline\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "control:admin.ops.refresh",
+    "kind": "control",
+    "parent": "route:admin.ops",
+    "component": "@/components/views/OpsPanelView",
+    "role": "admin",
+    "manual": "button \"Refresh\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:admin.configuration",
+    "kind": "route",
+    "parent": "section:admin",
+    "component": "@/components/views/ConfigurationView",
+    "role": "admin",
+    "manual": "Open /configuration",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:admin.configuration.reload-engine",
+    "kind": "control",
+    "parent": "route:admin.configuration",
+    "component": "@/components/views/ConfigurationView",
+    "role": "admin",
+    "manual": "button \"Reload Engine\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "section:apps",
+    "kind": "section",
+    "parent": null,
+    "component": "src/lib/nav-registry.ts",
+    "role": null,
+    "manual": "Navigation section apps",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:apps.markets",
+    "kind": "route",
+    "parent": "section:apps",
+    "component": "./components/MarketsHome",
+    "role": "user",
+    "manual": "Open /apps/markets",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:apps.markets.news",
+    "kind": "route",
+    "parent": "section:apps",
+    "component": "./components/MarketsNews",
+    "role": "user",
+    "manual": "Open /apps/markets/news",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:apps.markets.calendar",
+    "kind": "route",
+    "parent": "section:apps",
+    "component": "./components/MarketsCalendar",
+    "role": "user",
+    "manual": "Open /apps/markets/calendar",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:apps.markets.portfolio",
+    "kind": "route",
+    "parent": "section:apps",
+    "component": "./components/MarketsPortfolio",
+    "role": "user",
+    "manual": "Open /apps/markets/portfolio",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:apps.markets.menu",
+    "kind": "route",
+    "parent": "section:apps",
+    "component": "./components/MarketsMenu",
+    "role": "user",
+    "manual": "Open /apps/markets/menu",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:apps.markets.chart",
+    "kind": "detail",
+    "parent": "section:apps",
+    "component": "./components/ChartPage",
+    "role": "user",
+    "manual": "Open /apps/markets/chart/:listing",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:apps.markets.share",
+    "kind": "detail",
+    "parent": "section:apps",
+    "component": "./components/SharePage",
+    "role": "user",
+    "manual": "Open /apps/markets/share/:lease",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:apps.city",
+    "kind": "route",
+    "parent": "section:apps",
+    "component": "src/lib/nav-registry.ts",
+    "role": "user",
+    "manual": "Open /apps/city",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "route:public.thank-you",
+    "kind": "route",
+    "parent": "section:documentation",
+    "component": "@/components/public/ThankYouPage",
+    "role": "reader",
+    "manual": "Open /thank-you",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:public.thank-you.return-to-overstory",
+    "kind": "control",
+    "parent": "route:public.thank-you",
+    "component": "@/components/public/ThankYouPage",
+    "role": "reader",
+    "manual": "link \"Return to Overstory\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:public.privacy",
+    "kind": "route",
+    "parent": "section:documentation",
+    "component": "@/components/public/PrivacyPage",
+    "role": "reader",
+    "manual": "Open /privacy",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:public.privacy.contact-the-service-owner",
+    "kind": "control",
+    "parent": "route:public.privacy",
+    "component": "@/components/public/PrivacyPage",
+    "role": "reader",
+    "manual": "link \"Contact the service owner\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:public.terms",
+    "kind": "route",
+    "parent": "section:documentation",
+    "component": "@/components/public/TermsPage",
+    "role": "reader",
+    "manual": "Open /terms",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:public.terms.contact-the-service-owner",
+    "kind": "control",
+    "parent": "route:public.terms",
+    "component": "@/components/public/TermsPage",
+    "role": "reader",
+    "manual": "link \"Contact the service owner\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:public.contact",
+    "kind": "route",
+    "parent": "section:documentation",
+    "component": "@/components/public/ContactPage",
+    "role": "reader",
+    "manual": "Open /contact",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:public.contact.open-overstory",
+    "kind": "control",
+    "parent": "route:public.contact",
+    "component": "@/components/public/ContactPage",
+    "role": "reader",
+    "manual": "link \"Open Overstory\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:public.not-found",
+    "kind": "route",
+    "parent": "section:documentation",
+    "component": "src/lib/nav-registry.ts",
+    "role": "reader",
+    "manual": "Open *",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.audio",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.audio"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.clear-selection",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.clear-selection"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.dispatch",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.dispatch"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.focus",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.focus"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.get-context",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.get-context"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.layout-edit",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.layout-edit"
+    },
+    "operation": null,
+    "disposition": "explicit-unavailable",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "action:overstory.apps.city.npc-dialogue",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.npc-dialogue"
+    },
+    "operation": "agents.run",
+    "disposition": "generated-operation",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.npc-nearby",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.npc-nearby"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.onboard",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.onboard"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.overview",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.overview"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.scrub",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.scrub"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.select",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.select"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.set-activity-mode",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.set-activity-mode"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.set-speed",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.set-speed"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.set-view",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.set-view"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.start-tour",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.start-tour"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.markets.get-view",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "markets app",
+    "role": null,
+    "manual": "Equivalent manual control of markets app",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.markets.get-view"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.markets.open-listing",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "markets app",
+    "role": null,
+    "manual": "Equivalent manual control of markets app",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.markets.open-listing"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.markets.search-listings",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "markets app",
+    "role": null,
+    "manual": "Equivalent manual control of markets app",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.markets.search-listings"
+    },
+    "operation": null,
+    "disposition": "explicit-unavailable",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "action:overstory.apps.markets.set-chart",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "markets app",
+    "role": null,
+    "manual": "Equivalent manual control of markets app",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.markets.set-chart"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.markets.set-scanner-filters",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "markets app",
+    "role": null,
+    "manual": "Equivalent manual control of markets app",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.markets.set-scanner-filters"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.atlas.get-state",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory shell",
+    "role": null,
+    "manual": "Equivalent manual control of overstory shell",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.atlas.get-state"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.atlas.select",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory shell",
+    "role": null,
+    "manual": "Equivalent manual control of overstory shell",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.atlas.select"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.atlas.set-filters",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory shell",
+    "role": null,
+    "manual": "Equivalent manual control of overstory shell",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.atlas.set-filters"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.dashboard.add_panel",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory dashboards",
+    "role": null,
+    "manual": "Equivalent manual control of overstory dashboards",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.dashboard.add_panel"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.dashboard.create",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory dashboards",
+    "role": null,
+    "manual": "Equivalent manual control of overstory dashboards",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.dashboard.create"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.dashboard.list_data_sources",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory dashboards",
+    "role": null,
+    "manual": "Equivalent manual control of overstory dashboards",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.dashboard.list_data_sources"
+    },
+    "operation": "query.uql",
+    "disposition": "generated-operation",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.dashboard.preview_query",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory dashboards",
+    "role": null,
+    "manual": "Equivalent manual control of overstory dashboards",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.dashboard.preview_query"
+    },
+    "operation": "query.uql",
+    "disposition": "generated-operation",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.dashboard.remove_panel",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory dashboards",
+    "role": null,
+    "manual": "Equivalent manual control of overstory dashboards",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.dashboard.remove_panel"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.dashboard.set_layout",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory dashboards",
+    "role": null,
+    "manual": "Equivalent manual control of overstory dashboards",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.dashboard.set_layout"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.dashboard.update_panel",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory dashboards",
+    "role": null,
+    "manual": "Equivalent manual control of overstory dashboards",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.dashboard.update_panel"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.explore.edit-query",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.explore.edit-query"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.explore.graph.refresh",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.explore.graph.refresh"
+    },
+    "operation": "eg.graph.GetNodesByLabel",
+    "disposition": "generated-operation",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.explore.graph.select",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.explore.graph.select"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.explore.lens",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.explore.lens"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.explore.request-query-submission",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.explore.request-query-submission"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.explore.select",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.explore.select"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.get-page-context",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory shell",
+    "role": null,
+    "manual": "Equivalent manual control of overstory shell",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.get-page-context"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.navigate",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory shell",
+    "role": null,
+    "manual": "Equivalent manual control of overstory shell",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.operate.select",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.operate.select"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.work.cancel-task.review",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.work.cancel-task.review"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.work.conversation.review",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.work.conversation.review"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.work.inspect-current-task",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.work.inspect-current-task"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.work.lens",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.work.lens"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.work.select",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.work.select"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.workspace.command",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.workspace.command"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.workspace.commands",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "overstory workspace",
+    "role": null,
+    "manual": "Equivalent manual control of overstory workspace",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.workspace.commands"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:GET /api/enhanced/info",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/app-sidebar.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/info",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:GET /api/enhanced/files",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/FilesView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/files",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/files/{filename:path}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/FilesView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/files/{filename:path}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:PUT /api/enhanced/files/{filename:path}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/FilesView.tsx",
+    "role": null,
+    "manual": "Browser request PUT /api/enhanced/files/{filename:path}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:DELETE /api/enhanced/files/{filename:path}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/FilesView.tsx",
+    "role": null,
+    "manual": "Browser request DELETE /api/enhanced/files/{filename:path}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/editor-context",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/WorkspaceIDEView.tsx; agent/overstory bridge extension",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/editor-context",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "session-protocol",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:GET /api/enhanced/editor-context",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/WorkspaceIDEView.tsx; agent/overstory bridge extension",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/editor-context",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "session-protocol",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:GET /api/enhanced/config-files",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "no current browser caller located; agent/overstory/api_extensions.py",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/config-files",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/agents",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "no current browser caller located; agent/overstory/api_extensions.py",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/agents",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/mcp/servers/{server_name}/tools",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/mcp-client.ts; src/lib/mcp-context.tsx; src/components/views/McpAppsView.tsx; src/components/views/SkillsView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/mcp/servers/{server_name}/tools",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "session-protocol",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:GET /api/enhanced/mcp/server-schema",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/mcp-client.ts; src/lib/mcp-context.tsx; src/components/views/McpAppsView.tsx; src/components/views/SkillsView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/mcp/server-schema",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "session-protocol",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:GET /api/enhanced/mcp/servers/{server_name}/config",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SkillsView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/mcp/servers/{server_name}/config",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/mcp/servers",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/mcp-client.ts; src/lib/mcp-context.tsx; src/components/views/McpAppsView.tsx; src/components/views/SkillsView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/mcp/servers",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:PUT /api/enhanced/mcp/servers/{server_name}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SkillsView.tsx",
+    "role": null,
+    "manual": "Browser request PUT /api/enhanced/mcp/servers/{server_name}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:DELETE /api/enhanced/mcp/servers/{server_name}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SkillsView.tsx",
+    "role": null,
+    "manual": "Browser request DELETE /api/enhanced/mcp/servers/{server_name}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/mcp/tools/call",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/mcp-client.ts; src/lib/mcp-context.tsx; src/components/views/McpAppsView.tsx; src/components/views/SkillsView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/mcp/tools/call",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "session-protocol",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:POST /api/enhanced/mcp/apps/resource",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/mcp-client.ts; src/lib/mcp-context.tsx; src/components/views/McpAppsView.tsx; src/components/views/SkillsView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/mcp/apps/resource",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "session-protocol",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:POST /api/enhanced/tools/toggle",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SkillsView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/tools/toggle",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/skills/{skill_id}/toggle",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SkillsView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/skills/{skill_id}/toggle",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/reload",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "no current browser caller located; agent/overstory/api_extensions.py (/reload)",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/reload",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/cron/calendar",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SchedulingView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/cron/calendar",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/cron/logs",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SchedulingView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/cron/logs",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/upload",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/FilesView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/upload",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/agent-icon",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "browser asset consumer; explicit host asset owner agent/overstory/api_extensions.py",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/agent-icon",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:GET /api/enhanced/download/{filename:path}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/FilesView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/download/{filename:path}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:GET /api/enhanced/graph/nodes",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GraphView.tsx; src/components/views/Graph3DView.tsx; src/components/knowledge-graph/; src/lib/atlas/adapters/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/graph/nodes",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/graph/relationships",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GraphView.tsx; src/components/views/Graph3DView.tsx; src/components/knowledge-graph/; src/lib/atlas/adapters/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/graph/relationships",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/graph/graph3d",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GraphView.tsx; src/components/views/Graph3DView.tsx; src/components/knowledge-graph/; src/lib/atlas/adapters/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/graph/graph3d",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/graph/graph3d/scope",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GraphView.tsx; src/components/views/Graph3DView.tsx; src/components/knowledge-graph/; src/lib/atlas/adapters/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/graph/graph3d/scope",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/graph/graph3d/refresh",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GraphView.tsx; src/components/views/Graph3DView.tsx; src/components/knowledge-graph/; src/lib/atlas/adapters/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/graph/graph3d/refresh",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/graph/graph3d/clusters",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GraphView.tsx; src/components/views/Graph3DView.tsx; src/components/knowledge-graph/; src/lib/atlas/adapters/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/graph/graph3d/clusters",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/graph/graph3d/expand",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GraphView.tsx; src/components/views/Graph3DView.tsx; src/components/knowledge-graph/; src/lib/atlas/adapters/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/graph/graph3d/expand",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/graph/stats",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GraphView.tsx; src/components/views/Graph3DView.tsx; src/components/knowledge-graph/; src/lib/atlas/adapters/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/graph/stats",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/graph/node-types",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GraphView.tsx; src/components/views/Graph3DView.tsx; src/components/knowledge-graph/; src/lib/atlas/adapters/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/graph/node-types",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/graph/impact/{symbol}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GraphView.tsx; src/components/views/Graph3DView.tsx; src/components/knowledge-graph/; src/lib/atlas/adapters/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/graph/impact/{symbol}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/graph/viz/capabilities",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GraphView.tsx; src/components/views/Graph3DView.tsx; src/components/knowledge-graph/; src/lib/atlas/adapters/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/graph/viz/capabilities",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/graph/viz/render",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GraphView.tsx; src/components/views/Graph3DView.tsx; src/components/knowledge-graph/; src/lib/atlas/adapters/",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/graph/viz/render",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/code/nav",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/CodeGraphView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/code/nav",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/code/instances",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/CodeGraphView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/code/instances",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/kb/list",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/KnowledgeBaseView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/kb/list",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/kb/search",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/KnowledgeBaseView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/kb/search",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/kb/article/{article_id}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/KnowledgeBaseView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/kb/article/{article_id}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/sdd/constitution",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SDDView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/sdd/constitution",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/sdd/specs",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SDDView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/sdd/specs",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/sdd/plans",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SDDView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/sdd/plans",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/sdd/tasks",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SDDView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/sdd/tasks",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/resources",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/OpsPanelView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/resources",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/resources/spawn",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/OpsPanelView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/resources/spawn",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/agent-library/agents",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/AgentLibraryView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/agent-library/agents",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/agent-library/tools",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/AgentLibraryView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/agent-library/tools",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/agent-library/suggestions",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/AgentLibraryView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/agent-library/suggestions",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/agent-library/agents/{agent_id:path}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/AgentLibraryView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/agent-library/agents/{agent_id:path}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/agent-library/agents",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/AgentLibraryView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/agent-library/agents",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:PUT /api/enhanced/agent-library/agents/{agent_id:path}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/AgentLibraryView.tsx",
+    "role": null,
+    "manual": "Browser request PUT /api/enhanced/agent-library/agents/{agent_id:path}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:DELETE /api/enhanced/agent-library/agents/{agent_id:path}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/AgentLibraryView.tsx",
+    "role": null,
+    "manual": "Browser request DELETE /api/enhanced/agent-library/agents/{agent_id:path}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/agent-library/a2a",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/AgentLibraryView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/agent-library/a2a",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/agent-library/config-summary",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/AgentLibraryView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/agent-library/config-summary",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/maintenance/status",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/OpsPanelView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/maintenance/status",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/maintenance/trigger",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/OpsPanelView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/maintenance/trigger",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/pipeline/status",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/OpsPanelView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/pipeline/status",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/pipeline/trigger",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/OpsPanelView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/pipeline/trigger",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/config/backend",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/config/backend",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:PUT /api/enhanced/config/backend",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
+    "role": null,
+    "manual": "Browser request PUT /api/enhanced/config/backend",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/prompts/graph",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/Chat.tsx; src/components/views/PromptsView.tsx; src/components/views/LLMTemplatesView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/prompts/graph",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/prompts/graph/{prompt_id}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "no current browser caller located; agent/overstory/api_extensions.py",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/prompts/graph/{prompt_id}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/prompts/graph",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/Chat.tsx; src/components/views/PromptsView.tsx; src/components/views/LLMTemplatesView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/prompts/graph",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:PUT /api/enhanced/prompts/graph/{prompt_id}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "no current browser caller located; agent/overstory/api_extensions.py",
+    "role": null,
+    "manual": "Browser request PUT /api/enhanced/prompts/graph/{prompt_id}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/prompts/graph/{prompt_id}/versions",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "no current browser caller located; agent/overstory/api_extensions.py",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/prompts/graph/{prompt_id}/versions",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/prompts/graph/{prompt_id}/rollback/{version_id}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "no current browser caller located; agent/overstory/api_extensions.py",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/prompts/graph/{prompt_id}/rollback/{version_id}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/prompts/graph/{prompt_id}/diff/{version_a}/{version_b}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "no current browser caller located; agent/overstory/api_extensions.py",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/prompts/graph/{prompt_id}/diff/{version_a}/{version_b}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/tools/graph",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SkillsView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/tools/graph",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/tools/graph/{tool_id}/toggle",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SkillsView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/tools/graph/{tool_id}/toggle",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/sessions",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SessionsView.tsx; src/lib/work-workspace.ts",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/sessions",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "session-protocol",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:GET /api/enhanced/sessions/{session_id}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SessionsView.tsx; src/lib/work-workspace.ts",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/sessions/{session_id}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "session-protocol",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:DELETE /api/enhanced/sessions/{session_id}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SessionsView.tsx; src/lib/work-workspace.ts",
+    "role": null,
+    "manual": "Browser request DELETE /api/enhanced/sessions/{session_id}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "session-protocol",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:POST /api/enhanced/sessions/{session_id}/reply",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SessionsView.tsx; src/lib/work-workspace.ts",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/sessions/{session_id}/reply",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "session-protocol",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:POST /api/enhanced/sessions/{session_id}/cancel",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/SessionsView.tsx; src/lib/work-workspace.ts",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/sessions/{session_id}/cancel",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "session-protocol",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "source"
+  },
+  {
+    "id": "backend:POST /api/enhanced/goals",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GoalsView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/goals",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/goals",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GoalsView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/goals",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/goals/{goal_id}/iterations",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GoalsView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/goals/{goal_id}/iterations",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/goals/{goal_id}/cancel",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/GoalsView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/goals/{goal_id}/cancel",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/config",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/config",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/config/groups",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/config/groups",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/config/schema",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/config/schema",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/config/secret-status",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/config/secret-status",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:PUT /api/enhanced/config",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
+    "role": null,
+    "manual": "Browser request PUT /api/enhanced/config",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/llm/model-schema",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/LLMTemplatesView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/llm/model-schema",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/llm/model-detail",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/LLMTemplatesView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/llm/model-detail",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:PUT /api/enhanced/llm/models",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/LLMTemplatesView.tsx",
+    "role": null,
+    "manual": "Browser request PUT /api/enhanced/llm/models",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:PUT /api/enhanced/llm/embedding-models",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/LLMTemplatesView.tsx",
+    "role": null,
+    "manual": "Browser request PUT /api/enhanced/llm/embedding-models",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/prompts",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/Chat.tsx; src/components/views/PromptsView.tsx; src/components/views/LLMTemplatesView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/prompts",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/prompts/{name}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/Chat.tsx; src/components/views/PromptsView.tsx; src/components/views/LLMTemplatesView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/prompts/{name}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:PUT /api/enhanced/prompts/{name}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/Chat.tsx; src/components/views/PromptsView.tsx; src/components/views/LLMTemplatesView.tsx",
+    "role": null,
+    "manual": "Browser request PUT /api/enhanced/prompts/{name}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/tunnel-manager/hosts",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/tunnel-manager/hosts",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/tunnel-manager/hosts",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/tunnel-manager/hosts",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/systems-manager/resources",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/systems-manager/resources",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/systems-manager/processes",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/systems-manager/processes",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/container-manager/containers",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/container-manager/containers",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/repository-manager/repos",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/repository-manager/repos",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/repository-manager/bulk",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/repository-manager/bulk",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/voice/transcribe",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/VoiceDictationButton.tsx; src/hooks/useVoiceDictation.ts",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/voice/transcribe",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/atlassian/kanban",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/atlassian/kanban",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/github/prs",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/github/prs",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/gitlab/mrs",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/gitlab/mrs",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/portainer/stacks",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/portainer/stacks",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/datascience/training",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/datascience/training",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/scholarx/papers",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/scholarx/papers",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/uptime/status",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/uptime/status",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/searxng/search",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/searxng/search",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/homeassistant/devices",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/homeassistant/devices",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/nextcloud/events",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/nextcloud/events",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/microsoft/emails",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/microsoft/emails",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/mediadownloader/downloads",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/mediadownloader/downloads",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/qbittorrent/torrents",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/qbittorrent/torrents",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ecosystem/stirlingpdf/jobs",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/components/views/EcosystemView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ecosystem/stirlingpdf/jobs",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/system",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/Chat.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/system",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/commands/execute",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/Chat.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/commands/execute",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/commands/autocomplete",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/Chat.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/commands/autocomplete",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/workflows",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/workflows",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/workflows",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/workflows",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/workflows/{wid:path}/run",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/workflows/{wid:path}/run",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/atlas/sources",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/atlas/sources",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/atlas/sources/{source_id}/connection",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/atlas/sources/{source_id}/connection",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/atlas/sources/{source_id}/connection",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/atlas/sources/{source_id}/connection",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/atlas/sync/preview",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/atlas/sync/preview",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/atlas/sync/runs",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/atlas/sync/runs",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/atlas/sync/runs",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/atlas/sync/runs",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/atlas/sync/runs/{run_id}/cancel",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/atlas/sync/runs/{run_id}/cancel",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/atlas/sources/providers",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/atlas/sources/providers",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/atlas/sources/connections",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/atlas/sources/connections",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/atlas/sources/connections",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/atlas/sources/connections",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:DELETE /api/enhanced/atlas/sources/connections/{connection_id}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request DELETE /api/enhanced/atlas/sources/connections/{connection_id}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/atlas/sources/connections/{connection_id}/discover",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/atlas/sources/connections/{connection_id}/discover",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/atlas/sources/connections/{connection_id}/mapping",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/atlas/sources/connections/{connection_id}/mapping",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/atlas/sources/connections/{connection_id}/mapping/propose",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/atlas/sources/connections/{connection_id}/mapping/propose",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/atlas/sources/connections/{connection_id}/mapping/approve",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/atlas/sources/connections/{connection_id}/mapping/approve",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/atlas/sources/connections/{connection_id}/status",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/atlas/sources/connections/{connection_id}/status",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/atlas/sources/sync/preview",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/atlas/sources/sync/preview",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/atlas/sources/sync",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/atlas/sources/sync",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/atlas/sources/runs/{run_id}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/atlas/sources/runs/{run_id}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/atlas/sources/runs/{run_id}/cancel",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/atlas/sources/api.ts; src/components/views/",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/atlas/sources/runs/{run_id}/cancel",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ontology/object-types",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ontology/object-types",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ontology/property-types",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ontology/property-types",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ontology/interfaces",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ontology/interfaces",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ontology/interfaces/{name}/implementers",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ontology/interfaces/{name}/implementers",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/ontology/object-set/search",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/ontology/object-set/search",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/ontology/object-set/search-around",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/ontology/object-set/search-around",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/ontology/object-set/pivot",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/ontology/object-set/pivot",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/ontology/object-set/aggregate",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/ontology/object-set/aggregate",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/ontology/object-set/save",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/ontology/object-set/save",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ontology/object-set/list",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ontology/object-set/list",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ontology/actions",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ontology/actions",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/ontology/object-set/action",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/ontology/object-set/action",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ontology/object/{object_id}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ontology/object/{object_id}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/ontology/object/{object_id}/edit",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/ontology/object/{object_id}/edit",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/ontology/object/{object_id}/revert",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/ontology/object/{object_id}/revert",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/ontology/function/invoke",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/ontology/function/invoke",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/ontology/derive",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/ontology/derive",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/ontology/document/process",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/ontology/document/process",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/enhanced/ontology/object-view/{object_type}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request GET /api/enhanced/ontology/object-view/{object_type}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/enhanced/ontology/object-view/{object_type}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/api.ts; src/components/views/ObjectView.tsx; src/components/views/VertexView.tsx",
+    "role": null,
+    "manual": "Browser request POST /api/enhanced/ontology/object-view/{object_type}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/chats",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/chat-store.ts",
+    "role": null,
+    "manual": "Browser request GET /api/chats",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:GET /api/chats/{chat_id}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/chat-store.ts",
+    "role": null,
+    "manual": "Browser request GET /api/chats/{chat_id}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:POST /api/chats",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/chat-store.ts",
+    "role": null,
+    "manual": "Browser request POST /api/chats",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:PUT /api/chats/{chat_id}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/chat-store.ts",
+    "role": null,
+    "manual": "Browser request PUT /api/chats/{chat_id}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  },
+  {
+    "id": "backend:DELETE /api/chats/{chat_id}",
+    "kind": "backend-route",
+    "parent": null,
+    "component": "src/lib/chat-store.ts",
+    "role": null,
+    "manual": "Browser request DELETE /api/chats/{chat_id}",
+    "webmcp": {
+      "status": "not-applicable",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "retire",
+    "spec_id": "OVERSTORY-API-R003.1",
+    "evidence": "unavailable"
+  }
+]
