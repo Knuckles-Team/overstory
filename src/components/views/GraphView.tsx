@@ -172,7 +172,7 @@ function GraphSummaryHeader({
   return (
     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
       <div>
-        <h2 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-500 flex items-center gap-2">
+        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
           <Network className="size-6 text-emerald-400" />
           Unified Graph Workspace
         </h2>
@@ -385,7 +385,7 @@ function VisualizationTab({
   return (
     <TabsContent value="visualization" className="flex-1 overflow-hidden mt-4">
       {toolbar}
-      <Card className="h-full border-border/40 bg-card/60 backdrop-blur-md flex flex-row">
+      <Card className="h-full border-border/40 bg-card flex flex-row">
         <div className="hidden w-56 shrink-0 border-r border-border/30 md:block">
           <NodeTypeBreakdown
             data={breakdown}
@@ -433,7 +433,7 @@ function CypherTab({
 }) {
   return (
     <TabsContent value="cypher" className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden mt-4">
-      <Card className="lg:col-span-1 border-border/40 bg-card/60 backdrop-blur-md flex flex-col overflow-hidden">
+      <Card className="lg:col-span-1 border-border/40 bg-card flex flex-col overflow-hidden">
         <CardHeader className="pb-3 border-b border-border/30">
           <CardTitle className="text-sm font-bold flex items-center gap-2">
             <Terminal className="size-4 text-emerald-400" />
@@ -457,7 +457,7 @@ function CypherTab({
         </CardContent>
       </Card>
 
-      <Card className="lg:col-span-2 border-border/40 bg-card/60 backdrop-blur-md flex flex-col overflow-hidden">
+      <Card className="lg:col-span-2 border-border/40 bg-card flex flex-col overflow-hidden">
         <CardHeader className="pb-3 border-b border-border/30 flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-sm font-bold">Execution Output</CardTitle>
@@ -510,7 +510,7 @@ function MagmaTab({
 }) {
   return (
     <TabsContent value="magma" className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden mt-4">
-      <Card className="lg:col-span-1 border-border/40 bg-card/60 backdrop-blur-md flex flex-col overflow-hidden">
+      <Card className="lg:col-span-1 border-border/40 bg-card flex flex-col overflow-hidden">
         <CardHeader className="pb-3 border-b border-border/30">
           <CardTitle className="text-sm font-bold flex items-center gap-2">
             <Brain className="size-4 text-emerald-400" />
@@ -564,7 +564,7 @@ function MagmaTab({
         </CardContent>
       </Card>
 
-      <Card className="lg:col-span-2 border-border/40 bg-card/60 backdrop-blur-md flex flex-col overflow-hidden">
+      <Card className="lg:col-span-2 border-border/40 bg-card flex flex-col overflow-hidden">
         <CardHeader className="pb-3 border-b border-border/30 flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-sm font-bold">Retrieved Perspectives Context</CardTitle>

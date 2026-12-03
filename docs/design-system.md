@@ -46,15 +46,38 @@ secondary foreground. Decorative `--border` is `#C5CFC1` in light/glass and
 
 ### Material and glass
 
-The shared workspace uses an original same-origin botanical wallpaper, with bounded sage/blue/ivory light.
-The WebP asset is an encoding-only optimization of generated background artwork, not a UI mockup.
-Lighten blending prevents image channels falling below the authored contrast floor. Header and map
-framing transmit that field through 32% ivory and sage glass; primary panels
-use 41% white glass, with 51% reading-card fills and 61% neutral-control fills. The independent material
-preference applies to light and the legacy glass alias. Dark uses 72–88% deep
-surfaces. Text never inherits container opacity. `--glass-muted` is `#111111` in
-light and `#E1EBDC` in dark. Contrast tests composite every material over the
-authored field floor and white; real browser pixel review remains necessary.
+The default workspace field is plain: the neutral `--background` with a faint brand
+tint at the top. Content never sits on an image. The original same-origin botanical
+wallpaper is an opt-in Background choice in Settings; lighten blending keeps its
+channels above the authored contrast floor.
+
+Glass is chrome only. The header rail and the workspace map use `--glass-chrome` and
+`--glass-secondary`, with an 82% backing in light and 86% in dark. Background blur
+(`--glass-blur`, 16px) applies to that chrome only when an image backdrop is chosen;
+the plain field needs none. Content surfaces are opaque: `--glass-primary` and
+`--glass-reading` resolve to the card and reading fills, and no reading panel,
+record list, transcript, table or form sets `backdrop-filter`. Controls use a 92%
+`--glass-control` fill. Text never inherits container opacity. `--glass-muted` is
+`#111111` in light and `#E1EBDC` in dark. Contrast tests composite every chrome
+material over the field floor and white: text reaches 4.5:1 and the focus ring 3:1.
+
+Under `prefers-contrast: more`, borders take the `--input` stroke, secondary text
+becomes `--foreground` and chrome becomes opaque without blur.
+
+### Token roles
+
+| Role | Tokens |
+|---|---|
+| Type | `--text-meta` 0.75rem, `--text-ui` 0.875rem, `--text-body` 1rem, `--text-title` 1.125rem, `--text-heading` 1.375rem, `--text-display` 1.75rem, each with a `-leading` pair |
+| Reading measure | `--measure-reading` 72ch |
+| Spacing | `--space-1` to `--space-8` on a 4px grid |
+| Radius | `--radius-control` 0.5rem, `--radius-surface` 0.75rem, `--radius-chrome` 1rem |
+| Elevation | `--elevation-0` (content rests flat) to `--elevation-3` (dialogs) |
+| Motion | `--motion-fast` 150ms, `--motion-context` 180ms, `--motion-panel` 220ms, `--motion-exit` 160ms; `--motion-ease`, `--motion-ease-enter`, `--motion-ease-exit` |
+| Targets | `--target-min` 24px, `--target-comfortable` 44px |
+
+Tables, `time`, `kbd` and `[data-numeric]` use tabular numerals. Headings use solid
+text; gradient-clipped text is not used in work views.
 
 Light-theme labels use black, with hierarchy expressed by size and weight.
 Controls stay slightly milkier than their supporting glass, not solid white.
@@ -197,8 +220,8 @@ loading/error fallbacks:
 
 ## Reduced motion
 
-State-linked transitions use `--motion-fast: 110ms`, `--motion-context: 180ms`,
-`--motion-panel: 220ms` and `--motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1)`.
+State-linked transitions use `--motion-fast: 150ms`, `--motion-context: 180ms`,
+`--motion-panel: 220ms` and `--motion-ease: cubic-bezier(0.2, 0, 0, 1)`.
 Current uses include control color feedback, map selection feedback and an 8px
 map reveal. These token durations are not measured interaction/frame budgets.
 State changes must not wait for an animation to finish; newer input retargets or
@@ -310,12 +333,12 @@ the palette, and status always retains text or another non-color cue.
 
 ### Optional wallpaper ambience
 
-Workspace Settings offers Off, Subtle and Expressive wallpaper motion. Off is the
-initial choice and keeps the original Canopy photo unchanged. Other scenes offer
-static or gently moving tree, roots and fluid motifs. Roots represent source
+Settings keeps background choices under a Background disclosure. Plain is the
+default scene and motion is Off. The Canopy photo and the tree, roots and fluid
+motifs are opt-in, as are Subtle and Expressive motion. Roots represent source
 systems, the trunk represents the agent harness, leaves represent knowledge, and
 light represents the workspace. These are decorative metaphors, not live activity
-or graph relationships.
+or graph relationships. Work areas never animate behind content by default.
 
 Weather preview is manual: Clear, Rain, Snow, Thunderstorm, Fog, Heat and Cloudy.
 The preview does not request location or contact a weather service. Storms use

@@ -7,7 +7,7 @@ type Density = 'compact' | 'comfortable'
 type Motion = 'system' | 'reduce'
 type Transparency = 'glass' | 'opaque'
 export type WallpaperMotion = 'off' | 'subtle' | 'expressive'
-export type WallpaperScene = 'context' | 'canopy' | 'tree' | 'roots' | 'fluid'
+export type WallpaperScene = 'plain' | 'context' | 'canopy' | 'tree' | 'roots' | 'fluid'
 export type WallpaperWeather = 'clear' | 'rain' | 'snow' | 'thunderstorm' | 'fog' | 'heat' | 'cloudy'
 
 interface ThemeProviderProps {
@@ -37,9 +37,9 @@ interface ThemeProviderState {
 }
 
 const initialState: ThemeProviderState = {
-  wallpaperMotion: 'subtle',
+  wallpaperMotion: 'off',
   setWallpaperMotion: () => undefined,
-  wallpaperScene: 'canopy',
+  wallpaperScene: 'plain',
   setWallpaperScene: () => undefined,
   wallpaperWeather: 'clear',
   setWallpaperWeather: () => undefined,
@@ -97,12 +97,12 @@ export function ThemeProvider({
   const [wallpaperMotion, setWallpaperMotion] = usePreference<WallpaperMotion>(
     'overstory.wallpaper-motion',
     ['off', 'subtle', 'expressive'],
-    'subtle',
+    'off',
   )
   const [wallpaperScene, setWallpaperScene] = usePreference<WallpaperScene>(
     'overstory.wallpaper-scene',
-    ['context', 'canopy', 'tree', 'roots', 'fluid'],
-    'canopy',
+    ['plain', 'context', 'canopy', 'tree', 'roots', 'fluid'],
+    'plain',
   )
   const [wallpaperWeather, setWallpaperWeather] = usePreference<WallpaperWeather>(
     'overstory.wallpaper-weather',
@@ -131,7 +131,9 @@ export function ThemeProvider({
     root.dataset.density = density
     root.dataset.motion = motion
     root.dataset.transparency = transparency
-  }, [density, motion, transparency])
+    // The plain field needs no blur; image backdrops add it to chrome only.
+    root.dataset.backdrop = wallpaperScene === 'plain' ? 'plain' : 'image'
+  }, [density, motion, transparency, wallpaperScene])
 
   return (
     <ThemeProviderContext.Provider

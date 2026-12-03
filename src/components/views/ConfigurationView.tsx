@@ -696,7 +696,7 @@ function secretsCard({
 }): ReactNode {
   if (secretFields.length === 0) return null
   return (
-    <Card className="border-border/40 bg-card/60 backdrop-blur-md">
+    <Card className="border-border/40 bg-card">
       <CardHeader className="pb-3 flex flex-row items-center gap-3">
         <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
           <ShieldCheck className="size-5" />
@@ -795,7 +795,7 @@ function settingsGroupsCard({
 }): ReactNode {
   if (sortedGroupNames.length === 0) return null
   return (
-    <Card className="border-border/40 bg-card/60 backdrop-blur-md">
+    <Card className="border-border/40 bg-card">
       <CardHeader className="pb-3 flex flex-row items-center gap-3">
         <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
           <FolderCog className="size-5" />
@@ -1095,7 +1095,7 @@ export default function ConfigurationView() {
     <div className="space-y-6 max-w-5xl mx-auto h-[calc(100vh-12rem)] flex flex-col">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
         <div>
-          <h2 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-500 flex items-center gap-2">
+          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <Settings className="size-6 text-emerald-400" />
             Configuration Dashboard
           </h2>

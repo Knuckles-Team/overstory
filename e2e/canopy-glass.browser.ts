@@ -31,7 +31,8 @@ const records = names.map((title, index) => ({
   title,
 }))
 
-async function prepare(page: Page, theme: string, securityWarning = false, selected = true) {
+// This suite qualifies the opt-in Canopy photo theme; the fresh-default test passes null.
+async function prepare(page: Page, theme: string, securityWarning = false, selected = true, scene: string | null = 'canopy') {
   const failures: string[] = []
   page.on('pageerror', (error) => failures.push(error.message))
   await page.route('**/*', (route) => {
@@ -79,12 +80,16 @@ async function prepare(page: Page, theme: string, securityWarning = false, selec
   })
   await page.routeWebSocket('**/*', (socket) => socket.close())
   await page.clock.setFixedTime(new Date(fixedTime))
-  await page.addInitScript((value) => {
-    localStorage.clear()
-    sessionStorage.clear()
-    localStorage.setItem('pydantic-chat-ui-theme', value)
-    localStorage.setItem('overstory.consent-dismissed', 'overstory-consent-v1')
-  }, theme)
+  await page.addInitScript(
+    ([value, backdrop]) => {
+      localStorage.clear()
+      sessionStorage.clear()
+      localStorage.setItem('pydantic-chat-ui-theme', value)
+      localStorage.setItem('overstory.consent-dismissed', 'overstory-consent-v1')
+      if (backdrop) localStorage.setItem('overstory.wallpaper-scene', backdrop)
+    },
+    [theme, scene] as const,
+  )
   await page.goto(`/workspace/explore?q=project${selected ? '&entity=evidence%3A0' : ''}`)
   if (selected)
     await expect(page.getByRole('region', { name: 'Record details' }).getByRole('heading', { level: 2 })).toHaveText(
@@ -93,6 +98,16 @@ async function prepare(page: Page, theme: string, securityWarning = false, selec
   await expect(page.getByText('12 matching records')).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   return failures
+}
+
+/** Toggle Settings; when it opens, also open its Background disclosure. */
+async function toggleSettings(page: Page) {
+  await page.locator('.workspace-appearance > summary').click()
+  const settings = page.locator('details.workspace-appearance')
+  if (await settings.evaluate((element) => (element as HTMLDetailsElement).open))
+    await page.locator('.workspace-appearance-background').evaluate((element) => {
+      ;(element as HTMLDetailsElement).open = true
+    })
 }
 
 async function expandedHeader(page: Page) {
@@ -169,7 +184,15 @@ test.describe('Liquid Glass reference preview', () => {
       body: JSON.stringify(panels, null, 2),
       contentType: 'application/json',
     })
-    for (const panel of panels) expect(panel.blur).not.toBe('none')
+    // spec: OVERSTORY-DESIGN-R002.3 - chrome may blur over the photograph; content never does.
+    for (const panel of panels) {
+      const chrome = /workspace-(context-rail|map)/.test(panel.class)
+      if (chrome) expect(panel.blur).not.toBe('none')
+      else {
+        expect(panel.blur).toBe('none')
+        expect(panel.fill).toMatch(/^rgb\(\d+, \d+, \d+\)$/)
+      }
+    }
     const selections = await page
       .locator(
         '.workspace-map-node[aria-current], .explore-record[aria-current], .explore-control[aria-pressed="true"]',
@@ -280,7 +303,7 @@ for (const variant of [
 
 test('Canopy appearance preferences retain the task and remove effects', async ({ page }, info) => {
   await prepare(page, 'light')
-  const appearance = page.locator('.workspace-appearance summary')
+  const appearance = page.locator('.workspace-appearance > summary')
   await appearance.click()
   await page.getByRole('combobox', { name: 'Density', exact: true }).selectOption('comfortable')
   await expect(page.locator('html')).toHaveAttribute('data-density', 'comfortable')
@@ -481,8 +504,8 @@ test('manual wallpaper settings retain the rendered workspace and bounded backin
   await expect(canvas).toHaveCount(1)
   await expect(canvas).toHaveAttribute('aria-hidden', 'true')
   await expect(canvas).toHaveCSS('pointer-events', 'none')
-  await page.locator('.workspace-appearance > summary').click()
-  await expect(page.getByLabel('Wallpaper motion')).toHaveValue('subtle')
+  await toggleSettings(page)
+  await expect(page.getByLabel('Wallpaper motion')).toHaveValue('off')
   await expect(page.getByText(/Manual weather only/)).toBeVisible()
   await page.getByLabel('Wallpaper scene').selectOption('tree')
   await page.getByLabel('Weather preview (manual)').selectOption('thunderstorm')
@@ -554,7 +577,7 @@ test('manual wallpaper settings retain the rendered workspace and bounded backin
     await page.keyboard.press('Escape')
     await expect(page.locator('.workspace-appearance > summary')).toBeFocused()
     await page.screenshot({ path: info.outputPath(`wallpaper-${mode}.png`) })
-    await page.locator('.workspace-appearance > summary').click()
+    await toggleSettings(page)
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
   // Let the browser deliver its media-query change before comparing static pixels.
@@ -591,7 +614,7 @@ for (const palette of ['Green', 'Blue', 'Red', 'Purple', 'Pink', 'Orange', 'Yell
       .click()
     const input = page.getByRole('textbox', { name: 'Message input' })
     await input.fill('Synthetic palette gallery draft — do not send')
-    const appearance = page.locator('.workspace-appearance summary')
+    const appearance = page.locator('.workspace-appearance > summary')
     const primary = page.getByRole('button', { name: 'Send message', exact: true })
     const neutral = page.getByRole('button', { name: 'Attach image files', exact: true })
     const evidence: object[] = []
@@ -672,7 +695,7 @@ test('Canopy palette follows supported system reduced transparency', async ({ pa
   })
   const supported = await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches)
   test.skip(!supported, 'Browser does not support reduced-transparency emulation')
-  const appearance = page.locator('.workspace-appearance summary')
+  const appearance = page.locator('.workspace-appearance > summary')
   for (const theme of ['light', 'dark']) {
     await appearance.click()
     await page.getByRole('combobox', { name: 'Theme', exact: true }).selectOption(theme)
@@ -688,15 +711,15 @@ test('Canopy palette follows supported system reduced transparency', async ({ pa
   await session.detach()
 })
 
-// spec: OVERSTORY-DESIGN-R005.4
-// Golden crop comes from the accepted #180 desktop capture (runtime 83d52c8).
-// A text-free inspector region pins actual frost, not merely computed blur.
+// spec: OVERSTORY-DESIGN-R005.4, OVERSTORY-DESIGN-R002.3
+// A text-free inspector region pins the rendered pixels over the opt-in photograph.
+// Content surfaces are opaque, so the crop must show no leaf texture through the inspector.
 test('explicit Off preserves accepted static glass backdrop pixels', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await prepare(page, 'light')
-  await page.locator('.workspace-appearance > summary').click()
+  await toggleSettings(page)
   await page.getByLabel('Wallpaper motion').selectOption('off')
-  await page.locator('.workspace-appearance > summary').click()
+  await toggleSettings(page)
   await expect(page.locator('.workspace-wallpaper')).toHaveAttribute('data-active', 'false')
   await expect(page.locator('.workspace-wallpaper')).toBeHidden()
   await expect(page.locator('.workspace-frame')).toHaveCSS('isolation', 'auto')
@@ -726,12 +749,12 @@ test('Follow workspace resolves real page context without enabling motion and ma
   const failures = await prepare(page, 'light')
   const canvas = page.locator('.workspace-wallpaper')
   const contexts = page.getByRole('navigation', { name: 'Primary workspace contexts' })
-  await page.locator('.workspace-appearance > summary').click()
+  await toggleSettings(page)
   await page.getByLabel('Wallpaper motion').selectOption('off')
   await page.getByLabel('Wallpaper scene').selectOption('context')
   await expect(page.getByLabel('Wallpaper motion')).toHaveValue('off')
   await expect(canvas).toHaveAttribute('data-scene', 'canopy')
-  await page.locator('.workspace-appearance > summary').click()
+  await toggleSettings(page)
   await contexts.getByRole('link', { name: 'Chat', exact: true }).click()
   await expect(canvas).toHaveAttribute('data-scene', 'tree')
   const input = page.getByRole('textbox', { name: 'Message input' })
@@ -741,36 +764,45 @@ test('Follow workspace resolves real page context without enabling motion and ma
   await expect(page.getByRole('heading', { name: 'Tools & connections', exact: true, level: 1 })).toBeVisible()
   await expect(page.getByText('Loading…', { exact: true })).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('wallpaper-context-tools.png') })
-  await page.locator('.workspace-appearance > summary').click()
+  await toggleSettings(page)
   await expect(page.getByLabel('Wallpaper motion')).toHaveValue('off')
   await page.getByLabel('Wallpaper scene').selectOption('fluid')
-  await page.locator('.workspace-appearance > summary').click()
+  await toggleSettings(page)
   await contexts.getByRole('link', { name: 'Chat', exact: true }).click()
   await expect(canvas).toHaveAttribute('data-scene', 'fluid')
   await expect(input).toHaveValue('Synthetic context scene draft — do not send')
   expect(failures).toEqual([])
 })
 
-// spec: OVERSTORY-DESIGN-R005.4
-test('fresh wallpaper defaults animate subtly and Off immediately persists', async ({ page }, info) => {
+// spec: OVERSTORY-DESIGN-R005.4, OVERSTORY-DESIGN-R005.6
+test('fresh wallpaper defaults static and choices persist', async ({ page }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  const failures = await prepare(page, 'light')
+  const failures = await prepare(page, 'light', false, true, null)
   const canvas = page.locator('.workspace-wallpaper')
-  await expect(canvas).toHaveAttribute('data-active', 'true')
-  await page.screenshot({ path: info.outputPath('wallpaper-default-subtle.png') })
-  await page.locator('.workspace-appearance > summary').click()
-  await expect(page.getByLabel('Wallpaper motion')).toHaveValue('subtle')
-  await expect(page.getByLabel('Wallpaper scene')).toHaveValue('canopy')
+  await expect(canvas).toHaveAttribute('data-active', 'false')
+  await expect(page.locator('html')).toHaveAttribute('data-backdrop', 'plain')
+  await expect(page.locator('.workspace-viewport')).not.toHaveCSS('background-image', /wallpaper/)
+  await page.screenshot({ path: info.outputPath('wallpaper-default-plain.png') })
+  await toggleSettings(page)
+  await expect(page.getByLabel('Wallpaper motion')).toHaveValue('off')
+  await expect(page.getByLabel('Wallpaper scene')).toHaveValue('plain')
   expect(await page.evaluate(() => localStorage.getItem('overstory.wallpaper-motion'))).toBeNull()
+  expect(await page.evaluate(() => localStorage.getItem('overstory.wallpaper-scene'))).toBeNull()
+  await page.getByLabel('Wallpaper scene').selectOption('tree')
+  await page.getByLabel('Wallpaper motion').selectOption('subtle')
+  await expect(canvas).toHaveAttribute('data-active', 'true')
   const first = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())
   await expect.poll(() => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).not.toBe(first)
+  expect(await page.evaluate(() => localStorage.getItem('overstory.wallpaper-motion'))).toBe('subtle')
   await page.getByLabel('Wallpaper motion').selectOption('off')
-  await expect(canvas).toHaveAttribute('data-active', 'false')
   expect(await page.evaluate(() => localStorage.getItem('overstory.wallpaper-motion'))).toBe('off')
   const contexts = page.getByRole('navigation', { name: 'Primary workspace contexts' })
-  await page.locator('.workspace-appearance > summary').click()
+  await toggleSettings(page)
   await contexts.getByRole('link', { name: 'Chat', exact: true }).click()
-  await expect(canvas).toHaveAttribute('data-active', 'false')
+  await expect(canvas).toHaveAttribute('data-scene', 'tree')
+  const still = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())
+  await page.waitForTimeout(400)
+  expect(await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).toBe(still)
   expect(failures).toEqual([])
 })

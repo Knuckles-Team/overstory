@@ -2941,7 +2941,7 @@ export default function LLMTemplatesView() {
       {/* 1. Sidebar - LLM Models (AgentConfig.chat_models/embedding_models —
           W-8/BUG-260: this is the panel's primary binding, not the
           prompt/system-prompt store, and covers BOTH model kinds). */}
-      <Card className="lg:col-span-1 border-border/40 bg-card/60 backdrop-blur-md flex flex-col overflow-hidden">
+      <Card className="lg:col-span-1 border-border/40 bg-card flex flex-col overflow-hidden">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="text-xl font-bold flex items-center gap-2">
@@ -3012,7 +3012,7 @@ export default function LLMTemplatesView() {
       </Card>
 
       {/* 2. Composer */}
-      <Card className="lg:col-span-2 border-border/40 bg-card/60 backdrop-blur-md flex flex-col overflow-hidden">
+      <Card className="lg:col-span-2 border-border/40 bg-card flex flex-col overflow-hidden">
         <CardHeader className="pb-3 flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-base font-bold flex items-center gap-2">

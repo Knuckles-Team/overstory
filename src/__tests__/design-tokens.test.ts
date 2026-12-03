@@ -132,13 +132,8 @@ describe.each(['light', 'dark'] as const)('%s theme contrast targets (OVERSTORY-
 // spec: OVERSTORY-DESIGN-R002.1.1
 it.each(['light', 'dark'] as const)('keeps %s glass text readable over the bounded authored field', (theme) => {
   const tokens = theme === 'dark' ? DARK : LIGHT
-  for (const material of [
-    '--glass-chrome',
-    '--glass-secondary',
-    '--glass-primary',
-    '--glass-reading',
-    '--glass-control',
-  ]) {
+  // Content materials are opaque (OVERSTORY-DESIGN-R002.3); the translucent ones remain bounded here.
+  for (const material of ['--glass-chrome', '--glass-secondary', '--glass-control']) {
     const values = tokens[material].match(/[\d.]+/g)!.map(Number)
     const color =
       '#' +
@@ -224,40 +219,23 @@ it.each(['light', 'dark'] as const)('keeps %s semantic fill text readable at res
 })
 
 // spec: OVERSTORY-DESIGN-R002.1.1
-it('pins the approved palette and requested fifteen-percent glass refinement', () => {
+it('pins the approved palette, the accepted wallpaper and the chrome-only blur', () => {
   const approved = {
     '--foreground': '#111111',
     '--glass-muted': '#111111',
-    '--glass-chrome': 'rgb(241 246 231 / 38%)',
-    '--glass-secondary': 'rgb(218 234 220 / 38%)',
-    '--glass-primary': 'rgb(248 250 243 / 48%)',
-    '--glass-reading': 'rgb(255 255 250 / 60%)',
-    '--glass-control': 'rgb(255 255 252 / 72%)',
     '--glass-edge': 'rgb(255 255 255 / 76%)',
     '--glass-field-floor': '#45685b',
   }
-  const refined = new Set([
-    '--glass-chrome',
-    '--glass-secondary',
-    '--glass-primary',
-    '--glass-reading',
-    '--glass-control',
-  ])
-  for (const [token, value] of Object.entries(approved)) {
-    const current = refined.has(token)
-      ? value.replace(/(\d+)%/, (_, alpha: string) => `${Math.round(Number(alpha) * 0.85)}%`)
-      : value
-    expect(LIGHT[token]).toBe(current)
-  }
+  for (const [token, value] of Object.entries(approved)) expect(LIGHT[token]).toBe(value)
   const wallpaper = readFileSync(resolve(import.meta.dirname, '../assets/arbora-canopy-wallpaper.webp'))
   expect(createHash('sha256').update(wallpaper).digest('hex')).toBe(
     'df3bfb3775c406c2eacdd8e1fc5c4daf7e86af69b8fcf74d8e9a79153f56544a',
   )
   const frame = readFileSync(resolve(import.meta.dirname, '../components/workspace/WorkspaceFrame.css'), 'utf-8')
   const explore = readFileSync(resolve(import.meta.dirname, '../components/workspace/ExploreWorkspace.css'), 'utf-8')
-  expect(frame).toContain('backdrop-filter: blur(16px) saturate(125%)')
-  expect(frame).toContain('backdrop-filter: blur(16px) saturate(120%)')
-  expect(explore).toContain('backdrop-filter: blur(16px) saturate(115%)')
+  expect(frame).toContain('backdrop-filter: blur(var(--glass-blur)) saturate(125%)')
+  expect(frame).toContain('backdrop-filter: blur(var(--glass-blur)) saturate(120%)')
+  expect(explore).not.toContain('backdrop-filter: blur(')
 })
 
 // spec: OVERSTORY-DESIGN-R002.1.1
@@ -397,4 +375,150 @@ describe('token and primitive inventory (OVERSTORY-DESIGN-R002)', () => {
       expect(DARK[name]).toBeTruthy()
     }
   })
+})
+
+/** Split `rgb(r g b / a%)` or `#rrggbb` into a hex colour and an alpha in [0, 1]. */
+function material(value: string): { hex: string; alpha: number } {
+  if (value.startsWith('#')) return { hex: value.toLowerCase(), alpha: 1 }
+  const numbers = value.match(/[\d.]+/g)!.map(Number)
+  const hex =
+    '#' +
+    numbers
+      .slice(0, 3)
+      .map((channel) => channel.toString(16).padStart(2, '0'))
+      .join('')
+  return { hex, alpha: numbers.length > 3 ? numbers[3] / 100 : 1 }
+}
+
+function mediaBlock(css: string, query: string): string {
+  const start = css.indexOf(`@media ${query}`)
+  expect(start, query).toBeGreaterThanOrEqual(0)
+  let depth = 0
+  for (let index = css.indexOf('{', start); index < css.length; index++) {
+    if (css[index] === '{') depth++
+    if (css[index] === '}' && --depth === 0) return css.slice(start, index + 1)
+  }
+  throw new Error(`unterminated ${query}`)
+}
+
+function cssFile(path: string) {
+  return readFileSync(resolve(import.meta.dirname, '..', path), 'utf-8')
+}
+
+function sourceFiles(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = resolve(directory, entry.name)
+    if (entry.isDirectory()) return entry.name === '__tests__' ? [] : sourceFiles(path)
+    return entry.name.endsWith('.tsx') ? [path] : []
+  })
+}
+
+// spec: OVERSTORY-DESIGN-R002.2
+it('token_roles_cover_type_space_radius_elevation_motion_target', () => {
+  const roles = [
+    ...['meta', 'ui', 'body', 'title', 'heading', 'display'].flatMap((step) => [
+      `--text-${step}`,
+      `--text-${step}-leading`,
+    ]),
+    ...[1, 2, 3, 4, 6, 8].map((step) => `--space-${step}`),
+    '--radius-control',
+    '--radius-surface',
+    '--radius-chrome',
+    '--elevation-0',
+    '--elevation-1',
+    '--elevation-2',
+    '--elevation-3',
+    '--motion-ease',
+    '--motion-ease-enter',
+    '--motion-ease-exit',
+    '--measure-reading',
+  ]
+  for (const role of roles) expect(LIGHT[role], role).toBeTruthy()
+  expect(LIGHT['--radius-control']).toBe('0.5rem')
+  expect(LIGHT['--radius-surface']).toBe('0.75rem')
+  expect(LIGHT['--radius-chrome']).toBe('1rem')
+  expect(LIGHT['--target-min']).toBe('1.5rem')
+  expect(LIGHT['--target-comfortable']).toBe('2.75rem')
+  for (const [token, expected] of Object.entries({
+    '--motion-fast': 150,
+    '--motion-context': 180,
+    '--motion-panel': 220,
+    '--motion-exit': 160,
+  })) {
+    const duration = Number.parseFloat(LIGHT[token])
+    expect(duration, token).toBe(expected)
+    expect(duration).toBeGreaterThanOrEqual(150)
+    expect(duration).toBeLessThanOrEqual(250)
+  }
+  for (const [index, step] of [1, 2, 3, 4, 6, 8].entries())
+    expect(Number.parseFloat(LIGHT[`--space-${step}`]) * 16, `space ${index}`).toBe(step * 4)
+  // Headings use solid text; gradient-clipped text is decorative noise in work views.
+  for (const file of sourceFiles(resolve(import.meta.dirname, '../components')))
+    expect(readFileSync(file, 'utf-8'), file).not.toContain('bg-clip-text')
+  // Workspace stylesheets take every rounded corner from a radius role.
+  for (const sheet of ['WorkspaceFrame.css', 'ExploreWorkspace.css', 'OperateWorkspace.css'])
+    expect(cssFile(`components/workspace/${sheet}`), sheet).not.toMatch(/border-radius:\s*(?:0\.875|1\.5|1\.25)rem/)
+  // Content rests still: no entrance animation, lift or pulse in the global sheet.
+  expect(CSS_SOURCE).not.toMatch(/@keyframes (?:widget-enter|status-pulse)/)
+})
+
+// spec: OVERSTORY-DESIGN-R002.3
+it.each(['light', 'dark'] as const)('glass_is_chrome_only_with_a_legibility_backing (%s)', (theme) => {
+  const tokens = theme === 'dark' ? DARK : LIGHT
+  const floor = tokens['--glass-field-floor']
+  const minimum = theme === 'dark' ? 0.85 : 0.8
+  for (const name of ['--glass-chrome', '--glass-secondary']) {
+    const { hex, alpha } = material(tokens[name])
+    expect(alpha, `${theme} ${name} backing`).toBeGreaterThanOrEqual(minimum)
+    for (const backdrop of [floor, '#ffffff']) {
+      const surface = compositeHex(hex, backdrop, alpha)
+      for (const text of ['--foreground', '--glass-muted'])
+        expect(contrastRatio(tokens[text], surface), `${theme} ${name} ${text} ${backdrop}`).toBeGreaterThanOrEqual(
+          4.5,
+        )
+      expect(contrastRatio(tokens['--ring'], surface), `${theme} ${name} ring ${backdrop}`).toBeGreaterThanOrEqual(3)
+    }
+  }
+  for (const name of ['--glass-primary', '--glass-reading']) expect(material(tokens[name]).alpha, name).toBe(1)
+  // Content containers never blur; blur is limited to chrome over an image backdrop.
+  for (const sheet of [
+    'components/workspace/ExploreWorkspace.css',
+    'components/workspace/OperateWorkspace.css',
+    'components/ChatPanel.css',
+  ])
+    expect(cssFile(sheet), sheet).not.toMatch(/backdrop-filter:\s*blur/)
+  const frame = cssFile('components/workspace/WorkspaceFrame.css')
+  for (const match of frame.matchAll(/([^{}]+)\{[^{}]*backdrop-filter:\s*blur/g))
+    expect(match[1].trim()).toMatch(
+      /^:root\[data-backdrop='image'\]:not\(\[data-transparency='opaque'\]\) \.workspace-(?:context-rail|map)$/,
+    )
+  // Blur also yields to the system preferences for less transparency and forced colors.
+  expect(frame).toContain('@media (prefers-reduced-transparency: no-preference) and (forced-colors: none)')
+  expect(frame).toContain(":root[data-backdrop='image'] .workspace-viewport:has(.workspace-frame)")
+})
+
+// spec: OVERSTORY-DESIGN-R002.5
+it('more_contrast_mode_strengthens_lines_and_text', () => {
+  const block = mediaBlock(CSS_SOURCE, '(prefers-contrast: more)')
+  expect(block).toContain('--border: var(--input)')
+  expect(block).toContain('--muted-foreground: var(--foreground)')
+  expect(block).toContain('--glass-muted: var(--foreground)')
+  expect(block).toContain('--glass-chrome: var(--card)')
+  expect(block).toContain('--glass-secondary: var(--card)')
+  const frame = mediaBlock(cssFile('components/workspace/WorkspaceFrame.css'), '(prefers-contrast: more)')
+  expect(frame).toContain('backdrop-filter: none')
+  expect(CSS_SOURCE).toContain('@media (forced-colors: active)')
+})
+
+// spec: OVERSTORY-DESIGN-R002.6
+it('data_uses_tabular_numerals_and_reading_measure', () => {
+  expect(CSS_SOURCE).toMatch(/table,\s*time,\s*kbd,\s*\[data-numeric\]\s*\{\s*font-variant-numeric: tabular-nums;/)
+  expect(LIGHT['--measure-reading']).toBe('72ch')
+  expect(CSS_SOURCE).toMatch(/\.workspace-panels p\s*\{\s*max-inline-size: var\(--measure-reading\);/)
+  expect(LIGHT['--control-height']).toBe('2.25rem')
+  expect(LIGHT['--record-height']).toBe('3.25rem')
+  const comfortable = readThemeBlock(CSS_SOURCE, ":root[data-density='comfortable']")
+  expect(comfortable['--control-height']).toBe('2.75rem')
+  expect(comfortable['--record-height']).toBe('4rem')
+  expect(mediaBlock(CSS_SOURCE, '(pointer: coarse)')).toContain('--control-height: 2.75rem')
 })

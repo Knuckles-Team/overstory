@@ -41,7 +41,7 @@
   color: var(--foreground);
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 1.25rem;
+  border-radius: var(--radius-chrome);
   box-shadow: var(--glass-shadow, var(--material-shadow));
 }
 .workspace-assistant-entry {
@@ -189,22 +189,21 @@
 .workspace-assistant[data-primary='true'] {
   height: auto;
 }
-@supports (backdrop-filter: blur(12px)) {
-  .workspace-assistant {
-    background: var(--glass-chrome, var(--card));
-    border-color: var(--glass-edge, var(--border));
-    backdrop-filter: blur(22px) saturate(130%);
-  }
-  .workspace-assistant .chat-transcript {
-    background: var(--glass-reading, var(--card));
-  }
-  .workspace-assistant .chat-composer form,
-  .workspace-assistant-entry button,
-  .workspace-assistant-actions button {
-    background: var(--glass-control, var(--surface-raised));
-    border-color: var(--glass-edge, var(--input));
-  }
+/* The assistant is a work surface: opaque, with no background blur. */
+.workspace-assistant {
+  background: var(--glass-primary, var(--card));
+  border-color: var(--glass-edge, var(--border));
 }
+.workspace-assistant .chat-transcript {
+  background: var(--glass-reading, var(--card));
+}
+.workspace-assistant .chat-composer form,
+.workspace-assistant-entry button,
+.workspace-assistant-actions button {
+  background: var(--glass-control, var(--surface-raised));
+  border-color: var(--glass-edge, var(--input));
+}
+
 :root[data-transparency='opaque'] .workspace-assistant,
 :root[data-transparency='opaque'] .workspace-assistant .chat-transcript {
   background: var(--card);

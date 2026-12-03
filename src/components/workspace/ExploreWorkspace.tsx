@@ -211,7 +211,7 @@ export default function ExploreWorkspace({
       className="workspace-surface explore-workspace flex min-h-0 min-w-0 flex-col gap-3"
     >
       {showHeading && <h1 className="text-xl font-semibold">Knowledge</h1>}
-      <nav aria-label="Evidence scope" className="flex flex-wrap items-center gap-2 text-sm">
+      <nav aria-label="Evidence scope" className="explore-scope flex flex-wrap items-center gap-2 text-sm">
         <button
           className={button}
           onClick={() => {

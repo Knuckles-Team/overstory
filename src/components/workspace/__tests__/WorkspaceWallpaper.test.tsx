@@ -1,4 +1,4 @@
-// spec: OVERSTORY-DESIGN-R005.3.1, OVERSTORY-DESIGN-R005.4, OVERSTORY-DESIGN-R005.5
+// spec: OVERSTORY-DESIGN-R005.3.1, OVERSTORY-DESIGN-R005.4, OVERSTORY-DESIGN-R005.5, OVERSTORY-DESIGN-R005.6
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '../../theme-provider'
@@ -51,6 +51,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
   clearRect.mockClear()
 })
+/** Opt in to a decorative scene; the plain default draws nothing. */
+function chooseScene(motion = 'subtle') {
+  localStorage.setItem('overstory.wallpaper-scene', 'canopy')
+  localStorage.setItem('overstory.wallpaper-motion', motion)
+}
 function mount() {
   return render(
     <ThemeProvider>
@@ -71,7 +76,7 @@ it('caps backing pixels and DPR for small and ultra-wide displays', () => {
   }
 })
 it('preserves saved Off, allows animation, pauses offscreen and cleans up', () => {
-  localStorage.setItem('overstory.wallpaper-motion', 'off')
+  chooseScene('off')
   const view = mount()
   expect(screen.getByLabelText('Wallpaper motion')).toHaveValue('off')
   expect(view.container.querySelector('canvas')).toHaveAttribute('data-active', 'false')
@@ -130,6 +135,7 @@ it.each(['clear', 'rain', 'snow', 'thunderstorm', 'fog', 'heat', 'cloudy'])(
   },
 )
 it('pauses hidden documents and does not resume after context loss', () => {
+  chooseScene('off')
   const view = mount()
   fireEvent.change(screen.getByLabelText('Wallpaper motion'), { target: { value: 'subtle' } })
   vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
@@ -152,7 +158,7 @@ it('stops drawing and retains the photo when the context fails during painting',
   clearRect.mockImplementationOnce(() => {
     throw new Error('Synthetic context failure')
   })
-  localStorage.setItem('overstory.wallpaper-motion', 'expressive')
+  chooseScene('expressive')
   const view = mount()
   expect(view.container.querySelector('canvas')).toHaveAttribute('hidden')
   const failed = clearRect.mock.calls.length
@@ -201,26 +207,34 @@ it('follows route changes only by choice without enabling motion or retaining ol
   expect(screen.getByLabelText('Wallpaper motion')).toHaveValue('off')
 })
 
-it.each([null, 'invalid'])('defaults to bounded Subtle for preference %s without persisting it', (stored) => {
+it.each([null, 'invalid'])('plain_backdrop_is_the_default for stored motion %s without persisting it', (stored) => {
   if (stored) localStorage.setItem('overstory.wallpaper-motion', stored)
   const view = mount()
-  expect(screen.getByLabelText('Wallpaper motion')).toHaveValue('subtle')
-  expect(screen.getByLabelText('Wallpaper scene')).toHaveValue('canopy')
+  expect(screen.getByLabelText('Wallpaper motion')).toHaveValue('off')
+  expect(screen.getByLabelText('Wallpaper scene')).toHaveValue('plain')
+  expect(document.documentElement.dataset.backdrop).toBe('plain')
+  const canvas = view.container.querySelector('canvas')!
+  expect(canvas).toHaveAttribute('data-active', 'false')
+  expect(canvas.width).toBe(0)
   const start = clearRect.mock.calls.length
   act(() => {
     vi.advanceTimersByTime(1000)
   })
-  expect(clearRect.mock.calls.length - start).toBeGreaterThan(0)
-  expect(clearRect.mock.calls.length - start).toBeLessThanOrEqual(12)
+  expect(clearRect).toHaveBeenCalledTimes(start)
   expect(localStorage.getItem('overstory.wallpaper-motion')).toBe(stored)
-  fireEvent.change(screen.getByLabelText('Wallpaper motion'), { target: { value: 'off' } })
-  expect(localStorage.getItem('overstory.wallpaper-motion')).toBe('off')
-  expect(view.container.querySelector('canvas')).toHaveAttribute('data-active', 'false')
-  const stopped = clearRect.mock.calls.length
+  expect(localStorage.getItem('overstory.wallpaper-scene')).toBeNull()
+  // Opting in to a scene and motion animates within the bounded budget.
+  fireEvent.change(screen.getByLabelText('Wallpaper scene'), { target: { value: 'canopy' } })
+  fireEvent.change(screen.getByLabelText('Wallpaper motion'), { target: { value: 'subtle' } })
+  expect(document.documentElement.dataset.backdrop).toBe('image')
+  expect(view.container.querySelector('canvas')).toHaveAttribute('data-active', 'true')
+  const opted = clearRect.mock.calls.length
   act(() => {
     vi.advanceTimersByTime(1000)
   })
-  expect(clearRect).toHaveBeenCalledTimes(stopped)
+  expect(clearRect.mock.calls.length - opted).toBeGreaterThan(0)
+  expect(clearRect.mock.calls.length - opted).toBeLessThanOrEqual(12)
+  expect(localStorage.getItem('overstory.wallpaper-scene')).toBe('canopy')
 })
 
 it.each(['reduce', 'save-data', 'low-memory', 'system-reduce'])('keeps default animation static with %s', (guard) => {
@@ -229,6 +243,7 @@ it.each(['reduce', 'save-data', 'low-memory', 'system-reduce'])('keeps default a
   if (guard === 'save-data')
     Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } })
   if (guard === 'low-memory') Object.defineProperty(navigator, 'deviceMemory', { configurable: true, value: 2 })
+  chooseScene()
   mount()
   const start = clearRect.mock.calls.length
   act(() => {
@@ -237,6 +252,10 @@ it.each(['reduce', 'save-data', 'low-memory', 'system-reduce'])('keeps default a
   expect(clearRect).toHaveBeenCalledTimes(start)
   if (guard === 'save-data') Reflect.deleteProperty(navigator, 'connection')
   if (guard === 'low-memory') Reflect.deleteProperty(navigator, 'deviceMemory')
+})
+
+it('resolves the plain scene without a route mapping', () => {
+  expect(resolveWallpaperScene('plain', 'workspace.work-proof')).toBe('plain')
 })
 
 it('retains saved manual scene and motion choices', () => {
@@ -248,6 +267,7 @@ it('retains saved manual scene and motion choices', () => {
 })
 
 it.each(['opaque', 'forced-colors', 'reduced-transparency'])('hides default decoration for %s', (guard) => {
+  chooseScene()
   if (guard === 'opaque') localStorage.setItem('overstory.transparency', 'opaque')
   else
     vi.spyOn(window, 'matchMedia').mockImplementation(

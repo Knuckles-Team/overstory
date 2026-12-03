@@ -626,7 +626,7 @@ function renderGoalTimelinePanel({
 }) {
   if (!selectedGoalId) return renderEmptyGoalPanel()
   return (
-    <Card className="border-border/40 backdrop-blur-md bg-card/65 shadow-lg min-h-[600px] flex flex-col h-full">
+    <Card className="border-border/40 bg-card shadow-lg min-h-[600px] flex flex-col h-full">
       <CardHeader className="border-b border-border/20 flex flex-row items-center justify-between gap-4 py-4 shrink-0">
         <div>
           <CardTitle className="text-sm font-semibold flex items-center gap-2 font-mono text-primary">
@@ -834,7 +834,7 @@ export default function GoalsView() {
       {/* Sidebar Control Deck (Builder & Goals List) */}
       <div className="xl:col-span-5 space-y-6">
         {/* Goal Builder Form */}
-        <Card className="border-border/40 backdrop-blur-md bg-card/65 relative overflow-hidden shadow-md">
+        <Card className="border-border/40 bg-card relative overflow-hidden shadow-md">
           <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary/60 via-purple-500/60 to-pink-500/60" />
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">

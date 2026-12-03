@@ -20,30 +20,28 @@
 .operate-workspace > .usage-analysis {
   padding: clamp(1rem, 2cqw, 1.5rem);
   border: 1px solid var(--glass-edge);
-  border-radius: 1.5rem;
+  border-radius: var(--radius-surface);
   background: var(--card);
   box-shadow: var(--glass-shadow);
 }
-@supports (backdrop-filter: blur(12px)) {
-  .operate-panel,
-  .operate-workspace > .usage-analysis {
-    background: var(--glass-primary);
-    backdrop-filter: blur(16px) saturate(115%);
-  }
+/* Content panels are opaque reading surfaces; glass stays on chrome. */
+.operate-panel,
+.operate-workspace > .usage-analysis {
+  background: var(--glass-primary);
 }
 .operate-reading,
 .operate-workspace .usage-reading {
   background: var(--glass-reading);
   border-color: var(--glass-edge);
-  border-radius: 1rem;
+  border-radius: var(--radius-surface);
 }
 .operate-workspace .workspace-control {
-  border-radius: 0.875rem;
+  border-radius: var(--radius-control);
 }
 .operate-workspace input {
   background: var(--glass-control);
   border-color: var(--glass-edge);
-  border-radius: 0.875rem;
+  border-radius: var(--radius-control);
   font: inherit;
 }
 :root[data-transparency='opaque'] .operate-panel,

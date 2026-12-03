@@ -80,7 +80,7 @@ function renderSessionCard({ sess, onDelete, onCancel, onOpenDrawer }: SessionCa
     <Card
       key={sess.id}
       className={cn(
-        'group relative border-border/40 backdrop-blur-md bg-card/65 transition-all duration-300 hover:shadow-lg hover:border-primary/20',
+        'group relative border-border/40 bg-card transition-all duration-300 hover:shadow-lg hover:border-primary/20',
         sess.needs_input && 'border-amber-500/30 shadow-[0_0_12px_rgba(245,158,11,0.05)]',
       )}
     >
@@ -476,9 +476,7 @@ export default function SessionsView() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/40 pb-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-foreground via-foreground/90 to-foreground/70 bg-clip-text text-transparent">
-            Durable Sessions Console
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Durable Sessions Console</h1>
           <p className="text-muted-foreground text-sm">
             Monitor, inspect, and reply to terminal-attached or backgrounded SQLite-backed agent runs (TUIG-20).
           </p>

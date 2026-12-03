@@ -303,7 +303,7 @@ function WidgetBlock({
 
 function widgetCardWrapperClassName(service: ServiceConfig): string {
   return cn(
-    'group relative rounded-xl border widget-card widget-enter',
+    'group relative rounded-xl border widget-card',
     'bg-card/50 backdrop-blur-md',
     'hover:bg-card/80',
     'hover:border-primary/20',

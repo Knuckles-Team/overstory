@@ -105,11 +105,14 @@
   --glass-field-floor: #45685b;
   --glass-field-light: #fff9df;
   --glass-field-blue: #87aaba;
-  --glass-chrome: rgb(241 246 231 / 32%);
-  --glass-secondary: rgb(218 234 220 / 32%);
-  --glass-primary: rgb(248 250 243 / 41%);
-  --glass-reading: rgb(255 255 250 / 51%);
-  --glass-control: rgb(255 255 252 / 61%);
+  /* Glass recipes: translucency on chrome only, over a legibility backing of at least 80 percent. */
+  --glass-chrome: rgb(247 248 242 / 82%);
+  --glass-secondary: rgb(247 248 242 / 82%);
+  --glass-blur: 16px;
+  /* Content surfaces (documents, tables, forms, records, transcripts) are opaque. */
+  --glass-primary: #f7f8f2;
+  --glass-reading: #ffffff;
+  --glass-control: rgb(255 255 252 / 92%);
   --button-neutral: rgb(184 207 185 / 64%);
   --button-neutral-hover: rgb(173 201 177 / 78%);
   --button-neutral-active: rgb(159 191 164 / 84%);
@@ -119,9 +122,7 @@
   --glass-edge: rgb(255 255 255 / 76%);
   --glass-line: rgb(55 82 68 / 24%);
   --glass-muted: #111111;
-  --glass-shadow:
-    0 18px 48px rgb(30 52 41 / 12%), 0 2px 6px rgb(30 52 41 / 5%), inset 0 1px 0 rgb(255 255 255 / 80%),
-    inset 0 -1px 0 rgb(255 255 255 / 20%);
+  --glass-shadow: 0 1px 2px rgb(30 52 41 / 8%), 0 4px 16px rgb(30 52 41 / 6%);
   --status-info: #2a5c75;
   --status-info-surface: #e0edf2;
   --status-warning: #78520a;
@@ -129,10 +130,47 @@
   --status-success: #346447;
   --status-success-surface: #e0ecdd;
   --status-danger-surface: #f6e2dd;
-  --motion-fast: 110ms;
+  /* Motion: state feedback only. Every UI transition is 150 to 250 ms; nothing loops in work areas. */
+  --motion-fast: 150ms;
   --motion-context: 180ms;
   --motion-panel: 220ms;
-  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-exit: 160ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-enter: cubic-bezier(0, 0, 0, 1);
+  --motion-ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  /* Type scale (rem / line height). Body reading text is never below --text-body. */
+  --text-meta: 0.75rem;
+  --text-meta-leading: 1rem;
+  --text-ui: 0.875rem;
+  --text-ui-leading: 1.25rem;
+  --text-body: 1rem;
+  --text-body-leading: 1.5rem;
+  --text-title: 1.125rem;
+  --text-title-leading: 1.5rem;
+  --text-heading: 1.375rem;
+  --text-heading-leading: 1.75rem;
+  --text-display: 1.75rem;
+  --text-display-leading: 2.25rem;
+  --measure-reading: 72ch;
+  /* Spacing steps on the 4 px grid. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  /* Radius roles. */
+  --radius-control: 0.5rem;
+  --radius-surface: 0.75rem;
+  --radius-chrome: 1rem;
+  /* Elevation roles: content rests flat; overlays lift. */
+  --elevation-0: none;
+  --elevation-1: 0 1px 2px rgb(20 32 26 / 8%);
+  --elevation-2: 0 4px 12px rgb(20 32 26 / 10%), 0 1px 2px rgb(20 32 26 / 6%);
+  --elevation-3: 0 16px 40px rgb(20 32 26 / 16%), 0 2px 6px rgb(20 32 26 / 8%);
+  /* Minimum pointer target; coarse pointers raise it to 44 px. */
+  --target-min: 1.5rem;
+  --target-comfortable: 2.75rem;
   --control-height: 2.25rem;
   --record-height: 3.25rem;
   --panel-padding: 0.75rem;
@@ -182,11 +220,11 @@
   --glass-field-floor: #152d25;
   --glass-field-light: #627263;
   --glass-field-blue: #324d60;
-  --glass-chrome: rgb(24 43 34 / 72%);
-  --glass-secondary: rgb(24 43 34 / 74%);
-  --glass-primary: rgb(25 44 35 / 80%);
-  --glass-reading: rgb(28 47 38 / 88%);
-  --glass-control: rgb(35 55 44 / 88%);
+  --glass-chrome: rgb(22 33 27 / 86%);
+  --glass-secondary: rgb(22 33 27 / 86%);
+  --glass-primary: #1c2a22;
+  --glass-reading: #1c2a22;
+  --glass-control: rgb(35 55 44 / 94%);
   --button-neutral: rgb(61 86 66 / 88%);
   --button-neutral-hover: rgb(67 94 72 / 92%);
   --button-neutral-active: rgb(73 101 78 / 96%);
@@ -196,7 +234,7 @@
   --glass-edge: rgb(213 234 216 / 30%);
   --glass-line: rgb(189 211 190 / 28%);
   --glass-muted: #e1ebdc;
-  --glass-shadow: 0 18px 48px rgb(0 8 4 / 24%), inset 0 1px 0 rgb(223 241 225 / 20%);
+  --glass-shadow: 0 1px 2px rgb(0 8 4 / 30%), 0 4px 16px rgb(0 8 4 / 20%);
   --status-info: #a8d3e8;
   --status-info-surface: #213c49;
   --status-warning: #edd08a;
@@ -211,76 +249,17 @@
   --shell-alpha: 32%;
 }
 
-/* ── Dashboard Widget Cards ───────────────────────────────────────── */
+/* ── Dashboard widget cards ─────────────────────────────────────────
+ * Content rests still: no entrance animation, lift or pulse. Hover changes
+ * only the border, within the shared motion budget. */
 .widget-card {
   position: relative;
   overflow: hidden;
-  transition:
-    transform 0.25s cubic-bezier(0.33, 1, 0.68, 1),
-    box-shadow 0.25s cubic-bezier(0.33, 1, 0.68, 1),
-    border-color 0.25s ease;
-}
-
-.widget-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg, oklch(1 0 0 / 8%) 0%, oklch(1 0 0 / 2%) 50%, oklch(1 0 0 / 6%) 100%);
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
+  transition: border-color var(--motion-fast) var(--motion-ease);
 }
 
 .widget-card:hover {
-  box-shadow:
-    0 8px 24px oklch(0 0 0 / 12%),
-    0 0 0 1px oklch(1 0 0 / 5%);
-}
-
-.dark .widget-card:hover,
-.glass .widget-card:hover {
-  box-shadow:
-    0 8px 32px oklch(0 0 0 / 40%),
-    0 0 0 1px oklch(1 0 0 / 8%);
-}
-
-/* Status dot pulse animation */
-@keyframes status-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.6;
-    transform: scale(1.3);
-  }
-}
-
-.status-dot-ok {
-  /* A healthy status is stable, not a perpetual attention request. */
-  animation: none;
-}
-
-/* Staggered card entrance */
-@keyframes widget-enter {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.widget-enter {
-  animation: widget-enter 0.4s cubic-bezier(0.33, 1, 0.68, 1) both;
+  border-color: var(--input);
 }
 
 /* ── Base layer ────────────────────────────────────────────────────── */
@@ -300,6 +279,14 @@
       Roboto,
       sans-serif;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  /* Data reads as data: numbers align in columns and never shift as they change. */
+  table,
+  time,
+  kbd,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -423,7 +410,7 @@ body,
 }
 
 .workspace-panels p {
-  max-inline-size: 70ch;
+  max-inline-size: var(--measure-reading);
 }
 
 .workspace-pane-toggle {
@@ -560,5 +547,22 @@ textarea::placeholder {
   .ui-button:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 3px;
+  }
+}
+
+/* More contrast: lines take the input stroke, secondary text becomes primary
+   text and chrome glass becomes opaque. Forced colors keep their own rules. */
+@media (prefers-contrast: more) {
+  :root,
+  :root.dark {
+    --border: var(--input);
+    --sidebar-border: var(--input);
+    --muted-foreground: var(--foreground);
+    --glass-muted: var(--foreground);
+    --text-secondary: var(--foreground);
+    --glass-chrome: var(--card);
+    --glass-secondary: var(--card);
+    --glass-control: var(--surface-raised);
+    --glass-edge: var(--input);
   }
 }

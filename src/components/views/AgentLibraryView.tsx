@@ -449,7 +449,7 @@ function renderAgentCard({ agent, onArchive }: { agent: LibraryAgent; onArchive:
   return (
     <div
       key={agent.id}
-      className="p-4 rounded-xl border border-border/40 bg-muted/10 backdrop-blur-sm hover:border-emerald-500/30 transition-all flex flex-col justify-between"
+      className="p-4 rounded-xl border border-border/40 bg-muted/10 hover:border-emerald-500/30 transition-all flex flex-col justify-between"
     >
       <div>
         <div className="flex items-center justify-between gap-2 mb-2">
@@ -1384,14 +1384,12 @@ export default function AgentLibraryView() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-border/40 bg-card/60 backdrop-blur-md">
+      <Card className="border-border/40 bg-card">
         <Tabs value={tab} onValueChange={handleTabChange} className="w-full">
           <CardHeader>
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
-                <CardTitle className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-teal-400 via-emerald-400 to-green-500">
-                  Agent Library
-                </CardTitle>
+                <CardTitle className="text-2xl font-bold text-foreground">Agent Library</CardTitle>
                 <CardDescription>
                   Compose agents from prompts and tools you already have, register outside A2A agents, and call on any
                   of them whenever you need. Saved agents live in the knowledge graph, not in this browser.

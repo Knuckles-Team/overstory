@@ -221,7 +221,7 @@ export default function TemporalGraphView() {
       </div>
 
       {/* Time scrubber */}
-      <Card className="shrink-0 border-border/40 bg-card/60 backdrop-blur-md">
+      <Card className="shrink-0 border-border/40 bg-card">
         <CardContent className="p-4 flex flex-col gap-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>{new Date(range.start).toLocaleDateString()}</span>
@@ -242,7 +242,7 @@ export default function TemporalGraphView() {
       </Card>
 
       {/* Graph canvas, reused unchanged apart from the expiredEdges prop */}
-      <Card className="flex-1 border-border/40 bg-card/60 backdrop-blur-md flex flex-col overflow-hidden">
+      <Card className="flex-1 border-border/40 bg-card flex flex-col overflow-hidden">
         <CardContent className="flex-1 p-0 relative overflow-hidden h-full min-h-[450px]">
           {nodes.length > 0 ? (
             <GraphCanvas

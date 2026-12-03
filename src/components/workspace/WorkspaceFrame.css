@@ -19,21 +19,31 @@
     max(var(--workspace-inset), env(safe-area-inset-right, 0px))
     max(var(--workspace-inset), env(safe-area-inset-bottom, 0px))
     max(var(--workspace-inset), env(safe-area-inset-left, 0px));
-  /* Original local botanical wallpaper. Lighten bounds every image channel by
-     the authored field floor, keeping the existing composite contrast proof. */
+  /* The default field is plain and calm: the neutral background with a faint
+     brand tint at the top. Content never sits on an image. */
+  background-color: var(--background);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--primary) 7%, var(--background)) 0,
+    var(--background) 16rem
+  );
+  background-attachment: local;
+}
+/* Opt-in image backdrop: the original local botanical wallpaper. Lighten bounds
+   every image channel by the authored field floor, keeping the composite proof. */
+:root[data-backdrop='image'] .workspace-viewport:has(.workspace-frame) {
   background-color: var(--glass-field-floor);
   background-image: url('../../assets/arbora-canopy-wallpaper.webp');
   background-position: center;
   background-size: cover;
   background-blend-mode: lighten;
-  background-attachment: local;
 }
 .workspace-context-rail {
   position: relative;
   z-index: 20;
   color: var(--workspace-ink);
   border: 1px solid var(--glass-edge);
-  border-radius: 1.5rem;
+  border-radius: var(--radius-chrome);
   background: var(--workspace-surface);
   box-shadow: var(--glass-shadow);
   padding: 0.375rem 0.875rem;
@@ -66,7 +76,7 @@
 }
 .workspace-context-rail nav a {
   border-color: transparent;
-  border-radius: 0.875rem;
+  border-radius: var(--radius-control);
   font-size: 0.875rem;
   transition: background-color var(--motion-context) var(--motion-ease);
 }
@@ -117,7 +127,7 @@
   color: var(--text-secondary);
   background: var(--button-neutral);
   border-color: transparent;
-  border-radius: 0.875rem;
+  border-radius: var(--radius-control);
   text-align: left;
 }
 .workspace-command-trigger kbd {
@@ -145,7 +155,7 @@
   gap: 0.375rem;
   padding: 0.5rem;
   border: 1px solid transparent;
-  border-radius: 0.875rem;
+  border-radius: var(--radius-control);
   list-style: none;
   cursor: pointer;
   font-size: 0.875rem;
@@ -164,7 +174,7 @@
   background: var(--popover);
   color: var(--popover-foreground);
   border: 1px solid var(--input);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-surface);
   box-shadow: var(--material-shadow);
   max-height: 60dvh;
   overflow: auto;
@@ -177,7 +187,7 @@
   min-height: 44px;
   margin-top: 0.25rem;
   border: 1px solid var(--input);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-control);
   padding: 0.375rem;
   background: var(--card);
 }
@@ -203,7 +213,7 @@
   min-width: 44px;
   padding: 0.5rem;
   border: 1px solid transparent;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-control);
   background: var(--button-neutral);
   text-transform: capitalize;
 }
@@ -243,7 +253,7 @@
   min-height: 44px;
   padding: 0.5rem 0.75rem;
   border: 1px solid transparent;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-surface);
   background: var(--button-neutral);
 }
 .workspace-frame-actions button[aria-pressed='true'] {
@@ -267,7 +277,7 @@
   padding: 1.125rem;
   scroll-padding: 1rem;
   border: 1px solid var(--glass-edge);
-  border-radius: 1.5rem;
+  border-radius: var(--radius-surface);
   background: var(--workspace-surface);
   box-shadow: var(--glass-shadow);
 }
@@ -301,7 +311,7 @@
   padding: 0.5rem 0.75rem;
   margin-top: 0.25rem;
   border: 1px solid var(--glass-edge);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-surface);
   background: var(--glass-control);
 }
 .workspace-map-breadcrumbs {
@@ -336,7 +346,7 @@
   min-width: 0;
   padding: 0.375rem 0.5rem;
   border: 1px solid transparent;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-surface);
   background: transparent;
   overflow-wrap: anywhere;
   font-size: 0.875rem;
@@ -434,7 +444,7 @@
     color: var(--workspace-ink);
     background: var(--glass-control);
     border: 1px solid var(--glass-edge);
-    border-radius: 0.75rem;
+    border-radius: var(--radius-surface);
     cursor: col-resize;
     touch-action: none;
   }
@@ -472,14 +482,23 @@
     min-height: 44px;
   }
 }
+/* Chrome glass: the backing always applies; blur only over an image backdrop. */
+.workspace-context-rail {
+  background: var(--glass-chrome);
+}
+.workspace-map {
+  background: var(--glass-secondary);
+}
+/* Blur only over the opt-in photograph, only for glass, and never when the system
+   asks for less transparency or forced colors. Content surfaces never blur. */
 @supports (backdrop-filter: blur(12px)) {
-  .workspace-context-rail {
-    background: var(--glass-chrome);
-    backdrop-filter: blur(16px) saturate(125%);
-  }
-  .workspace-map {
-    background: var(--glass-secondary);
-    backdrop-filter: blur(16px) saturate(120%);
+  @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+    :root[data-backdrop='image']:not([data-transparency='opaque']) .workspace-context-rail {
+      backdrop-filter: blur(var(--glass-blur)) saturate(125%);
+    }
+    :root[data-backdrop='image']:not([data-transparency='opaque']) .workspace-map {
+      backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+    }
   }
 }
 .workspace-map:not([hidden]) {
@@ -596,7 +615,7 @@
     gap: 0.5rem;
   }
   .workspace-context-rail {
-    border-radius: 1.25rem;
+    border-radius: var(--radius-chrome);
     padding: 0.25rem 0.5rem;
   }
   .workspace-header-row {
@@ -702,7 +721,7 @@
   width: fit-content;
   max-width: 100%;
   padding: 0.375rem 0.75rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-surface);
   background: var(--glass-primary);
 }
 
@@ -712,7 +731,7 @@
   padding: 1rem;
   background: var(--glass-primary);
   border: 1px solid var(--glass-edge);
-  border-radius: 1.25rem;
+  border-radius: var(--radius-chrome);
 }
 
 /* Small semantic controls retain their color/contrast while transmitting 8%
@@ -971,4 +990,12 @@
   width: 1px;
   height: 1px;
   padding: 0;
+}
+
+/* More contrast removes chrome blur as well as translucency (index.css tokens). */
+@media (prefers-contrast: more) {
+  :root[data-backdrop] .workspace-context-rail,
+  :root[data-backdrop] .workspace-map {
+    backdrop-filter: none;
+  }
 }

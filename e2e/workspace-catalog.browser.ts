@@ -86,7 +86,7 @@ test('catalog definitions share deep links, keyboard search and native history a
   await expect(detail).toContainText('Synthetic Lookup definition')
   // spec: OVERSTORY-APPS-R049.2.1 — shared materials do not change catalog state.
   await page.setViewportSize({ width: 1440, height: 900 })
-  const appearance = page.locator('.workspace-appearance summary')
+  const appearance = page.locator('.workspace-appearance > summary')
   await appearance.click()
   await page.getByRole('combobox', { name: 'Theme', exact: true }).selectOption('light')
   await page.getByRole('combobox', { name: 'Motion', exact: true }).selectOption('reduce')

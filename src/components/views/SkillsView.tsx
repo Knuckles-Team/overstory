@@ -597,7 +597,7 @@ function renderMcpServerCard({
   return (
     <div
       key={server.name}
-      className="p-4 rounded-xl border border-border/40 bg-muted/10 backdrop-blur-sm hover:border-emerald-500/30 transition-all flex flex-col justify-between"
+      className="p-4 rounded-xl border border-border/40 bg-muted/10 hover:border-emerald-500/30 transition-all flex flex-col justify-between"
     >
       <div>
         <div className="flex items-center justify-between gap-2 mb-2">
@@ -1178,13 +1178,11 @@ export default function SkillsView() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-border/40 bg-card/60 backdrop-blur-md">
+      <Card className="border-border/40 bg-card">
         <CardHeader>
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
-              <CardTitle className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-teal-400 via-emerald-400 to-green-500">
-                Tools & Cognitive Registry
-              </CardTitle>
+              <CardTitle className="text-2xl font-bold text-foreground">Tools & Cognitive Registry</CardTitle>
               <CardDescription>
                 Live MCP registrations and typed tool, skill, and workflow catalogs from the Arbora gateway.
               </CardDescription>

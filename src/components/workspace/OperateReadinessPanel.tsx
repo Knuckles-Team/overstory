@@ -3,6 +3,13 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { focusReadinessOnArrival } from '@/lib/operate-compatibility'
 import { readinessFailureMessage, readOperateReadiness, type OperateReadiness } from '@/lib/operate-readiness'
+import { formatTimestamp } from '@/lib/format-time'
+
+/** Locale text for people; the exact reported instant stays machine-readable. */
+function ObservedAt({ value }: { value: string }) {
+  const time = formatTimestamp(value)
+  return time.machine ? <time dateTime={time.machine}>{time.text}</time> : <>{time.text}</>
+}
 
 export function OperateReadinessPanel({ generation }: { generation: string }) {
   const [reprobing, setReprobing] = useState(false)
@@ -52,7 +59,9 @@ function ReadinessDiagnosis({ snapshot }: { snapshot: OperateReadiness }) {
         <dt>Snapshot</dt>
         <dd>{snapshot.snapshot_id}</dd>
         <dt>Observed at</dt>
-        <dd>{snapshot.observed_at}</dd>
+        <dd>
+          <ObservedAt value={snapshot.observed_at} />
+        </dd>
       </dl>
       <ReportedReasons label="Required failures" reasons={snapshot.required_failures} />
       <ReportedReasons label="Degraded reasons" reasons={snapshot.degraded_reasons} />

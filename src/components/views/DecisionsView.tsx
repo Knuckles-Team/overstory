@@ -33,7 +33,7 @@ export default function DecisionsView({ transport }: { transport: DecisionsTrans
 
   return (
     <div className="space-y-6">
-      <Card className="border-border/40 bg-card/60 backdrop-blur-md">
+      <Card className="border-border/40 bg-card">
         <Tabs
           value={tab}
           onValueChange={(value) => {
@@ -42,9 +42,7 @@ export default function DecisionsView({ transport }: { transport: DecisionsTrans
           className="w-full"
         >
           <CardHeader>
-            <CardTitle className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-teal-400 via-emerald-400 to-green-500">
-              Decisions
-            </CardTitle>
+            <CardTitle className="text-2xl font-bold text-foreground">Decisions</CardTitle>
             <CardDescription>
               Every typed decision the engine has committed — which mechanism resolved it, the weakest evidence class
               its conclusion rests on, and observed outcomes for executed options. Calibrated coverage needs separate

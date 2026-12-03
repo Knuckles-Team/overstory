@@ -107,6 +107,7 @@ function paint(
 
 /** Canonical page selection only; never infer activity from identity or navigation. */
 export function resolveWallpaperScene(scene: WallpaperScene, routeId?: string): Exclude<WallpaperScene, 'context'> {
+  if (scene === 'plain') return 'plain'
   if (scene !== 'context') return scene
   if (routeId === 'workspace.work-proof') return 'tree'
   if (routeId === 'workspace.explore-proof') return 'canopy'
@@ -121,8 +122,8 @@ export function WorkspaceWallpaper({ routeId }: { routeId?: string }) {
   useEffect(() => {
     const node = canvas.current
     if (!node) return
-    // The accepted default photo needs no context, listeners or backing store.
-    if (wallpaperMotion === 'off' && scene === 'canopy' && wallpaperWeather === 'clear') {
+    // The plain field and the static photo need no context, listeners or backing store.
+    if (scene === 'plain' || (wallpaperMotion === 'off' && scene === 'canopy' && wallpaperWeather === 'clear')) {
       node.width = 0
       node.height = 0
       return
@@ -224,7 +225,7 @@ export function WorkspaceWallpaper({ routeId }: { routeId?: string }) {
       })
     }
   }, [wallpaperMotion, scene, wallpaperWeather, motion, transparency])
-  const active = wallpaperMotion !== 'off' || scene !== 'canopy' || wallpaperWeather !== 'clear'
+  const active = scene !== 'plain' && (wallpaperMotion !== 'off' || scene !== 'canopy' || wallpaperWeather !== 'clear')
   return (
     <canvas ref={canvas} className="workspace-wallpaper" data-active={active} data-scene={scene} aria-hidden="true" />
   )

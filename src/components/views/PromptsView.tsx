@@ -353,7 +353,7 @@ function renderNewPromptNameField({
   onChange: (v: string) => void
 }) {
   return (
-    <div className="mb-4 border border-emerald-500/20 rounded-xl p-4 bg-emerald-500/5 backdrop-blur-sm">
+    <div className="mb-4 border border-emerald-500/20 rounded-xl p-4 bg-emerald-500/5">
       <label
         htmlFor="new-prompt-name"
         className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground"
@@ -390,7 +390,7 @@ function renderGeneralParamsSection({
   onFieldChange: (key: string, val: string) => void
 }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border border-border/20 rounded-xl p-4 bg-muted/5 backdrop-blur-sm">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border border-border/20 rounded-xl p-4 bg-muted/5">
       <div className="md:col-span-3">
         <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">General information</h3>
         <p className="mt-1 text-[11px] leading-normal text-muted-foreground">
@@ -469,7 +469,7 @@ function renderIdentitySection({
   onNestedFieldChange: (section: string, key: string, val: string) => void
 }) {
   return (
-    <div className="space-y-4 border border-border/20 rounded-xl p-4 bg-muted/5 backdrop-blur-sm">
+    <div className="space-y-4 border border-border/20 rounded-xl p-4 bg-muted/5">
       <div className="flex items-center gap-2 border-b border-border/30 pb-2 mb-2">
         <Sparkles className="size-4 text-emerald-400" />
         <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">Identity &amp; Mission</h3>
@@ -524,7 +524,7 @@ function renderMetadataSection({
   onNestedFieldChange: (section: string, key: string, val: string) => void
 }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border border-border/20 rounded-xl p-4 bg-muted/5 backdrop-blur-sm">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border border-border/20 rounded-xl p-4 bg-muted/5">
       <div className="md:col-span-3">
         <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">Metadata</h3>
         <p className="mt-1 text-[11px] leading-normal text-muted-foreground">
@@ -594,7 +594,7 @@ function renderBehaviorSection({
   onNestedFieldChange: (section: string, key: string, val: string) => void
 }) {
   return (
-    <div className="space-y-4 border border-border/20 rounded-xl p-4 bg-muted/5 backdrop-blur-sm">
+    <div className="space-y-4 border border-border/20 rounded-xl p-4 bg-muted/5">
       <div className="flex items-center gap-2 border-b border-border/30 pb-2 mb-2">
         <Settings className="size-4 text-emerald-400" />
         <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">Behavior Directives</h3>
@@ -723,7 +723,7 @@ function renderToolsSection({
 }) {
   const tools = promptDetail.tools ?? []
   return (
-    <div className="space-y-4 border border-border/20 rounded-xl p-4 bg-muted/5 backdrop-blur-sm">
+    <div className="space-y-4 border border-border/20 rounded-xl p-4 bg-muted/5">
       <div className="flex items-center gap-2 border-b border-border/30 pb-2 mb-2">
         <Wrench className="size-4 text-emerald-400" />
         <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">Provisioned Capabilities</h3>
@@ -1420,12 +1420,10 @@ export function PromptAuthoringPanel({ contextual = false }: { contextual?: bool
       }
     >
       {/* 1. Sidebar - Prompt List */}
-      <Card className="lg:col-span-1 border-border/40 bg-card/60 backdrop-blur-md flex flex-col overflow-hidden">
+      <Card className="lg:col-span-1 border-border/40 bg-card flex flex-col overflow-hidden">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-teal-400">
-              Prompt Profiles
-            </CardTitle>
+            <CardTitle className="text-xl font-bold text-foreground">Prompt Profiles</CardTitle>
             <div className="flex items-center gap-1">
               <Button
                 variant="outline"
@@ -1487,7 +1485,7 @@ export function PromptAuthoringPanel({ contextual = false }: { contextual?: bool
       </Card>
 
       {/* 2. Main Prompt Editor panel */}
-      <Card className="lg:col-span-2 border-border/40 bg-card/60 backdrop-blur-md flex flex-col overflow-hidden">
+      <Card className="lg:col-span-2 border-border/40 bg-card flex flex-col overflow-hidden">
         <CardHeader className="border-b border-border/30 pb-3">
           {renderEditorHeader({
             isNew,

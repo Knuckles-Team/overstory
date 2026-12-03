@@ -103,20 +103,20 @@ use 64px and controls retain a 44px floor in both density modes. Never meet a
 visible-row target by clipping labels or focus. At 1440×900, evaluate about 20 single-line or 11 two-line records after
 local chrome; record actual results and allow user enlargement to reduce counts.
 
-The continuous atmospheric field must remain visible through the header, map and
-primary panels. Primary evidence cards use higher-opacity white glass; secondary
-framing uses quieter sage/blue glass. Use background alpha only, never container
-opacity over text. Blur sibling framing surfaces only; nested cards and controls
-use alpha fills without another backdrop blur. No opaque ancestor may flatten
-the workspace field. Verify actual composited text and focus contrast. Unsupported blur, reduced transparency, opaque preference and
-forced colors remove effects without changing capability. Forced colors use
-system surfaces, text, selection and focus rather than preserving branded paint.
+The workspace field is plain by default; an image backdrop is opt-in. Glass is
+chrome only: the header and map use a backing of at least 80% (light) or 85% (dark),
+and blur only over an image backdrop. Content panels, records, transcripts, tables
+and forms are opaque and never blur. Use background alpha only, never container
+opacity over text. Verify actual composited text and focus contrast. Unsupported
+blur, reduced transparency, more contrast, opaque preference and forced colors
+remove effects without changing capability. Forced colors use system surfaces,
+text, selection and focus rather than preserving branded paint.
 
 ## Canopy Glass motion and preferences
 
 OVERSTORY-DESIGN-R005.2 builds on the existing reduced-motion contract. Runtime tokens
-are `--motion-fast: 110ms`, `--motion-context: 180ms`, `--motion-panel: 220ms`
-and `--motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1)`. A genuine data update
+are `--motion-fast: 150ms`, `--motion-context: 180ms`, `--motion-panel: 220ms`
+and `--motion-ease: cubic-bezier(0.2, 0, 0, 1)`. A genuine data update
 may highlight once for at most 600 ms and keeps its textual state afterward.
 These are source durations and design limits, not measured performance results.
 Do not move reading text, animate full-screen blur, or use perpetual shimmer,
