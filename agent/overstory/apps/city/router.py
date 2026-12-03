@@ -18,12 +18,26 @@ layout; a typed Arbora refusal passes its code through.
 
 from __future__ import annotations
 
+import logging
+import time
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .gateway import CityGateway, CityUnavailable
+from .gateway import (
+    CityGateway,
+    CityOpNotAllowed,
+    CityRefused,
+    CityTimeout,
+    CityUnavailable,
+)
+
+logger = logging.getLogger(__name__)
+
+#: The largest request body the invoke route accepts (R006).
+INVOKE_BODY_LIMIT = 64 * 1024
 
 #: The quarter-turn rotations the layout document accepts (R032); the
 #: browser's Zod twin (src/apps/city/schemas.ts) carries the same bounds.
@@ -111,10 +125,68 @@ class HeartbeatIn(BaseModel):
     heading: float = Field(ge=0, le=6.2832)  # 0..2pi radians
 
 
+class CityInvokeIn(BaseModel):
+    """One allowlisted call from the page: the operation and its params."""
+
+    model_config = ConfigDict(extra='forbid')
+
+    op: str
+    params: dict[str, Any]
+
+
+def _invoke_reply(status: int, body: dict[str, Any]) -> JSONResponse:
+    return JSONResponse(status_code=status, content=body)
+
+
 def build_city_router(gateway: CityGateway) -> APIRouter:
     """The City routes over one fleet gateway (shared, cached)."""
 
     router = APIRouter(tags=['apps:city'])
+
+    @router.post('/invoke')
+    async def invoke(request: Request) -> JSONResponse:
+        """The one gateway for the package: allowlisted operations only.
+
+        The log holds the operation, the HTTP status and the duration, never
+        a param or result value (R006.1)."""
+
+        started = time.monotonic()
+        op = '-'
+        status = 500
+        try:
+            raw = await request.body()
+            if len(raw) > INVOKE_BODY_LIMIT:
+                status = 413
+                return _invoke_reply(status, {'refusal': 'TOO_LARGE'})
+            try:
+                body = CityInvokeIn.model_validate_json(raw)
+            except ValueError:
+                status = 422
+                return _invoke_reply(status, {'refusal': 'INVALID_ARGUMENT'})
+            op = body.op
+            try:
+                result = await gateway.invoke_allowed(body.op, body.params)
+            except CityOpNotAllowed:
+                status = 403
+                return _invoke_reply(status, {'refusal': 'OP_NOT_ALLOWED'})
+            except CityUnavailable:
+                status = 503
+                return _invoke_reply(status, {'refusal': 'UNAVAILABLE'})
+            except CityTimeout:
+                status = 504
+                return _invoke_reply(status, {'refusal': 'TIMEOUT'})
+            except CityRefused as refused:
+                status = 409
+                return _invoke_reply(status, {'refusal': refused.code})
+            status = 200
+            return _invoke_reply(status, {'result': result})
+        finally:
+            logger.info(
+                'city invoke op=%s status=%d duration_ms=%d',
+                op,
+                status,
+                int((time.monotonic() - started) * 1000),
+            )
 
     @router.get('/layout')
     async def layout_read() -> dict[str, Any]:

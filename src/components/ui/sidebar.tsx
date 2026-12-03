@@ -488,7 +488,10 @@ function SidebarMenuButton({
     />
   )
 
-  if (!tooltip) {
+  // The tooltip is only shown while the sidebar is collapsed on a wide screen. An expanded
+  // sidebar already shows each label, so it skips the tooltip machinery: one Radix tooltip per
+  // navigation entry made every mount of the full registry cost hundreds of milliseconds.
+  if (!tooltip || state !== 'collapsed' || isMobile) {
     return button
   }
 
@@ -501,7 +504,7 @@ function SidebarMenuButton({
   return (
     <Tooltip>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent side="right" align="center" hidden={state !== 'collapsed' || isMobile} {...tooltip} />
+      <TooltipContent side="right" align="center" {...tooltip} />
     </Tooltip>
   )
 }

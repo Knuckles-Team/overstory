@@ -1,0 +1,227 @@
+"""The city invoke gateway (OVERSTORY-CITYHOST-R006, R006.1)."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from pathlib import Path
+from typing import Any
+
+import overstory.apps.city.gateway as gw
+import pytest
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
+from overstory.apps import AppBackend, build_apps_router
+from overstory.apps.city import CityGateway, build_city_router
+from overstory.apps.city.operations import (
+    CityOperation,
+    load_city_operations,
+    strip_secret_keys,
+)
+
+OPS = (
+    CityOperation('fleet.catalog.list', 'ask'),
+    CityOperation('fleet.status', 'ask'),
+    CityOperation('fleet.city.edit_layer.put', 'write'),
+)
+
+
+class Recorder:
+    def __init__(self, answer: Any = None, error: Exception | None = None) -> None:
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+        self.answer = {'ok': True} if answer is None else answer
+        self.error = error
+        self.delay = 0.0
+
+    async def __call__(self, op: str, params: dict[str, Any]) -> Any:
+        self.calls.append((op, params))
+        if self.delay:
+            await asyncio.sleep(self.delay)
+        if self.error is not None:
+            raise self.error
+        return self.answer
+
+
+def _client(
+    fake: Recorder, operations: tuple[CityOperation, ...] | None = OPS, **kw: Any
+) -> TestClient:
+    gateway = CityGateway(invoke=fake, operations=operations, **kw)
+    app = FastAPI()
+    app.include_router(
+        build_apps_router(
+            [
+                AppBackend(
+                    app_id='city',
+                    router=build_city_router(gateway),
+                    available=lambda: True,
+                    unavailable_reason='',
+                )
+            ]
+        )
+    )
+    return TestClient(app)
+
+
+def _post(client: TestClient, op: str, params: dict[str, Any] | None = None):
+    return client.post('/api/apps/city/invoke', json={'op': op, 'params': params or {}})
+
+
+# spec: OVERSTORY-CITYHOST-R006
+def test_invoke_allowlists_maps_refusals_and_caches_the_catalog() -> None:
+    fake = Recorder()
+    client = _client(fake)
+
+    unlisted = _post(client, 'fleet.admin.destroy')
+    assert unlisted.status_code == 403
+    assert unlisted.json() == {'refusal': 'OP_NOT_ALLOWED'}
+    assert fake.calls == []
+
+    assert _post(client, 'fleet.status').json() == {'result': {'ok': True}}
+    assert _post(client, 'fleet.status').json() == {'result': {'ok': True}}
+    assert len(fake.calls) == 2  # no other operation is cached
+
+    assert _post(client, 'fleet.catalog.list', {'a': 1}).status_code == 200
+    assert _post(client, 'fleet.catalog.list', {'a': 1}).status_code == 200
+    assert _post(client, 'fleet.catalog.list', {'a': 2}).status_code == 200
+    assert [c[0] for c in fake.calls].count('fleet.catalog.list') == 2
+
+    assert (
+        client.post(
+            '/api/apps/city/invoke', json={'op': 'x', 'params': {}, 'z': 1}
+        ).status_code
+        == 422
+    )
+    big = client.post(
+        '/api/apps/city/invoke',
+        json={'op': 'fleet.status', 'params': {'p': 'x' * 70000}},
+    )
+    assert big.status_code == 413
+
+    refused = _client(
+        Recorder(error=HTTPException(status_code=409, detail='STALE_REVISION'))
+    )
+    reply = _post(refused, 'fleet.status')
+    assert (reply.status_code, reply.json()) == (409, {'refusal': 'STALE_REVISION'})
+
+    down = _client(Recorder(error=HTTPException(status_code=503, detail='x')))
+    assert (
+        _post(down, 'fleet.status').status_code,
+        _post(down, 'fleet.status').json(),
+    ) == (
+        503,
+        {'refusal': 'UNAVAILABLE'},
+    )
+
+    slow = Recorder()
+    slow.delay = 1.0
+    timed = _client(slow, invoke_timeout_s=0.05)
+    reply = _post(timed, 'fleet.status')
+    assert (reply.status_code, reply.json()) == (504, {'refusal': 'TIMEOUT'})
+
+
+# spec: OVERSTORY-CITYHOST-R006
+def test_a_missing_operations_file_refuses_every_call(tmp_path: Path) -> None:
+    assert load_city_operations(tmp_path) is None
+    fake = Recorder()
+    client = _client(fake, operations=None)
+    for op in ('fleet.status', 'fleet.catalog.list', 'anything'):
+        reply = _post(client, op)
+        assert (reply.status_code, reply.json()) == (503, {'refusal': 'UNAVAILABLE'})
+    assert fake.calls == []
+
+
+# spec: OVERSTORY-CITYHOST-R006
+@pytest.mark.parametrize(
+    'payload',
+    [
+        {'op': 'a', 'verb': 'ask'},
+        [{'op': 'a', 'verb': 'ask'}, {'op': 'a', 'verb': 'write'}],
+        [{'op': 'a', 'verb': 'delete'}],
+        [{'op': 'a', 'verb': 'ask', 'extra': 1}],
+        [{'op': '', 'verb': 'ask'}],
+    ],
+)
+def test_an_invalid_operations_file_is_refused_as_a_whole(
+    tmp_path: Path, payload: Any
+) -> None:
+    (tmp_path / 'city-operations.json').write_text(
+        json.dumps(payload), encoding='utf-8'
+    )
+    assert load_city_operations(tmp_path) is None
+
+
+# spec: OVERSTORY-CITYHOST-R006
+def test_a_valid_operations_file_loads(tmp_path: Path) -> None:
+    (tmp_path / 'city-operations.json').write_text(
+        json.dumps([{'op': 'fleet.status', 'verb': 'ask'}]), encoding='utf-8'
+    )
+    assert load_city_operations(tmp_path) == (CityOperation('fleet.status', 'ask'),)
+
+
+# spec: OVERSTORY-CITYHOST-R006
+def test_two_principals_never_share_a_cached_catalog_and_cold_reads_are_single_flight(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Actor:
+        def __init__(self, name: str) -> None:
+            self.actor_id = name
+            self.tenant_id = 't'
+
+    calls: list[str] = []
+    gate = asyncio.Event()
+
+    async def invoke(op: str, params: dict[str, Any]) -> Any:
+        calls.append(op)
+        await gate.wait()
+        return {'n': len(calls)}
+
+    gateway = CityGateway(invoke=invoke, operations=OPS)
+    current: dict[str, Actor] = {'actor': Actor('alice')}
+    monkeypatch.setattr(gw, 'bound_actor', lambda: current['actor'])
+
+    async def scenario() -> None:
+        readers = [
+            asyncio.create_task(gateway.invoke_allowed('fleet.catalog.list', {}))
+            for _ in range(5)
+        ]
+        await asyncio.sleep(0.05)
+        readers[0].cancel()  # a cancelled first caller must not cancel the read
+        gate.set()
+        results = await asyncio.gather(*readers, return_exceptions=True)
+        assert isinstance(results[0], asyncio.CancelledError)
+        assert all(r == {'n': 1} for r in results[1:])
+        assert calls == ['fleet.catalog.list']
+        current['actor'] = Actor('bob')
+        await gateway.invoke_allowed('fleet.catalog.list', {})
+        assert len(calls) == 2
+
+    asyncio.run(scenario())
+
+
+# spec: OVERSTORY-CITYHOST-R006.1
+def test_secret_named_keys_are_stripped_at_every_depth_and_never_logged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    result = {
+        'Token': 't',
+        'keep': {'password': 'p', 'ok': [{'Api_Key': 'k', 'name': 'n'}, 'plain']},
+        'list': [{'cookie': 'c', 'Authorization': 'a', 'secret': 's', 'x': 1}],
+    }
+    assert strip_secret_keys(result) == {
+        'keep': {'ok': [{'name': 'n'}, 'plain']},
+        'list': [{'x': 1}],
+    }
+
+    client = _client(Recorder(answer=result))
+    with caplog.at_level(logging.INFO):
+        reply = _post(client, 'fleet.status', {'param_value': 'PARAM-MARKER'})
+    text = json.dumps(reply.json())
+    for name in ('token', 'secret', 'password', 'authorization', 'cookie', 'api_key'):
+        assert name not in text.lower()
+    logged = ' '.join(record.getMessage() for record in caplog.records)
+    assert 'op=fleet.status' in logged
+    assert 'status=200' in logged
+    assert 'duration_ms=' in logged
+    assert 'PARAM-MARKER' not in logged
+    assert '"keep"' not in logged and 'plain' not in logged

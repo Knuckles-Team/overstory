@@ -8,6 +8,7 @@
  */
 // spec: OVERSTORY-CITY-R024
 import { describe, expect, it } from 'vitest'
+import { setEpochClock } from '../core/clock'
 import {
   createAssetScaleManager,
   completeProvisioning,
@@ -71,14 +72,18 @@ describe('manager creation', () => {
 
 describe('requestAsset (pending)', () => {
   it('returns a pending ticket for a new asset', () => {
+    // The ticket stamp comes from the core's one epoch seam, so the test
+    // injects that seam instead of comparing it with a second clock.
+    const restore = setEpochClock(() => 1_800_000_000_000)
     const mgr = createAssetScaleManager()
     const desc = buildDescription()
     const result = mgr.requestAsset(desc)
+    restore()
 
     expect(result.status).toBe('pending')
     expect(result.source).toBe('catalog')
     expect(result.id).toBe('decor.modern-bench')
-    expect(result.requestedAt).toBeLessThanOrEqual(Date.now())
+    expect(result.requestedAt).toBe(1_800_000_000_000)
     expect(result.completedAt).toBeNull()
     expect(result.digest).toBe('')
     expect(result.sourcePath).toMatch(/^scripts\/asset-kit\/stage\d+_generated\.py$/)

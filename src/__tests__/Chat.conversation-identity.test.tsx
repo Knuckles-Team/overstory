@@ -163,7 +163,9 @@ describe('Chat conversation identity', () => {
     window.localStorage.setItem('agent-mode', 'code')
     const { user } = renderWithProviders(<Chat pageContext={pageContext} />)
     const input = await screen.findByRole('textbox', { name: /message input/i })
-    await user.type(input, 'hello{Enter}')
+    await user.click(input)
+    fireEvent.change(input, { target: { value: 'hello' } })
+    await user.keyboard('{Enter}')
     await waitFor(() => {
       expect(sentBodies).toHaveLength(1)
     })
@@ -174,7 +176,9 @@ describe('Chat conversation identity', () => {
     expect(sentBodies[0].id).toBe(entries[0].id)
     expect(sentBodies[0]).not.toHaveProperty('mode')
     expect(screen.queryByRole('combobox', { name: 'Agent mode' })).not.toBeInTheDocument()
-    await user.type(input, 'again{Enter}')
+    await user.click(input)
+    fireEvent.change(input, { target: { value: 'again' } })
+    await user.keyboard('{Enter}')
     await waitFor(() => {
       expect(sentBodies).toHaveLength(2)
     })
@@ -190,7 +194,9 @@ describe('Chat conversation identity', () => {
     )
     const { user } = renderWithProviders(<Chat pageContext={pageContext} />)
     const input = await screen.findByRole('textbox', { name: /message input/i })
-    await user.type(input, 'next{Enter}')
+    await user.click(input)
+    fireEvent.change(input, { target: { value: 'next' } })
+    await user.keyboard('{Enter}')
     await waitFor(() => {
       expect(sentBodies).toHaveLength(1)
     })

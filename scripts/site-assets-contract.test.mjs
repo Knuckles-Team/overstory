@@ -1,3 +1,4 @@
+// spec: OVERSTORY-CITYHOST-R007.1
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -28,7 +29,13 @@ assert.doesNotMatch(
   /<link\b(?=[^>]*\brel="canonical")(?=[^>]*\bhref="\/)/,
   'canonical metadata must never use a root-relative URL',
 )
-assert.equal(spaRouteManifest.schema_version, 1)
+assert.equal(spaRouteManifest.schema_version, 2)
+// the_manifest_lists_isolated_routes
+assert.deepEqual(spaRouteManifest.isolated_routes, ['/apps/city'])
+assert.ok(
+  spaRouteManifest.isolated_routes.every((path) => spaRouteManifest.routes.includes(path)),
+  'every isolated route must be a manifest route',
+)
 assert.deepEqual(
   spaRouteManifest.routes,
   routeRegistry.filter((route) => route.path !== '*').map((route) => route.path),

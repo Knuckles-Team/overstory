@@ -1,6 +1,6 @@
 import { CirclePlus, MessageCircle, Trash, Pencil, Check, X } from 'lucide-react'
 import type React from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -32,7 +32,7 @@ import {
   useConversationIdFromUrl,
 } from '@/hooks/useConversationIdFromUrl'
 import { cn } from '@/lib/utils'
-import { isAtlasPath, SECTIONS, roleAtLeast, routesBySection } from '@/lib/nav-registry'
+import { isAtlasPath, SECTIONS, roleAtLeast, routesBySection, type RouteDef } from '@/lib/nav-registry'
 import { capabilityVisible, useAppAvailability } from '@/lib/apps/catalog'
 import { useIdentity, type Identity } from '@/lib/auth'
 import {
@@ -118,6 +118,30 @@ function isCurrentConversation(path: string, conversationId: string, activeConve
   return path === '/chat' && conversationId === activeConversationId
 }
 
+/** Atlas owns the whole Knowledge journey. Keep its primary entry active while an
+ * expert/deep-link route is open so a direct link never strands the user outside the
+ * consolidated IA. */
+function isRouteActive(route: RouteDef, currentPath: string): boolean {
+  return route.path === currentPath || (route.id === 'knowledge.atlas' && isAtlasPath(currentPath))
+}
+
+/** One navigation entry. Memoized on the route and its active flag, so a re-render of the
+ * sidebar (a conversation edit, the agent info arriving, a path change) touches only the
+ * entries whose state changed instead of every tooltip and link of the registry. */
+const SidebarRouteItem = memo(function SidebarRouteItem({ route, active }: { route: RouteDef; active: boolean }) {
+  const Icon = route.icon
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={active} tooltip={route.blurb}>
+        <a href={route.path} aria-current={currentPage(active)} onClick={doLocalNavigation}>
+          <Icon />
+          <span>{route.label}</span>
+        </a>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+})
+
 function OwnedAppSidebar({ identity, loading }: { identity: Identity; loading: boolean }) {
   // Hosted apps (EH-429) appear once the host reports their engine capability.
   const appAvailability = useAppAvailability()
@@ -130,6 +154,16 @@ function OwnedAppSidebar({ identity, loading }: { identity: Identity; loading: b
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editValue, setEditValue] = useState('')
   const editInputRef = useRef<HTMLInputElement>(null)
+  const visibleSections = useMemo(
+    () =>
+      SECTIONS.map((section) => ({
+        section,
+        routes: routesBySection(section.id).filter(
+          (route) => roleAtLeast(identity.role, route.minRole) && capabilityVisible(route.capability, appAvailability),
+        ),
+      })).filter(({ routes }) => routes.length > 0),
+    [identity.role, appAvailability],
+  )
   const [agentInfo, setAgentInfo] = useState<{ name: string; description: string; emoji: string } | null>(null)
   useFocusWhenEditing(editingId, editInputRef)
 
@@ -215,42 +249,16 @@ function OwnedAppSidebar({ identity, loading }: { identity: Identity; loading: b
               server enforces the same `minRole` ladder for the routes it can attribute to
               an API surface, so a hidden nav item is never the ONLY thing standing between
               a caller and a page. */}
-          {SECTIONS.map((section) => {
-            const routes = routesBySection(section.id).filter(
-              (route) =>
-                roleAtLeast(identity.role, route.minRole) && capabilityVisible(route.capability, appAvailability),
-            )
-            if (routes.length === 0) return null
+          {visibleSections.map(({ section, routes }) => {
             return (
               <SidebarGroup key={section.id}>
                 <SidebarGroupLabel asChild>
                   <h2>{section.label}</h2>
                 </SidebarGroupLabel>
                 <SidebarMenu className="mb-2">
-                  {routes.map((route) => {
-                    const Icon = route.icon
-                    // Atlas owns the whole Knowledge journey. Keep its primary
-                    // entry active while an expert/deep-link route is open so a
-                    // direct link never strands the user outside the consolidated IA.
-                    const active =
-                      route.path === currentPath || (route.id === 'knowledge.atlas' && isAtlasPath(currentPath))
-                    return (
-                      <SidebarMenuItem key={route.id}>
-                        <SidebarMenuButton asChild isActive={active} tooltip={route.blurb}>
-                          <a
-                            href={route.path}
-                            aria-current={currentPage(active)}
-                            onClick={(e) => {
-                              doLocalNavigation(e)
-                            }}
-                          >
-                            <Icon />
-                            <span>{route.label}</span>
-                          </a>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    )
-                  })}
+                  {routes.map((route) => (
+                    <SidebarRouteItem key={route.id} route={route} active={isRouteActive(route, currentPath)} />
+                  ))}
                   {section.id === 'chat' && (
                     <SidebarMenuItem>
                       <SidebarMenuButton asChild tooltip="Start a new conversation session">

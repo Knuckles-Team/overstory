@@ -1,12 +1,38 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import tsconfigPaths from 'vite-tsconfig-paths'
+import { projectSpaRouteManifest, readRouteRegistry } from './scripts/site-route-registry.mjs'
 
 const BACKEND_DEV_SERVER_PORT = process.env.BACKEND_PORT ?? 38001
 
+/**
+ * The dev server gives the isolated routes (OVERSTORY-CITYHOST-R007.3) the
+ * same headers the host gives them: the opener and embedder policies on the
+ * page, and a same-origin resource policy on everything else so the isolated
+ * page can load it. The isolated list is the one the build manifest holds.
+ */
+function cityIsolationHeaders(): Plugin {
+  return {
+    name: 'city-isolation-headers',
+    async configureServer(server) {
+      const isolated = new Set(projectSpaRouteManifest(await readRouteRegistry(import.meta.dirname)).isolated_routes)
+      server.middlewares.use((request, response, next) => {
+        const pathname = new URL(request.url ?? '/', 'http://localhost').pathname
+        if (isolated.has(pathname)) {
+          response.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+          response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
+        } else {
+          response.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+        }
+        next()
+      })
+    },
+  }
+}
+
 export default defineConfig(() => ({
-  plugins: [react(), tailwindcss(), tsconfigPaths({ root: import.meta.dirname })],
+  plugins: [react(), tailwindcss(), tsconfigPaths({ root: import.meta.dirname }), cityIsolationHeaders()],
   // The SPA is mounted at the origin root. Relative assets resolve beneath
   // /workspace/ on a cold nested-route entry. Explicit Vite --base overrides
   // remain available for deployments that host assets beneath another prefix.

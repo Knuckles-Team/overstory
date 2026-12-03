@@ -26,7 +26,7 @@ try {
 } catch (error) {
   fail(`route metadata is not a valid static authority: ${error.message}`)
   routeProjection = { routes: [], disallowPaths: [] }
-  expectedSpaRouteManifest = { schema_version: 1, routes: [] }
+  expectedSpaRouteManifest = { schema_version: 2, routes: [], isolated_routes: [] }
 }
 
 async function text(path) {

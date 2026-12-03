@@ -36,6 +36,7 @@ import { Toaster } from './components/ui/sonner.tsx'
 import ChatPanel from './components/ChatPanel'
 import { useIdentity, type Identity } from './lib/auth.ts'
 import { isCitySandbox } from './lib/city-sandbox'
+import { useIsolationBoundary } from './lib/route-isolation'
 import { MCPProvider } from './lib/mcp-context.tsx'
 import {
   getRoutePageMetadata,
@@ -125,6 +126,7 @@ function deriveRouteFlags(match: ReturnType<typeof matchRoute>) {
  */
 function useRouteState() {
   const location = useWorkspaceLocation()
+  useIsolationBoundary(location)
   const { identity, loading: identityLoading } = useIdentity()
   const admitted = !identityLoading && !identity.needsSignIn
   useWorkspaceEntry(identity.role, admitted)

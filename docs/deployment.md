@@ -37,6 +37,13 @@ sources must be exact origins in the corresponding
 directive injection are rejected. Custom HTML rendering also requires
 `OVERSTORY_CSP_CUSTOM_RENDERING=1`.
 
+The city page is cross-origin isolated so its renderer can share memory with
+its workers. Only that document carries the opener and embedder policies;
+every other page keeps its popups and sandboxed frames, and moving between the
+city and another page loads a new document. On the city page, an external
+source added through the `OVERSTORY_CSP_*_SOURCES` variables must answer with
+CORS or `Cross-Origin-Resource-Policy: cross-origin`, or the browser blocks it.
+
 ## Install and serve
 
 There is no container image. Install Arbora with the `webui` extra and enable
