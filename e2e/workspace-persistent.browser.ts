@@ -102,9 +102,9 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     await map.getByRole('button', { name: 'Tree', exact: true }).click()
     expect(await page.evaluate(() => history.length)).toBe(historyLength)
     await page.goBack()
-    await expect(page).toHaveURL(/server=catalog$/)
+    await expect(page).toHaveURL(/server=catalog&lens=services$/)
     await page.goForward()
-    await expect(page).toHaveURL(/item=search$/)
+    await expect(page).toHaveURL(/item=search&lens=services$/)
     for (const viewport of [
       { width: 1440, height: 900 },
       { width: 320, height: 740 },
@@ -285,7 +285,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const)
         await tabTo(page, lookup)
         await hit(lookup)
         await page.keyboard.press('Enter')
-        await expect(page).toHaveURL(/server=catalog&item=lookup$/)
+        await expect(page).toHaveURL(/server=catalog&item=lookup&lens=services$/)
         await expect(page.getByRole('heading', { name: 'Tools & connections', exact: true })).toBeFocused()
         await expect(
           page
@@ -307,14 +307,14 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const)
         await tabTo(page, search)
         await hit(search)
         await page.keyboard.press('Enter')
-        await expect(page).toHaveURL(/server=catalog&item=search$/)
+        await expect(page).toHaveURL(/server=catalog&item=search&lens=services$/)
         const crumb = map
           .getByRole('navigation', { name: 'Selected workspace path' })
           .getByRole('link', { name: 'Fleet: catalog', exact: true })
         await tabTo(page, crumb)
         await hit(crumb)
         await page.keyboard.press('Enter')
-        await expect(page).toHaveURL(/server=catalog$/)
+        await expect(page).toHaveURL(/server=catalog&lens=services$/)
         await repeatHistory(page, map, crumb)
         const session = await context.newCDPSession(page)
         const shot = await session.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })
@@ -330,7 +330,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const)
 async function repeatHistory(page: Page, map: Locator, crumb: Locator) {
   for (let i = 0; i < 3; i++) {
     await page.goBack()
-    await expect(page).toHaveURL(/server=catalog&item=search$/)
+    await expect(page).toHaveURL(/server=catalog&item=search&lens=services$/)
     await expect(
       map
         .getByRole('navigation', { name: 'Selected workspace path' })
@@ -338,7 +338,7 @@ async function repeatHistory(page: Page, map: Locator, crumb: Locator) {
     ).toHaveAttribute('aria-current', 'location')
     await expect(page.getByRole('heading', { name: 'Tools & connections', exact: true })).toBeFocused()
     await page.goForward()
-    await expect(page).toHaveURL(/server=catalog$/)
+    await expect(page).toHaveURL(/server=catalog&lens=services$/)
     await expect(crumb).toHaveAttribute('aria-current', 'location')
     await expect(page.getByRole('heading', { name: 'Tools & connections', exact: true })).toBeFocused()
   }

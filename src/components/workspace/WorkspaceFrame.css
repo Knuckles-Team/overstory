@@ -632,7 +632,9 @@
 /* A deliberately expanded map remains useful without replacing the narrow task. */
 @container workspace-frame (max-width: 63.999rem) {
   .workspace-map {
-    min-height: 0;
+    /* A floor keeps one 44px node reachable: the grid otherwise squeezes this
+       scroll container to its padding when the task below is taller than the frame. */
+    min-height: min(8rem, 30dvh);
     max-height: min(14rem, 30dvh);
     padding-top: 0.5rem;
     margin-bottom: 0.75rem;
