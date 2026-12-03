@@ -152,7 +152,7 @@ function cityTool<Input, Output>(
 
 /** The city's full operator surface over one mounted engine handle. */
 export function buildCityTools(handle: CityHandle): readonly WebMcpToolDefinition[] {
-  const action = <Input>(
+  const cityAction = <Input>(
     name: string,
     description: string,
     input: z.ZodType<Input>,
@@ -179,7 +179,7 @@ export function buildCityTools(handle: CityHandle): readonly WebMcpToolDefinitio
       () => perfOf(handle.getPerf()),
       true,
     ),
-    action(
+    cityAction(
       'set-view',
       "Swap the city's view between the 3D scene and the accessible 2D schematic.",
       ViewInput,
@@ -188,42 +188,47 @@ export function buildCityTools(handle: CityHandle): readonly WebMcpToolDefinitio
         view,
       }),
     ),
-    action('focus', 'Ease the city view toward one ground point (x, z).', FocusInput, ({ x, z: zPos }) => ({
+    cityAction('focus', 'Ease the city view toward one ground point (x, z).', FocusInput, ({ x, z: zPos }) => ({
       type: 'focus',
       x,
       z: zPos,
     })),
-    action('overview', 'Ease the city view back to the city overview.', Empty, () => ({ type: 'overview' })),
-    action('select', 'Select one character or building; the inspector opens on it.', SelectInput, (hit) => ({
+    cityAction('overview', 'Ease the city view back to the city overview.', Empty, () => ({ type: 'overview' })),
+    cityAction('select', 'Select one character or building; the inspector opens on it.', SelectInput, (hit) => ({
       type: 'setSelected',
       hit,
     })),
-    action('clear-selection', 'Clear the current selection.', Empty, () => ({ type: 'setSelected', hit: null })),
-    action('start-tour', 'Open the first-visit tour again.', Empty, () => ({ type: 'startTour' })),
-    action(
+    cityAction('clear-selection', 'Clear the current selection.', Empty, () => ({ type: 'setSelected', hit: null })),
+    cityAction('start-tour', 'Open the first-visit tour again.', Empty, () => ({ type: 'startTour' })),
+    cityAction(
       'set-speed',
       'Set the simulation speed in percent: 0 (paused), 50, 100 (normal), 125, 150, 200, 400, 800 or 2000.',
       SpeedInput,
       ({ speedPercent }) => ({ type: 'speed', value: speedPercent / 100 }),
     ),
-    action(
+    cityAction(
       'set-activity-mode',
       'Switch the activity mode: quiet (motion follows real activity) or demo (continuous, labelled behaviour).',
       ActivityInput,
       ({ mode }) => ({ type: 'setActivity', mode }),
     ),
-    action('scrub', 'Seek the recorded history to in-game seconds after boot.', ScrubInput, ({ offsetS }) => ({
+    cityAction('scrub', 'Seek the recorded history to in-game seconds after boot.', ScrubInput, ({ offsetS }) => ({
       type: 'scrub',
       offsetS,
     })),
-    action('audio', 'Turn the city ambience on or off.', AudioInput, ({ enabled }) => ({
+    cityAction('audio', 'Turn the city ambience on or off.', AudioInput, ({ enabled }) => ({
       type: 'setAudio',
       on: enabled,
     })),
-    action('dispatch', 'Dispatch a task to an idle agent; a refused dispatch shows as a queued event.', Empty, () => ({
-      type: 'dispatch',
-    })),
-    action(
+    cityAction(
+      'dispatch',
+      'Dispatch a task to an idle agent; a refused dispatch shows as a queued event.',
+      Empty,
+      () => ({
+        type: 'dispatch',
+      }),
+    ),
+    cityAction(
       'onboard',
       'Onboard one connector: its building rises from a free plot.',
       OnboardInput,
@@ -232,21 +237,21 @@ export function buildCityTools(handle: CityHandle): readonly WebMcpToolDefinitio
         connectorId,
       }),
     ),
-    action(
+    cityAction(
       'layout-edit',
       'Submit one layout edit: move or rotate a building, draw or remove a road, set a district style, or restore the derived layout. A stored edit first shows a preview that confirm-edit settles.',
       LayoutEditInput,
       (edit) => ({ type: 'layoutEdit', edit }),
     ),
-    action('enter-building', 'Enter one building interior.', BuildingInput, ({ buildingId }) => ({
+    cityAction('enter-building', 'Enter one building interior.', BuildingInput, ({ buildingId }) => ({
       type: 'enterBuilding',
       buildingId,
     })),
-    action('exit-interior', 'Leave the building interior.', Empty, () => ({ type: 'exitInterior' })),
-    action('toggle-first-person', 'Toggle the first-person street camera.', Empty, () => ({
+    cityAction('exit-interior', 'Leave the building interior.', Empty, () => ({ type: 'exitInterior' })),
+    cityAction('toggle-first-person', 'Toggle the first-person street camera.', Empty, () => ({
       type: 'toggleFirstPerson',
     })),
-    action(
+    cityAction(
       'confirm-edit',
       'Confirm the previewed layout edit named by its plan reference.',
       ConfirmInput,

@@ -14,7 +14,28 @@
     "note": "Changes or reads city view state in the browser."
   },
   {
+    "action": "overstory.apps.city.confirm-edit",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
     "action": "overstory.apps.city.dispatch",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.enter-building",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.exit-interior",
     "owner": "city host",
     "disposition": "browser-local",
     "operation": null,
@@ -42,20 +63,6 @@
     "note": "Persists through the app host gateway, which has no served Arbora operation yet; migration belongs to the city spec."
   },
   {
-    "action": "overstory.apps.city.npc-dialogue",
-    "owner": "city host",
-    "disposition": "generated-operation",
-    "operation": "agents.run",
-    "note": "Sends the character prompt through the agents.run operation."
-  },
-  {
-    "action": "overstory.apps.city.npc-nearby",
-    "owner": "city host",
-    "disposition": "browser-local",
-    "operation": null,
-    "note": "Changes or reads city view state in the browser."
-  },
-  {
     "action": "overstory.apps.city.onboard",
     "owner": "city host",
     "disposition": "browser-local",
@@ -64,6 +71,13 @@
   },
   {
     "action": "overstory.apps.city.overview",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.perf",
     "owner": "city host",
     "disposition": "browser-local",
     "operation": null,
@@ -106,6 +120,13 @@
   },
   {
     "action": "overstory.apps.city.start-tour",
+    "owner": "city host",
+    "disposition": "browser-local",
+    "operation": null,
+    "note": "Changes or reads city view state in the browser."
+  },
+  {
+    "action": "overstory.apps.city.toggle-first-person",
     "owner": "city host",
     "disposition": "browser-local",
     "operation": null,
