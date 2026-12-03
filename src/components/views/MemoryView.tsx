@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { fetchValidated, ApiError, looseArray } from '@/lib/api-validation'
 import { SessionExpiredNotice } from '@/components/SessionExpiredNotice'
 import { deleteMemory, writeMemory } from '@/lib/arbora-api/memory'
+import MemoryFilesPanel from './MemoryFilesPanel'
 
 const memoryNodeSchema = z.object({
   id: z.string(),
@@ -591,10 +592,11 @@ export default function MemoryView() {
       })}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} aria-label="Memory views">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="browse">Browse</TabsTrigger>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
           <TabsTrigger value="search">Search</TabsTrigger>
+          <TabsTrigger value="files">Files</TabsTrigger>
         </TabsList>
 
         {/* Browse Tab */}
@@ -660,6 +662,11 @@ export default function MemoryView() {
               ))}
             </div>
           </div>
+        </TabsContent>
+
+        {/* Files Tab (OVERSTORY-APPS-R031.3) */}
+        <TabsContent value="files" className="space-y-4">
+          <MemoryFilesPanel />
         </TabsContent>
 
         {/* Search Tab */}
