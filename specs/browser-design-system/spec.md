@@ -49,6 +49,18 @@ A user picks a wallpaper scene and motion level, and may preview weather by hand
 1. Given the saved choice Off, When the workspace loads, Then the static scene shows and no wallpaper animation runs.
 2. Given Follow workspace, When the user changes route, Then the scene follows the route and shows no invented activity.
 
+### User Story 5 - Do professional work quickly in a calm interface (Priority: P1)
+
+A legal or medical professional reads records for long periods and repeats the same tasks many times a day.
+The person needs calm, still content surfaces and short keyboard paths, so that attention stays on the work.
+
+**Acceptance scenarios**
+
+1. Given a fresh profile, When a workspace route loads, Then the backdrop is plain, content surfaces are opaque and nothing animates after data settles.
+2. Given the command palette, When the person types and presses Enter, Then the highlighted destination or action runs without a pointer.
+3. Given a reversible action, When the person runs it, Then it applies at once and offers Undo instead of a confirmation.
+4. Given a domain theme, When an operator selects it, Then only the accent and density tokens change.
+
 ## Edge Cases
 
 - A browser without `VisualViewport` keeps the layout viewport sizing.
