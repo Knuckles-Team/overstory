@@ -296,7 +296,11 @@ export default function ExploreWorkspace({
           {collectionData?.objects.length === 0 && (
             <p className="py-3 text-sm">No matching records. Try a different query.</p>
           )}
-          <ul className="explore-records" aria-label="Knowledge results">
+          <ul
+            className="explore-records"
+            aria-label="Knowledge results"
+            data-pending={(started && !collectionData && !results.isError) || undefined}
+          >
             {collectionData?.objects.map((row) => (
               <li key={row.id}>
                 <a

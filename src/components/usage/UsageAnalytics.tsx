@@ -141,9 +141,10 @@ export function UsageAnalytics({ identity, generation, state, onNavigate }: Usag
         </p>
       ) : (
         <>
-          {data.loading && (
-            <p role="status">Loading usage evidence; refreshing panels do not show previous measurements.</p>
-          )}
+          {/* The line keeps its height when the load ends, so the panels below do not jump up. */}
+          <p role="status" className="min-h-5">
+            {data.loading ? 'Loading usage evidence; refreshing panels do not show previous measurements.' : ''}
+          </p>
           <UsageKpis
             summaryUnavailable={!data.summary.data || data.summary.isFetching || data.summary.isError}
             summary={data.summary.data ?? null}

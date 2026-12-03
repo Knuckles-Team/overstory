@@ -126,7 +126,9 @@ function deriveHitRate(stats: KvStats | null): number | undefined {
 function KvCacheSection({ stats, kvUnavailable }: { stats: KvStats | null; kvUnavailable: boolean }) {
   const hitRate = deriveHitRate(stats)
   return (
-    <div>
+    // The cards fill this room once the cache answers; an unavailable cache keeps it, so the
+    // sections below do not jump when the answer arrives.
+    <div className="min-h-[16.25rem] md:min-h-[7.5rem]">
       <h2 className="text-lg font-semibold mb-3 flex items-center gap-2">
         <HardDrive className="size-5" />
         KV-Cache

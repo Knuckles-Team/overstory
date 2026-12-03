@@ -24,7 +24,11 @@ export function OperateReadinessPanel({ generation }: { generation: string }) {
   const busy = query.isFetching || reprobing
   const snapshot = query.isError || busy ? undefined : query.data
   return (
-    <section aria-label="Readiness diagnosis" className="operate-panel min-w-0 space-y-3 [overflow-wrap:anywhere]">
+    <section
+      aria-label="Readiness diagnosis"
+      // The probe result fills this room; holding it keeps the catalog below from jumping when it arrives.
+      className={`operate-panel min-w-0 space-y-3 [overflow-wrap:anywhere] ${query.isError ? '' : 'min-h-[28rem]'}`}
+    >
       <h2 ref={focusReadinessOnArrival} tabIndex={-1} className="font-medium">
         Readiness diagnosis
       </h2>

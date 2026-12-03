@@ -87,7 +87,17 @@
 .workspace-assistant-status .chat-compact-status[data-chat-state='idle'] {
   display: none;
 }
-.workspace-assistant-status .chat-compact-status:not([data-chat-state='idle']) {
+.workspace-assistant-status .chat-compact-status[data-chat-state='access'] {
+  /* The access check is brief. Out of flow, it is still announced to assistive technology
+     but never opens a line in the header and pushes the page down when it closes. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.workspace-assistant-status .chat-compact-status:not([data-chat-state='idle']):not([data-chat-state='access']) {
   display: block;
   padding: 0;
   overflow-wrap: anywhere;
@@ -277,6 +287,19 @@
   order: -1;
   flex: 0 0 auto;
   height: clamp(26rem, 65dvh, 48rem);
+}
+/* While identity loads, the Work landing will become conversation-first. Hold the
+   conversation's height so the task below does not jump down when it appears. */
+.workspace-chat-layout[data-reserve-conversation='true']::before {
+  content: '';
+  order: -1;
+  flex: 0 0 auto;
+  height: clamp(26rem, 65dvh, 48rem);
+}
+.workspace-chat-layout[data-reserve-conversation='true'] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 .workspace-chat-layout[data-conversation-first='true'] > .workspace-context-content {
   flex: 0 0 auto;

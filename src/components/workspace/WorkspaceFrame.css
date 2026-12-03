@@ -130,6 +130,9 @@
   border-radius: var(--radius-control);
   text-align: left;
 }
+.workspace-command-short {
+  display: none;
+}
 .workspace-command-trigger kbd {
   margin-inline-start: auto;
   font: inherit;
@@ -908,12 +911,20 @@
     font-size: var(--workspace-control-size);
   }
   .workspace-command-trigger {
-    font-size: 0;
     padding-inline: 0.5rem;
     gap: 0.375rem;
   }
-  .workspace-command-trigger::after {
-    content: 'Find';
+  /* The long label stays in the accessible name; the short one is what shows. */
+  .workspace-command-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .workspace-command-short {
+    display: inline;
     font-size: var(--workspace-control-size);
   }
   .workspace-context-rail .workspace-frame-actions button:focus {

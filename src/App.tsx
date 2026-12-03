@@ -98,7 +98,12 @@ const LEGACY_VIEW_IDS: Record<string, string> = {
 }
 
 function RouteLoadingFallback() {
-  return <div className="py-16 text-center text-sm text-muted-foreground">Loading…</div>
+  // An opaque reading surface: the text stays legible over any backdrop.
+  return (
+    <div role="status" className="rounded-lg bg-card py-16 text-center text-sm text-foreground">
+      Loading…
+    </div>
+  )
 }
 
 /** Maps a matched route to the legacy `view` id (falling back to the route's own id). */
@@ -356,6 +361,14 @@ export function PrivateAppSurface({
     !identityLoading &&
     isWorkConversationLanding(location)
   const primaryChat = routeContentProps.isChat || conversationFirst
+  // A compatibility alias of a workspace route is about to be replaced by it. Draw the
+  // workspace shell from the first frame so the sidebar does not give way to it later.
+  const workspaceShell =
+    isWorkspaceProof(route) || Boolean(route.redirects?.some((redirect) => redirect.routeId.startsWith('workspace.')))
+  // While identity loads the Work landing will become conversation-first; say so, so the
+  // layout holds the conversation's height and the task below does not jump down later.
+  const reserveConversation =
+    route.id === 'workspace.work-proof' && identityLoading && isWorkConversationLanding(location)
   return (
     <WorkspaceCommandsProvider
       enabled={!identityLoading && !routeContentProps.identity.needsSignIn}
@@ -363,13 +376,11 @@ export function PrivateAppSurface({
       role={routeContentProps.identity.role}
     >
       <SidebarProvider defaultOpen>
-        {!isWorkspaceProof(route) && <AppSidebar />}
-        <WorkspaceViewport enabled={isWorkspaceProof(route)}>
+        {!workspaceShell && <AppSidebar />}
+        <WorkspaceViewport enabled={workspaceShell}>
           <AuthModeBanner identity={routeContentProps.identity} />
-          {!isWorkspaceProof(route) && (
-            <WorkspaceNavigation route={route} currentRole={routeContentProps.identity.role} />
-          )}
-          {isWorkspaceProof(route) && (
+          {!workspaceShell && <WorkspaceNavigation route={route} currentRole={routeContentProps.identity.role} />}
+          {workspaceShell && (
             <WorkspaceContextRail
               key={conversationOwnerKey(routeContentProps.identity)}
               active={
@@ -379,19 +390,20 @@ export function PrivateAppSurface({
             />
           )}
           <div className="max-h-[35dvh] shrink-0 overflow-auto">
-            <WorkspaceWebMcpControl collapsible={!isWorkspaceProof(route)} />
+            <WorkspaceWebMcpControl collapsible={!workspaceShell} />
           </div>
 
-          <WorkspaceFrame enabled={isWorkspaceProof(route)} routeId={route.id}>
+          <WorkspaceFrame enabled={workspaceShell} routeId={route.id}>
             <div className="workspace-body workspace-chat-boundary">
               <div
                 className="workspace-chat-layout"
                 data-primary={primaryChat}
                 data-conversation-first={conversationFirst}
+                data-reserve-conversation={reserveConversation || undefined}
               >
                 <div className="workspace-context-content" hidden={routeContentProps.isChat}>
                   {/* Legacy dashboard remains mounted only outside migrated contexts. */}
-                  {!isWorkspaceProof(route) && <DashboardSurface isDashboard={routeContentProps.isDashboard} />}
+                  {!workspaceShell && <DashboardSurface isDashboard={routeContentProps.isDashboard} />}
                   <RouteContentSurface route={route} {...routeContentProps} />
                 </div>
                 {/* One stable assistant instance across all private contexts. */}

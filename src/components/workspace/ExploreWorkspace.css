@@ -180,6 +180,10 @@
   display: grid;
   gap: 0.625rem;
 }
+.explore-records[data-pending] {
+  /* A search is under way: hold the room its results will fill so the panel below does not jump. */
+  min-height: min(20rem, 45dvh);
+}
 .explore-record {
   display: flex;
   align-items: center;
