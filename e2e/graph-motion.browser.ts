@@ -2,6 +2,9 @@
 // spec: OVERSTORY-APPS-R030.11.6
 // spec: OVERSTORY-APPS-R030.12.6
 // spec: OVERSTORY-APPS-R030.13.5
+// R030.11.6 is legend_toggle_and_schema_unavailable. R030.12.6 is each_overlay_matches_the_engine_answer
+// with refusal_for_a_denied_principal_keeps_the_prior_look. R030.13.5 stays open: it needs the 10,000
+// and 50,000 node reports from the reference device, and report_records_the_five_measures runs 2,000 nodes.
 // Offline browser tests with a synthetic fixture engine at the network layer. The served acceptance of
 // these rows (real host, real Arbora, real engine) waits for eg.graph.GetNeighborhood to be served.
 import { expect, test, type Page } from '@playwright/test'
