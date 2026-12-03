@@ -1,121 +1,63 @@
 /**
  * @file webmcp.ts
- * @description The City app's WebMCP browser tools (OVERSTORY-CITY-R034,
- * constitution R-IV): every operator-facing city capability dispatches
- * through the same `CityActions` seam the UI consumes — navigation and
- * view (the 3D/2D toggle, focus, overview, selection, the tour),
- * simulation control (speed, activity mode, the time scrubber), operator
- * actions (dispatch, onboard), the layout edits (R032) and the read
- * context (the inspector and feed state). Tools register on the city
- * page only and retire with it; a capability reachable only from the UI
- * is incomplete.
+ * @description The city's WebMCP operator surface (OVERSTORY-CITYHOST-R005,
+ * constitution R-IV). Every operator-facing city action is a tool that sends
+ * one `CityAction` through `handle.dispatch`; the two reads answer
+ * `handle.getState()` and `handle.getPerf()`. `dispatch` returns nothing, so
+ * the verdict of a layout edit reaches the operator through the engine: a
+ * preview raises the `confirm` event and `confirm-edit` settles it. The
+ * handle has no query method, so the city has no NPC dialogue tool.
  */
+// spec: OVERSTORY-CITYHOST-R005
 import { z } from 'zod'
+import type { CityAction, CityHandle, CitySnapshot, PerfSample } from '@knuckles-team/arbora-city/engine'
+import { LAYOUT_ARCHETYPES, LAYOUT_ROTATIONS } from '@knuckles-team/arbora-city/source'
 import { appToolName } from '@/lib/apps/contract'
 import { makeTool } from '@/lib/webmcp/tools'
 import type { WebMcpToolDefinition } from '@/lib/webmcp/types'
-import type { CityActions, SelectionHit } from './core/types'
-import type { ActivityMode } from './core/sim'
-import { LAYOUT_ARCHETYPES } from './schemas'
 
 const APP = 'city'
 const SOURCE = 'overstory:src/apps/city/webmcp.ts'
 
-// ---- The read context (the inspector and feed state, bounded) -----------------
-
-export interface CityToolContext {
-  mode: 'LIVE' | 'SIMULATED'
-  activity: ActivityMode
-  speed: number
-  view: '3d' | '2d'
-  clock: number
-  day: number
-  selection: SelectionHit | null
-  characters: {
-    id: string
-    kind: 'ai' | 'npc'
-    role: string
-    state: string
-    context: number
-  }[]
-  buildings: {
-    id: string
-    name: string
-    category: 'core' | 'connector'
-    online: boolean
-    packStatus: string
-    toolCount: number
-  }[]
-  recentEvents: {
-    type: string
-    detail: string
-    provenance: 'simulated' | 'live'
-  }[]
-}
-
 /**
- * The controller the page hands in: the same `CityActions` seam the UI
- * consumes (the tools dispatch through it) plus the live read context.
+ * The simulation speeds the engine offers, in percent (0 pauses, 100 is
+ * normal). The WebMCP canonical JSON carries safe integers only, so every
+ * tool input and output here is integral.
  */
-export interface CityToolController {
-  actions: CityActions
-  readContext: () => CityToolContext
-}
+const SPEED_PERCENTS = [0, 50, 100, 125, 150, 200, 400, 800, 2000] as const
 
-// ---- Schemas -----------------------------------------------------------------
-
-const Speed = z.union([
-  z.literal(0),
-  z.literal(0.5),
-  z.literal(1),
-  z.literal(1.25),
-  z.literal(1.5),
-  z.literal(2),
-  z.literal(4),
-  z.literal(8),
-  z.literal(20),
-])
-const Rotation = z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)])
+const Id = z.string().min(1).max(200)
+const SpeedPercent = z.literal(SPEED_PERCENTS)
+const Rotation = z.literal(LAYOUT_ROTATIONS)
 
 const Empty = z.object({}).strict()
 const Updated = z.object({ updated: z.literal(true) }).strict()
-const LayoutEditResult = z.object({ ok: z.boolean(), reason: z.string().min(1).max(200).optional() }).strict()
 
 const ViewInput = z.object({ view: z.enum(['3d', '2d']) }).strict()
-const FocusInput = z.object({ x: z.number().min(-500).max(500), z: z.number().min(-500).max(500) }).strict()
-const SelectInput = z.object({ kind: z.enum(['character', 'building']), id: z.string().min(1).max(200) }).strict()
-const SpeedInput = z.object({ speed: Speed }).strict()
-const AudioInput = z.object({ enabled: z.boolean() }).strict()
+const FocusInput = z
+  .object({ x: z.number().int().min(-500).max(500), z: z.number().int().min(-500).max(500) })
+  .strict()
+const SelectInput = z.object({ kind: z.enum(['character', 'building']), id: Id }).strict()
+const SpeedInput = z.object({ speedPercent: SpeedPercent }).strict()
 const ActivityInput = z.object({ mode: z.enum(['quiet', 'demo']) }).strict()
 const ScrubInput = z.object({ offsetS: z.number().int().min(0).max(100_000) }).strict()
-const OnboardInput = z.object({ connectorId: z.string().min(1).max(200) }).strict()
-const NpcDialogueInput = z.object({ npcId: z.string().min(1).max(200), prompt: z.string().min(1).max(500) }).strict()
+const AudioInput = z.object({ enabled: z.boolean() }).strict()
+const OnboardInput = z.object({ connectorId: Id }).strict()
+const BuildingInput = z.object({ buildingId: Id }).strict()
+const ConfirmInput = z.object({ planRef: Id }).strict()
 
-// The layout-edit union (R032): the same bounds the UI and the host enforce.
 const LayoutEditInput = z.union([
   z
     .object({
       kind: z.literal('move-building'),
-      buildingId: z.string().min(1).max(200),
+      buildingId: Id,
       plot: z.number().int().min(0).max(1023),
       rotation: Rotation.optional(),
     })
     .strict(),
-  z
-    .object({
-      kind: z.literal('rotate-building'),
-      buildingId: z.string().min(1).max(200),
-      rotation: Rotation,
-    })
-    .strict(),
-  z
-    .object({
-      kind: z.literal('add-road'),
-      from: z.string().min(1).max(200),
-      to: z.string().min(1).max(200),
-    })
-    .strict(),
-  z.object({ kind: z.literal('remove-road'), segmentId: z.string().min(1).max(200) }).strict(),
+  z.object({ kind: z.literal('rotate-building'), buildingId: Id, rotation: Rotation }).strict(),
+  z.object({ kind: z.literal('add-road'), from: Id, to: Id }).strict(),
+  z.object({ kind: z.literal('remove-road'), segmentId: Id }).strict(),
   z
     .object({
       kind: z.literal('district-style'),
@@ -126,88 +68,73 @@ const LayoutEditInput = z.union([
   z.object({ kind: z.literal('reset') }).strict(),
 ])
 
-const ContextCharacter = z
+/** `CitySnapshot` of the engine handle in integers, bounded for the WebMCP output budget. */
+const SnapshotOutput = z
   .object({
-    id: z.string().min(1).max(200),
-    kind: z.enum(['ai', 'npc']),
-    role: z.string().min(1).max(50),
-    state: z.string().min(1).max(30),
-    context: z.number().int().min(0).max(100),
-  })
-  .strict()
-const ContextBuilding = z
-  .object({
-    id: z.string().min(1).max(200),
-    name: z.string().min(1).max(200),
-    category: z.enum(['core', 'connector']),
-    online: z.boolean(),
-    packStatus: z.string().min(1).max(50),
-    toolCount: z.number().int().min(0),
-  })
-  .strict()
-const ContextEvent = z
-  .object({
-    type: z.string().min(1).max(50),
-    detail: z.string().max(500),
-    provenance: z.enum(['simulated', 'live']),
-  })
-  .strict()
-const ContextSchema = z
-  .object({
-    mode: z.enum(['LIVE', 'SIMULATED']),
-    activity: z.enum(['quiet', 'demo']),
-    speed: Speed,
+    status: z.enum(['booting', 'ready', 'error']),
+    error: z.string().max(2000).optional(),
+    source: z.enum(['arbora', 'demo']),
     view: z.enum(['3d', '2d']),
+    speedPercent: z.number().int().min(0).max(2000),
+    activity: z.enum(['quiet', 'demo']),
+    cameraMode: z.string().max(50),
     clock: z.number().int().min(0),
-    day: z.number().int().min(1),
+    day: z.number().int().min(0),
     selection: SelectInput.nullable(),
-    characters: z.array(ContextCharacter).max(50),
-    buildings: z.array(ContextBuilding).max(200),
-    recentEvents: z.array(ContextEvent).max(20),
+    quality: z.enum(['low', 'medium', 'high', 'auto']),
+    seed: z.number().int(),
+    reducedMotion: z.boolean(),
+    scenario: z
+      .object({ id: Id, title: z.string().max(200) })
+      .strict()
+      .nullable(),
   })
   .strict()
 
-// ---- NPC Dialogue output schema (R022) --------------------------------------
-
-const NpcResponse = z
+/** `PerfSample` of the engine handle, each figure rounded. */
+const PerfOutput = z
   .object({
-    npcId: z.string().min(1).max(200),
-    npcName: z.string().min(1).max(200),
-    role: z.string().min(1).max(200),
-    district: z.string().min(1).max(200),
-    response: z.string().min(1),
-    emotion: z.enum(['happy', 'sad', 'neutral', 'inquisitive']),
-    gesture: z.enum(['wave', 'nod', 'point']),
-    duration: z.number(),
+    view: z.enum(['3d', '2d']),
+    tier: z.string().max(50),
+    drawCalls: z.number().int().min(0),
+    triangles: z.number().int().min(0),
+    geometries: z.number().int().min(0),
+    textures: z.number().int().min(0),
+    programs: z.number().int().min(0),
+    avgFps: z.number().int().min(0),
+    floorFps: z.number().int().min(0),
+    slowFrames: z.number().int().min(0),
   })
   .strict()
 
-const NpcInfoOutput = z
-  .object({
-    npcs: z
-      .array(
-        z.object({
-          npcId: z.string(),
-          npcName: z.string(),
-          role: z.string(),
-          district: z.string(),
-          available: z.boolean(),
-          position: z.object({ x: z.number(), z: z.number() }),
-          state: z.string(),
-        }),
-      )
-      .max(20),
-  })
-  .strict()
+/** The snapshot in the integers the WebMCP canonical JSON carries. */
+function contextOf(state: CitySnapshot): z.infer<typeof SnapshotOutput> {
+  const { speed, clock, day, ...rest } = state
+  return { ...rest, speedPercent: Math.round(speed * 100), clock: Math.floor(clock), day: Math.floor(day) }
+}
 
-// ---- The tool set --------------------------------------------------------------
+/** The perf sample with each figure rounded. */
+function perfOf(sample: PerfSample): z.infer<typeof PerfOutput> {
+  return {
+    view: sample.view,
+    tier: sample.tier,
+    drawCalls: Math.round(sample.drawCalls),
+    triangles: Math.round(sample.triangles),
+    geometries: Math.round(sample.geometries),
+    textures: Math.round(sample.textures),
+    programs: Math.round(sample.programs),
+    avgFps: Math.round(sample.avgFps),
+    floorFps: Math.round(sample.floorFps),
+    slowFrames: Math.round(sample.slowFrames),
+  }
+}
 
 function cityTool<Input, Output>(
   name: string,
   description: string,
   input: z.ZodType<Input>,
   output: z.ZodType<Output>,
-  execute: (value: Input) => Output | PromiseLike<Output>,
+  execute: (value: Input) => Output,
   readOnly = false,
 ): WebMcpToolDefinition {
   return makeTool({
@@ -223,147 +150,110 @@ function cityTool<Input, Output>(
   })
 }
 
-/** The city's full operator surface as WebMCP tools (R034). */
-export function createCityTools(controller: CityToolController): readonly WebMcpToolDefinition[] {
-  const { actions, readContext } = controller
+/** The city's full operator surface over one mounted engine handle. */
+export function buildCityTools(handle: CityHandle): readonly WebMcpToolDefinition[] {
+  const action = <Input>(
+    name: string,
+    description: string,
+    input: z.ZodType<Input>,
+    toAction: (value: Input) => CityAction,
+  ) =>
+    cityTool(name, description, input, Updated, (value) => {
+      handle.dispatch(toAction(value))
+      return { updated: true as const }
+    })
   return [
     cityTool(
       'get-context',
-      'Read the city context: mode, activity, speed, view, clock, the current selection, the population and building lists, and the recent activity feed. Read-only context, the same state the inspector shows.',
+      'Read the city state: boot status, data source, view, speed in percent, activity mode, camera mode, clock, day, selection, quality and the demo scenario.',
       Empty,
-      ContextSchema,
-      () => readContext(),
+      SnapshotOutput,
+      () => contextOf(handle.getState()),
       true,
     ),
     cityTool(
+      'perf',
+      'Read one renderer measurement: the quality tier, draw calls, triangles, geometries, textures, programs and the measured frame rates.',
+      Empty,
+      PerfOutput,
+      () => perfOf(handle.getPerf()),
+      true,
+    ),
+    action(
       'set-view',
-      "Swap the city's view between the 3D scene and the 2D schematic (the accessible non-canvas view).",
+      "Swap the city's view between the 3D scene and the accessible 2D schematic.",
       ViewInput,
-      Updated,
-      ({ view }) => {
-        actions.setView(view)
-        return { updated: true as const }
-      },
+      ({ view }) => ({
+        type: 'setView',
+        view,
+      }),
     ),
-    cityTool('focus', 'Ease the city view toward one ground point (x, z).', FocusInput, Updated, ({ x, z }) => {
-      actions.focus(x, z)
-      return { updated: true as const }
-    }),
-    cityTool('overview', 'Ease the city view back to the city overview.', Empty, Updated, () => {
-      actions.overview()
-      return { updated: true as const }
-    }),
-    cityTool(
-      'select',
-      'Select one character or building (the inspector opens on it).',
-      SelectInput,
-      Updated,
-      (hit) => {
-        actions.setSelected(hit)
-        return { updated: true as const }
-      },
-    ),
-    cityTool('clear-selection', 'Clear the current selection.', Empty, Updated, () => {
-      actions.setSelected(null)
-      return { updated: true as const }
-    }),
-    cityTool(
-      'start-tour',
-      'Re-open the first-visit tour (landmarks, a district, the legend, the controls).',
-      Empty,
-      Updated,
-      () => {
-        actions.startTour()
-        return { updated: true as const }
-      },
-    ),
-    cityTool(
+    action('focus', 'Ease the city view toward one ground point (x, z).', FocusInput, ({ x, z: zPos }) => ({
+      type: 'focus',
+      x,
+      z: zPos,
+    })),
+    action('overview', 'Ease the city view back to the city overview.', Empty, () => ({ type: 'overview' })),
+    action('select', 'Select one character or building; the inspector opens on it.', SelectInput, (hit) => ({
+      type: 'setSelected',
+      hit,
+    })),
+    action('clear-selection', 'Clear the current selection.', Empty, () => ({ type: 'setSelected', hit: null })),
+    action('start-tour', 'Open the first-visit tour again.', Empty, () => ({ type: 'startTour' })),
+    action(
       'set-speed',
-      'Set the simulation speed: 0 (paused), 0.5, 1, 1.25, 1.5, 2, 4, 8 or 20 times.',
+      'Set the simulation speed in percent: 0 (paused), 50, 100 (normal), 125, 150, 200, 400, 800 or 2000.',
       SpeedInput,
-      Updated,
-      ({ speed }) => {
-        actions.speed(speed)
-        return { updated: true as const }
-      },
+      ({ speedPercent }) => ({ type: 'speed', value: speedPercent / 100 }),
     ),
-    cityTool(
+    action(
       'set-activity-mode',
-      'Switch the activity mode: quiet (motion proportional to real activity, the default) or demo (continuous behaviour, labelled).',
+      'Switch the activity mode: quiet (motion follows real activity) or demo (continuous, labelled behaviour).',
       ActivityInput,
-      Updated,
-      ({ mode }) => {
-        actions.setActivity(mode)
-        return { updated: true as const }
-      },
+      ({ mode }) => ({ type: 'setActivity', mode }),
     ),
-    cityTool(
-      'scrub',
-      'Seek the recorded history to in-game seconds after boot (the deterministic replay).',
-      ScrubInput,
-      Updated,
-      ({ offsetS }) => {
-        actions.scrub(offsetS)
-        return { updated: true as const }
-      },
-    ),
-    cityTool(
-      'audio',
-      'Turn the synthesized city ambience on or off. It starts off; the browser may keep it silent until a user gesture.',
-      AudioInput,
-      Updated,
-      ({ enabled }) => {
-        actions.setAudio(enabled)
-        return { updated: true as const }
-      },
-    ),
-    cityTool(
-      'dispatch',
-      'Dispatch a task to an idle agent (a refused dispatch is a visible queued event).',
-      Empty,
-      Updated,
-      () => {
-        actions.dispatch()
-        return { updated: true as const }
-      },
-    ),
-    cityTool(
+    action('scrub', 'Seek the recorded history to in-game seconds after boot.', ScrubInput, ({ offsetS }) => ({
+      type: 'scrub',
+      offsetS,
+    })),
+    action('audio', 'Turn the city ambience on or off.', AudioInput, ({ enabled }) => ({
+      type: 'setAudio',
+      on: enabled,
+    })),
+    action('dispatch', 'Dispatch a task to an idle agent; a refused dispatch shows as a queued event.', Empty, () => ({
+      type: 'dispatch',
+    })),
+    action(
       'onboard',
       'Onboard one connector: its building rises from a free plot.',
       OnboardInput,
-      Updated,
-      ({ connectorId }) => {
-        actions.onboard(connectorId)
-        return { updated: true as const }
-      },
+      ({ connectorId }) => ({
+        type: 'onboard',
+        connectorId,
+      }),
     ),
-    cityTool(
+    action(
       'layout-edit',
-      'Submit one city layout edit: move or rotate a connector building onto a plot, draw or remove a road between intersections, set a district style, or restore the derived layout. Validated against the live city; a refused edit leaves the city unchanged and reports the operator-facing reason.',
+      'Submit one layout edit: move or rotate a building, draw or remove a road, set a district style, or restore the derived layout. A stored edit first shows a preview that confirm-edit settles.',
       LayoutEditInput,
-      LayoutEditResult,
-      async (edit) => {
-        const result = await actions.layoutEdit(edit)
-        return result.reason ? { ok: result.ok, reason: result.reason } : { ok: result.ok }
-      },
+      (edit) => ({ type: 'layoutEdit', edit }),
     ),
-    // ---- NPC Dialogue tools (OVERSTORY-CITY-R022) --------------------------------
-    cityTool(
-      'npc-dialogue',
-      "Initiate a dialogue with an NPC (simulated operator character) in the city. Sends the NPC's role context and city state to the LLM via Arbora's agents.run and returns a structured response with emotion and gesture.",
-      NpcDialogueInput,
-      NpcResponse,
-      async ({ npcId, prompt }) => {
-        return await actions.npcDialogue(npcId, prompt)
-      },
-    ),
-    cityTool(
-      'npc-nearby',
-      'List NPCs (simulated operators) currently near the camera view in the city. Read-only context about available characters for dialogue.',
-      Empty,
-      NpcInfoOutput,
-      () => ({ npcs: actions.npcNearby() }),
-      true,
+    action('enter-building', 'Enter one building interior.', BuildingInput, ({ buildingId }) => ({
+      type: 'enterBuilding',
+      buildingId,
+    })),
+    action('exit-interior', 'Leave the building interior.', Empty, () => ({ type: 'exitInterior' })),
+    action('toggle-first-person', 'Toggle the first-person street camera.', Empty, () => ({
+      type: 'toggleFirstPerson',
+    })),
+    action(
+      'confirm-edit',
+      'Confirm the previewed layout edit named by its plan reference.',
+      ConfirmInput,
+      ({ planRef }) => ({
+        type: 'confirm',
+        planRef,
+      }),
     ),
   ]
 }

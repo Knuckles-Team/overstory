@@ -1,11 +1,11 @@
 /**
  * @file surface.test.ts
  * @description The City AppSurface and route wiring
- * (OVERSTORY-CITY-R001): the surface satisfies the app contract, the
+ * (OVERSTORY-CITYHOST-R001): the surface satisfies the app contract, the
  * one route `/apps/city` is declared in the one registry under the apps
  * section with capability `app:city`, and the surface is registered.
  */
-// spec: OVERSTORY-CITY-R001
+// spec: OVERSTORY-CITYHOST-R001
 import { describe, expect, it } from 'vitest'
 import { APP_ROUTES } from '../routes'
 import { citySurface } from '../surface'
@@ -23,7 +23,7 @@ describe('city surface (R001)', () => {
     expect(citySurface.capability).toBe('app:city')
     expect(citySurface.webmcpPageIds).toEqual(['apps.city'])
     expect(citySurface.atlasRenderers).toEqual([])
-    expect(citySurface.client).toBe('src/apps/city/api.ts')
+    expect(citySurface.client).toBe('src/apps/city/transport.ts')
   })
 
   it('declares exactly one route: /apps/city, lazy-loaded, user role', () => {
@@ -36,6 +36,12 @@ describe('city surface (R001)', () => {
     expect(route.minRole).toBe('user')
     // React 19's lazy() returns a lazy component object, not a function.
     expect((route.element as unknown as { $$typeof?: symbol }).$$typeof).toBe(Symbol.for('react.lazy'))
+  })
+
+  it('city_surface_and_isolated_route', () => {
+    expect(surfaceProblems(citySurface)).toEqual([])
+    expect(APP_ROUTES[0].isolation).toBe('cross-origin')
+    expect(citySurface.client).toBe('src/apps/city/transport.ts')
   })
 
   it('resolves through the one route registry and is registered', () => {

@@ -2,7 +2,7 @@
  * @file routes.ts
  * @description The City app's one page. `APP_ROUTES` is merged into the one
  * route registry (`src/lib/nav-registry.ts`), so this literal is the only
- * place the city page is declared (OVERSTORY-CITY-R001).
+ * place the city page is declared (OVERSTORY-CITYHOST-R001, R001.1).
  */
 import { lazy } from 'react'
 import { Building2 } from 'lucide-react'

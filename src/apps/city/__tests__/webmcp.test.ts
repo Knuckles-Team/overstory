@@ -1,233 +1,124 @@
 /**
  * @file webmcp.test.ts
- * @description The City's WebMCP operator surface (OVERSTORY-CITY-R034,
- * constitution R-IV): every operator-facing city capability is a namespaced
- * tool with a bounded output schema, each dispatches through the same
- * action seam the UI consumes, strict validation rejects out-of-bounds
- * inputs, a refused layout edit resolves with its operator-facing reason,
- * and the read context is the live page state.
+ * @description The city's WebMCP surface over the engine handle
+ * (OVERSTORY-CITYHOST-R005): the tool names equal the stated set, each action
+ * tool makes one `dispatch` call with a `CityAction`, the two reads call
+ * `getState` and `getPerf`, and every tool refuses input outside its schema.
  */
-// spec: OVERSTORY-CITY-R034, OVERSTORY-CITY-R042
+// spec: OVERSTORY-CITYHOST-R005
 import { describe, expect, it, vi } from 'vitest'
-import type { LayoutEdit } from '../core/layoutEdit'
-import type { CityActions } from '../core/types'
-import { createCityTools, type CityToolContext, type CityToolController } from '../webmcp'
+import type { CityAction, CityHandle, CitySnapshot, PerfSample } from '@knuckles-team/arbora-city/engine'
+import { buildCityTools } from '../webmcp'
 
 const signal = new AbortController().signal
 
-const context: CityToolContext = {
-  mode: 'SIMULATED',
-  activity: 'quiet',
-  speed: 1,
+const snapshot: CitySnapshot = {
+  status: 'ready',
+  source: 'arbora',
   view: '3d',
-  clock: 3600,
+  speed: 1.5,
+  activity: 'quiet',
+  cameraMode: 'overview',
+  clock: 32_400.75,
   day: 1,
   selection: null,
-  characters: [{ id: 'agent-01', kind: 'ai', role: 'operations', state: 'walking', context: 42 }],
-  buildings: [
-    {
-      id: 'arbora',
-      name: 'Arbora Core',
-      category: 'core',
-      online: true,
-      packStatus: 'served',
-      toolCount: 12,
-    },
+  quality: 'auto',
+  seed: 42,
+  reducedMotion: false,
+  scenario: null,
+}
+
+const perf: PerfSample = {
+  view: '3d',
+  tier: 'high',
+  drawCalls: 120,
+  triangles: 90_000,
+  geometries: 40,
+  textures: 12,
+  programs: 8,
+  avgFps: 118.5,
+  floorFps: 61,
+  slowFrames: 2,
+}
+
+function fakeHandle() {
+  const dispatched: CityAction[] = []
+  const handle = {
+    dispatch: vi.fn((action: CityAction) => dispatched.push(action)),
+    getState: vi.fn(() => snapshot),
+    getPerf: vi.fn(() => perf),
+  } as unknown as CityHandle
+  return { handle, dispatched }
+}
+
+const ACTIONS: Record<string, [Record<string, unknown>, CityAction]> = {
+  'set-view': [{ view: '2d' }, { type: 'setView', view: '2d' }],
+  focus: [
+    { x: 10, z: -4 },
+    { type: 'focus', x: 10, z: -4 },
   ],
-  recentEvents: [{ type: 'boot', detail: 'the city woke', provenance: 'simulated' }],
+  overview: [{}, { type: 'overview' }],
+  select: [
+    { kind: 'building', id: 'arbora' },
+    { type: 'setSelected', hit: { kind: 'building', id: 'arbora' } },
+  ],
+  'clear-selection': [{}, { type: 'setSelected', hit: null }],
+  'start-tour': [{}, { type: 'startTour' }],
+  'set-speed': [{ speedPercent: 125 }, { type: 'speed', value: 1.25 }],
+  'set-activity-mode': [{ mode: 'demo' }, { type: 'setActivity', mode: 'demo' }],
+  scrub: [{ offsetS: 300 }, { type: 'scrub', offsetS: 300 }],
+  audio: [{ enabled: true }, { type: 'setAudio', on: true }],
+  dispatch: [{}, { type: 'dispatch' }],
+  onboard: [{ connectorId: 'jellyfin' }, { type: 'onboard', connectorId: 'jellyfin' }],
+  'layout-edit': [
+    { kind: 'district-style', domain: 'media', archetype: 'studio' },
+    { type: 'layoutEdit', edit: { kind: 'district-style', domain: 'media', archetype: 'studio' } },
+  ],
+  'enter-building': [{ buildingId: 'arbora' }, { type: 'enterBuilding', buildingId: 'arbora' }],
+  'exit-interior': [{}, { type: 'exitInterior' }],
+  'toggle-first-person': [{}, { type: 'toggleFirstPerson' }],
+  'confirm-edit': [{ planRef: 'plan-1' }, { type: 'confirm', planRef: 'plan-1' }],
 }
 
-function controller(): CityToolController {
-  const actions: CityActions = {
-    dispatch: vi.fn(),
-    onboard: vi.fn(),
-    focus: vi.fn(),
-    overview: vi.fn(),
-    setSelected: vi.fn(),
-    speed: vi.fn(),
-    setActivity: vi.fn(),
-    setAudio: vi.fn(),
-    enterBuilding: vi.fn(),
-    exitInterior: vi.fn(),
-    setView: vi.fn(),
-    scrub: vi.fn(),
-    startTour: vi.fn(),
-    toggleFirstPerson: vi.fn(),
-    layoutEdit: vi.fn(async (_edit: LayoutEdit) => ({ ok: true })),
-    openDialogue: vi.fn(),
-    sendDialogue: vi.fn(),
-    closeDialogue: vi.fn(),
-    npcDialogue: vi.fn(async () => ({
-      npcId: '',
-      npcName: '',
-      role: '',
-      district: '',
-      response: '',
-      emotion: 'neutral' as const,
-      gesture: 'nod' as const,
-      duration: 5,
-    })),
-    npcNearby: vi.fn(() => []),
-  }
-  return { actions, readContext: () => context }
-}
+describe('the city WebMCP tools (R005)', () => {
+  it('every_tool_dispatches_through_the_handle', async () => {
+    const { handle, dispatched } = fakeHandle()
+    const tools = buildCityTools(handle)
+    const byName = new Map(tools.map((tool) => [tool.name.replace(/^.*\.city\./, ''), tool]))
+    expect(tools.every((tool) => tool.name.startsWith('overstory.apps.city.'))).toBe(true)
+    expect([...byName.keys()].sort()).toEqual(['get-context', 'perf', ...Object.keys(ACTIONS)].sort())
 
-const tool = (control: CityToolController, name: string) => {
-  const found = createCityTools(control).find((t) => t.name === name)
-  expect(found, `the city surface must expose ${name}`).toBeDefined()
-  return found as NonNullable<typeof found>
-}
-
-describe('city_webmcp_surface', () => {
-  it('exposes the full operator surface as namespaced tools with output schemas', () => {
-    const tools = createCityTools(controller())
-    expect(tools.map((t) => t.name)).toEqual([
-      'overstory.apps.city.get-context',
-      'overstory.apps.city.set-view',
-      'overstory.apps.city.focus',
-      'overstory.apps.city.overview',
-      'overstory.apps.city.select',
-      'overstory.apps.city.clear-selection',
-      'overstory.apps.city.start-tour',
-      'overstory.apps.city.set-speed',
-      'overstory.apps.city.set-activity-mode',
-      'overstory.apps.city.scrub',
-      'overstory.apps.city.audio',
-      'overstory.apps.city.dispatch',
-      'overstory.apps.city.onboard',
-      'overstory.apps.city.layout-edit',
-      // OVERSTORY-CITY-R022: NPC dialogue tools
-      'overstory.apps.city.npc-dialogue',
-      'overstory.apps.city.npc-nearby',
-    ])
-    for (const t of tools) {
-      expect(t.capability?.outputSchema, `${t.name} must carry a capability output schema`).toBeTruthy()
+    for (const [name, [input, expected]] of Object.entries(ACTIONS)) {
+      const before = dispatched.length
+      await expect(byName.get(name)!.execute(input, { signal })).resolves.toEqual({ updated: true })
+      expect(dispatched.length - before, name).toBe(1)
+      expect(dispatched.at(-1), name).toEqual(expected)
+      await expect(byName.get(name)!.execute({ ...input, extra: 1 }, { signal }), name).rejects.toThrow()
     }
-  })
 
-  it('dispatches every mutation through the same action seam as the UI', async () => {
-    const control = controller()
-    await expect(tool(control, 'overstory.apps.city.dispatch').execute({}, { signal })).resolves.toEqual({
-      updated: true,
+    const { speed: _speed, ...rest } = snapshot
+    await expect(byName.get('get-context')!.execute({}, { signal })).resolves.toEqual({
+      ...rest,
+      speedPercent: 150,
+      clock: 32_400,
     })
-    expect(control.actions.dispatch).toHaveBeenCalledTimes(1)
-    await expect(
-      tool(control, 'overstory.apps.city.onboard').execute({ connectorId: 'alpha-mcp' }, { signal }),
-    ).resolves.toEqual({ updated: true })
-    expect(control.actions.onboard).toHaveBeenCalledWith('alpha-mcp')
-    await expect(tool(control, 'overstory.apps.city.set-view').execute({ view: '2d' }, { signal })).resolves.toEqual({
-      updated: true,
-    })
-    expect(control.actions.setView).toHaveBeenCalledWith('2d')
-    await expect(tool(control, 'overstory.apps.city.set-speed').execute({ speed: 4 }, { signal })).resolves.toEqual({
-      updated: true,
-    })
-    expect(control.actions.speed).toHaveBeenCalledWith(4)
-    await expect(
-      tool(control, 'overstory.apps.city.set-activity-mode').execute({ mode: 'demo' }, { signal }),
-    ).resolves.toEqual({ updated: true })
-    expect(control.actions.setActivity).toHaveBeenCalledWith('demo')
-    await expect(tool(control, 'overstory.apps.city.audio').execute({ enabled: true }, { signal })).resolves.toEqual({
-      updated: true,
-    })
-    expect(control.actions.setAudio).toHaveBeenCalledWith(true)
-    await expect(tool(control, 'overstory.apps.city.scrub').execute({ offsetS: 120 }, { signal })).resolves.toEqual({
-      updated: true,
-    })
-    expect(control.actions.scrub).toHaveBeenCalledWith(120)
-    await expect(tool(control, 'overstory.apps.city.focus').execute({ x: 10, z: -4 }, { signal })).resolves.toEqual({
-      updated: true,
-    })
-    expect(control.actions.focus).toHaveBeenCalledWith(10, -4)
-    await expect(tool(control, 'overstory.apps.city.overview').execute({}, { signal })).resolves.toEqual({
-      updated: true,
-    })
-    expect(control.actions.overview).toHaveBeenCalledTimes(1)
-    await expect(
-      tool(control, 'overstory.apps.city.select').execute({ kind: 'building', id: 'arbora' }, { signal }),
-    ).resolves.toEqual({ updated: true })
-    expect(control.actions.setSelected).toHaveBeenCalledWith({ kind: 'building', id: 'arbora' })
-    await expect(tool(control, 'overstory.apps.city.clear-selection').execute({}, { signal })).resolves.toEqual({
-      updated: true,
-    })
-    expect(control.actions.setSelected).toHaveBeenLastCalledWith(null)
-    await expect(tool(control, 'overstory.apps.city.start-tour').execute({}, { signal })).resolves.toEqual({
-      updated: true,
-    })
-    expect(control.actions.startTour).toHaveBeenCalledTimes(1)
-  })
+    await expect(byName.get('perf')!.execute({}, { signal })).resolves.toEqual({ ...perf, avgFps: 119 })
+    expect(handle.getState).toHaveBeenCalledTimes(1)
+    expect(handle.getPerf).toHaveBeenCalledTimes(1)
+    expect(dispatched).toHaveLength(Object.keys(ACTIONS).length)
 
-  it('submits layout edits through the seam with their exact edit object', async () => {
-    const control = controller()
-    const edit = { kind: 'move-building', buildingId: 'alpha-mcp', plot: 3 } as const
-    await expect(tool(control, 'overstory.apps.city.layout-edit').execute(edit, { signal })).resolves.toEqual({
-      ok: true,
-    })
-    expect(control.actions.layoutEdit).toHaveBeenCalledWith(edit)
-  })
-
-  it('reports a refused layout edit as a result, not an error', async () => {
-    const control = controller()
-    vi.mocked(control.actions.layoutEdit).mockResolvedValueOnce({ ok: false, reason: 'plot-occupied' })
+    await expect(byName.get('set-speed')!.execute({ speedPercent: 300 }, { signal })).rejects.toThrow()
+    await expect(byName.get('focus')!.execute({ x: 1.5, z: 0 }, { signal })).rejects.toThrow()
     await expect(
-      tool(control, 'overstory.apps.city.layout-edit').execute(
-        { kind: 'move-building', buildingId: 'alpha-mcp', plot: 7 },
-        { signal },
-      ),
-    ).resolves.toEqual({ ok: false, reason: 'plot-occupied' })
-  })
-
-  it('rejects out-of-bounds inputs without dispatching', async () => {
-    const control = controller()
-    await expect(tool(control, 'overstory.apps.city.set-speed').execute({ speed: 3 }, { signal })).rejects.toThrow()
-    await expect(tool(control, 'overstory.apps.city.set-view').execute({ view: '4d' }, { signal })).rejects.toThrow()
-    await expect(
-      tool(control, 'overstory.apps.city.onboard').execute({ connectorId: 'x'.repeat(201) }, { signal }),
+      byName
+        .get('layout-edit')!
+        .execute({ kind: 'move-building', buildingId: 'a', plot: 1, rotation: 45 }, { signal }),
     ).rejects.toThrow()
-    await expect(
-      tool(control, 'overstory.apps.city.layout-edit').execute(
-        { kind: 'move-building', buildingId: 'alpha-mcp', plot: -1 },
-        { signal },
-      ),
-    ).rejects.toThrow()
-    await expect(
-      tool(control, 'overstory.apps.city.layout-edit').execute({ kind: 'explode-the-city' }, { signal }),
-    ).rejects.toThrow()
-    expect(control.actions.speed).not.toHaveBeenCalled()
-    expect(control.actions.setView).not.toHaveBeenCalled()
-    expect(control.actions.onboard).not.toHaveBeenCalled()
-    expect(control.actions.layoutEdit).not.toHaveBeenCalled()
-  })
-
-  it('classifies the read as a read and the rest as confirmed local mutations', () => {
-    const classes = Object.fromEntries(
-      createCityTools(controller()).map((t) => [t.name.split('.').at(-1), t.capability?.mutationClass]),
-    )
-    expect(classes).toEqual({
-      'get-context': 'read',
-      'set-view': 'local-ui-mutation',
-      audio: 'local-ui-mutation',
-      focus: 'local-ui-mutation',
-      overview: 'local-ui-mutation',
-      select: 'local-ui-mutation',
-      'clear-selection': 'local-ui-mutation',
-      'start-tour': 'local-ui-mutation',
-      'set-speed': 'local-ui-mutation',
-      'set-activity-mode': 'local-ui-mutation',
-      scrub: 'local-ui-mutation',
-      dispatch: 'local-ui-mutation',
-      onboard: 'local-ui-mutation',
-      'layout-edit': 'local-ui-mutation',
-      // OVERSTORY-CITY-R022
-      'npc-dialogue': 'local-ui-mutation',
-      'npc-nearby': 'read',
-    })
-  })
-
-  it('reads the live page context through the controller', async () => {
-    const control = controller()
-    const readContext = vi.spyOn(control, 'readContext')
-    await expect(tool(control, 'overstory.apps.city.get-context').execute({}, { signal })).resolves.toEqual(context)
-    expect(readContext).toHaveBeenCalledTimes(1)
+    for (const tool of tools) {
+      const schema = tool.inputSchema as { anyOf?: object[] }
+      for (const branch of schema.anyOf ?? [schema]) {
+        expect(branch, tool.name).toMatchObject({ additionalProperties: false })
+      }
+    }
   })
 })
