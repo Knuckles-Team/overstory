@@ -12,6 +12,7 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { fetchValidated, looseArray } from '@/lib/api-validation'
 import { StatusMessage } from '@/components/ui/status-message'
+import { RetrievalComparison } from '@/components/views/RetrievalComparison'
 import { BookmarkSearchPanel } from '@/components/knowledge/BookmarkSearchPanel'
 
 interface KnowledgeBase {
@@ -396,11 +397,12 @@ export default function KnowledgeBaseView() {
       </div>
 
       <Tabs value={kb.activeTab} onValueChange={kb.setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="browse">Browse</TabsTrigger>
           <TabsTrigger value="articles">Articles</TabsTrigger>
           <TabsTrigger value="concepts">Concepts</TabsTrigger>
           <TabsTrigger value="bookmarks">Bookmarks</TabsTrigger>
+          <TabsTrigger value="retrieval">Retrieval</TabsTrigger>
         </TabsList>
 
         <BrowseTab
@@ -422,6 +424,9 @@ export default function KnowledgeBaseView() {
         <ConceptsTab selectedKB={kb.selectedKB} articles={kb.articles} />
         <TabsContent value="bookmarks" className="space-y-4">
           <BookmarkSearchPanel query={null} />
+        </TabsContent>
+        <TabsContent value="retrieval" className="space-y-4">
+          <RetrievalComparison evaluation={null} />
         </TabsContent>
       </Tabs>
 

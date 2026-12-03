@@ -28,6 +28,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { BlockedState } from '@/components/renderers/BlockedState'
+import { NO_INPUT } from '@/components/views/RetrievalComparison'
 import { buildBm25SearchSql, buildVectorSearchSql, rrfFuse, runCatalogQuery } from './catalog-api'
 import type { CatalogRelation, LoadState } from './types'
 import type { FusedHit } from './catalog-api'
@@ -185,6 +187,13 @@ export default function TryItPanel({ relation, column }: TryItPanelProps) {
               <p className="text-xs font-medium text-muted-foreground">RRF fusion</p>
               <FusedResults fused={result.fused} />
             </div>
+          </div>
+        )}
+        {result && (
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-muted-foreground">Engine retrieval quality</p>
+            {/* The legs above carry no relevance labels, so the engine evaluation has no input here. */}
+            <BlockedState status="unavailable" reason={NO_INPUT} />
           </div>
         )}
       </CardContent>

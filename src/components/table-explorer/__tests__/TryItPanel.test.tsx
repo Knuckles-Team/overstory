@@ -22,6 +22,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   } as unknown as Response
 }
 
+// spec: OVERSTORY-APPS-R001.1.3
 describe('TryItPanel', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
@@ -51,5 +52,20 @@ describe('TryItPanel', () => {
       expect(screen.getByText(/embedder is bound/i)).toBeInTheDocument()
     })
     expect(screen.getAllByText(/id="1"/).length).toBeGreaterThan(0)
+  })
+
+  it('shows engine retrieval quality as unavailable beside the SQL legs, never computing it from local fusion', async () => {
+    global.fetch = vi.fn(() =>
+      Promise.resolve(jsonResponse({ status: 'success', result: [{ id: '1', title: 'match' }] })),
+    ) as unknown as typeof fetch
+    const user = userEvent.setup()
+    render(<TryItPanel relation={relation} column="title" />)
+    await user.type(screen.getByLabelText('Try it query'), 'leak')
+    await user.click(screen.getByRole('button', { name: /run/i }))
+    await waitFor(() => {
+      expect(screen.getByText('RRF fusion')).toBeInTheDocument()
+    })
+    expect(screen.getByText(/No labeled evaluation input is loaded/)).toBeInTheDocument()
+    expect(screen.queryByText(/hits at/i)).toBeNull()
   })
 })
