@@ -3,6 +3,7 @@
  * @description Typed client for the host's `/api/apps` catalog: which hosted
  * apps the engine can serve right now, and why not when it cannot.
  */
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { fetchValidated } from '@/lib/api-validation'
@@ -46,7 +47,7 @@ function toAvailability(catalog: AppCatalog | undefined, loading: boolean): AppA
 /** The app catalog through React Query; refreshed every minute. */
 export function useAppAvailability(): AppAvailability {
   const query = useQuery({ queryKey: ['apps', 'catalog'], queryFn: fetchAppCatalog, staleTime: 60_000 })
-  return toAvailability(query.data, query.isLoading)
+  return useMemo(() => toAvailability(query.data, query.isLoading), [query.data, query.isLoading])
 }
 
 /** A route with no capability is always shown; one with a capability only once reported available. */
