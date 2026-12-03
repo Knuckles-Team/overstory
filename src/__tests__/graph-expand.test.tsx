@@ -1,10 +1,18 @@
 // spec: OVERSTORY-APPS-R030.10.3
 // spec: OVERSTORY-APPS-R030.10.4
 // spec: OVERSTORY-APPS-R030.10.7
+// spec: OVERSTORY-APPS-R030.10.10
 import { describe, expect, it, vi } from 'vitest'
 import { ArboraApiError } from '@/lib/arbora-api/invoke'
 import { readGraphBudget } from '@/lib/graph-budget'
-import { collapseNode, expandCluster, expandNode, readClusterLevel, type ExpandContext } from '@/lib/graph-expand'
+import {
+  NEIGHBORHOOD_OP,
+  collapseNode,
+  expandCluster,
+  expandNode,
+  readClusterLevel,
+  type ExpandContext,
+} from '@/lib/graph-expand'
 
 const budget = readGraphBudget({ maxVisibleNodes: 10, maxVisibleEdges: 100, labelBudget: 5, clusterThreshold: 8 })
 const ctx = (visible: string[], over: Partial<ExpandContext> = {}): ExpandContext => ({
@@ -27,6 +35,13 @@ const reader = (result: unknown): Read =>
   ) as unknown as Read
 
 describe('graph expand', () => {
+  it('test_neighborhood_read_names_the_medulla_owned_operation', async () => {
+    const read = reader(wire(['hub']))
+    await expandNode('hub', ctx(['hub']), read)
+    expect(NEIGHBORHOOD_OP).toBe('eg.graph.GetNeighborhood')
+    expect(vi.mocked(read).mock.calls.map((call) => call[0])).toEqual([NEIGHBORHOOD_OP])
+  })
+
   it('test_click_reads_neighborhood_and_grows_staggered_with_badge', async () => {
     const read = reader({
       nodes: [

@@ -1,8 +1,9 @@
 // spec: OVERSTORY-APPS-R030.11.2
 // spec: OVERSTORY-APPS-R030.11.4
+// spec: OVERSTORY-APPS-R030.11.7
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ArboraApiError } from '@/lib/arbora-api/invoke'
-import { CLASSES_UNAVAILABLE, readGraphClasses, resetClassesCache } from '../graph-read'
+import { CLASSES_OP, CLASSES_UNAVAILABLE, readGraphClasses, resetClassesCache } from '../graph-read'
 import { classIriFor, styleFor, styleForTypeString } from '@/lib/graph-semantics'
 
 type Read = Parameters<typeof readGraphClasses>[2]
@@ -18,6 +19,13 @@ const pages = (...results: unknown[]) => {
 describe('graph classes read', () => {
   beforeEach(() => {
     resetClassesCache()
+  })
+
+  it('test_class_read_names_the_medulla_owned_operation', async () => {
+    const read = pages({ composed_digest: 'op', next_cursor: null, terms: [] })
+    await readGraphClasses(undefined, 'op', read as unknown as Read)
+    expect(CLASSES_OP).toBe('eg.reasoning.GraphSchemaClasses')
+    expect(read.mock.calls[0][0]).toBe(CLASSES_OP)
   })
 
   it('test_ancestry_cached_per_digest_and_style_applied', async () => {
