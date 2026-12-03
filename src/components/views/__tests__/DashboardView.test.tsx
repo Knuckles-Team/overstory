@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
 import { render, act, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import DashboardView, {
@@ -34,6 +35,18 @@ import DashboardView, {
  * follows here (jittered exponential backoff + connection-generation guard)
  * remains the original frontend-only proof for that half of the fix.
  */
+
+const principal = vi.hoisted(() => ({ userKey: 'alice' }))
+vi.mock('@/lib/auth', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/auth')>()
+  return {
+    ...original,
+    useIdentity: () => ({
+      identity: { userKey: principal.userKey, role: 'user', ssoConfigured: true, needsSignIn: false, raw: null },
+      loading: false,
+    }),
+  }
+})
 
 describe('DashboardView reconnect backoff (pure logic, BUG-019)', () => {
   it('doubles the delay each attempt, capped at RECONNECT_MAX_DELAY_MS', () => {
@@ -622,5 +635,96 @@ describe('DashboardView subscription-scoped fetch (BUG-019 GOC-29)', () => {
     )
     expect(onOpenSubscribe).toBeDefined()
     expect(new Set(onOpenSubscribe?.widget_ids)).toEqual(new Set(['widgetA']))
+  })
+})
+
+// spec: OVERSTORY-APPS-R005.2
+describe('DashboardView saved layout per principal (OVERSTORY-APPS-R005.2)', () => {
+  const envelope = (result: unknown) =>
+    new Response(JSON.stringify({ ok: true, result, meta: { registry_digest: 'd', api_version: '1' } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  const json = (body: unknown) =>
+    new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  let originalWebSocket: typeof WebSocket
+  let saved: Map<string, { value: Record<string, unknown>; version: number }>
+  let preferenceCalls: string[]
+
+  function installArbora(options: { preferencesServed: boolean }) {
+    global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url === '/auth/session')
+        return Promise.resolve(json({ authenticated: true, csrf_token: `csrf:${principal.userKey}` }))
+      if (url.startsWith('/api/v1/ops/preferences.')) {
+        if (!options.preferencesServed) return Promise.resolve(new Response('{}', { status: 404 }))
+        const who = (init?.headers as Record<string, string>)['X-CSRF-Token'].replace('csrf:', '')
+        preferenceCalls.push(`${who}:${url.split('/').pop() ?? ''}`)
+        const entry = saved.get(who) ?? { value: {}, version: 0 }
+        if (url.endsWith('preferences.get'))
+          return Promise.resolve(envelope({ value: { found: saved.has(who), ...entry } }))
+        const body = JSON.parse(String(init?.body)) as { value: Record<string, unknown>; expected_version: number }
+        if (body.expected_version !== entry.version)
+          return Promise.resolve(envelope({ value: { swapped: false, version: entry.version } }))
+        saved.set(who, { value: body.value, version: entry.version + 1 })
+        return Promise.resolve(envelope({ value: { swapped: true, version: entry.version + 1 } }))
+      }
+      return Promise.resolve(json(SUBSCRIBE_DASHBOARD_BODY))
+    }) as unknown as typeof fetch
+  }
+
+  beforeEach(() => {
+    saved = new Map()
+    preferenceCalls = []
+    MockWebSocket.instances = []
+    originalWebSocket = global.WebSocket
+    global.WebSocket = MockWebSocket as unknown as typeof WebSocket
+  })
+  afterEach(() => {
+    global.WebSocket = originalWebSocket
+    principal.userKey = 'alice'
+  })
+
+  it('two principals keep separate layouts', async () => {
+    installArbora({ preferencesServed: true })
+    principal.userKey = 'alice'
+    const first = renderDashboard()
+    fireEvent.click(await screen.findByRole('button', { name: 'Customize dashboard' }))
+    await waitFor(() => {
+      expect(preferenceCalls).toContain('alice:preferences.get')
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Use 6 grid columns' }))
+    await waitFor(() => {
+      expect(saved.get('alice')?.value).toMatchObject({ dashboardLayout: { columns: 6 } })
+    })
+    first.unmount()
+
+    principal.userKey = 'bob'
+    const second = renderDashboard()
+    fireEvent.click(await screen.findByRole('button', { name: 'Customize dashboard' }))
+    await waitFor(() => {
+      expect(preferenceCalls).toContain('bob:preferences.get')
+    })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Use 4 grid columns' })).toHaveAttribute('aria-pressed', 'true')
+    })
+    expect(saved.has('bob')).toBe(false)
+    second.unmount()
+
+    principal.userKey = 'alice'
+    renderDashboard()
+    fireEvent.click(await screen.findByRole('button', { name: 'Customize dashboard' }))
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Use 6 grid columns' })).toHaveAttribute('aria-pressed', 'true')
+    })
+  })
+
+  it('absent operation shows not available', async () => {
+    installArbora({ preferencesServed: false })
+    renderDashboard()
+    expect(await screen.findByText('Saved layout is not available')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Customize dashboard' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Use 6 grid columns' }))
+    expect(saved.size).toBe(0)
   })
 })
