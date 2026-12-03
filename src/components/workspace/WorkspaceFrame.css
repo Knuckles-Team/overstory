@@ -1019,3 +1019,10 @@
   background: var(--accent);
   color: var(--accent-foreground);
 }
+.workspace-palette-close {
+  position: sticky;
+  bottom: 0;
+  justify-self: start;
+  background: var(--background);
+  box-shadow: 0 -0.5rem 0.75rem var(--background);
+}

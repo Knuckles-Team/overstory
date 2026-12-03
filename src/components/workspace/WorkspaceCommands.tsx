@@ -416,8 +416,9 @@ function OwnedPalette({ context }: { context: CommandContext }) {
             <ActionGroup actions={actions} />
           </>
         )}
+        {/* Sticky, so Close stays reachable however long the result list grows. */}
         <button
-          className={workspaceButtonClass}
+          className={`${workspaceButtonClass} workspace-palette-close`}
           onClick={() => {
             setOpen(false)
           }}
