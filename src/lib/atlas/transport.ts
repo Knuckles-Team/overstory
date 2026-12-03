@@ -19,6 +19,7 @@
 import type { z } from 'zod'
 
 import { ApiShapeError, validateShape } from '@/lib/api-validation'
+import { readViewportBins, resolveBinSelection } from '@/lib/dashboards/bins'
 
 export interface AtlasFetchResult<T> {
   ok: boolean
@@ -93,3 +94,14 @@ export function atlasPost<T>(
     schema,
   )
 }
+
+/**
+ * The viewport reads a renderer may ask for (OVERSTORY-APPS-R001.2.3, R033.3). Both go through typed
+ * Arbora operations, so the engine bins and selects against its own index. The browser downloads no source.
+ */
+export interface AtlasViewportTransport {
+  bins: typeof readViewportBins
+  select: typeof resolveBinSelection
+}
+
+export const atlasViewportTransport: AtlasViewportTransport = { bins: readViewportBins, select: resolveBinSelection }

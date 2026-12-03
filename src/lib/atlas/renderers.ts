@@ -12,6 +12,7 @@ import type { LucideIcon } from 'lucide-react'
 
 import type { ModalityAdapter } from './adapter'
 import { Registry } from './registry'
+import { atlasViewportTransport, type AtlasViewportTransport } from './transport'
 import type { AtlasContext, GraphProjection, ResultSet, ResultShape, RowSet, Selection } from './types'
 import { EMPTY_ROW_SET } from './types'
 
@@ -34,6 +35,13 @@ export interface RendererProps {
   ctx: AtlasContext
   selection: Selection | null
   onSelect: (selection: Selection | null) => void
+  /** Present only for a renderer that declares `viewport`. Other renderers never receive it. */
+  viewport?: AtlasViewportTransport
+}
+
+/** A renderer that draws a large source by viewport bins instead of rows. */
+export interface ViewportCapability {
+  readonly kinds: readonly ('scatter' | 'line')[]
 }
 
 export interface AtlasRenderer {
@@ -46,6 +54,8 @@ export interface AtlasRenderer {
   readonly prefers?: readonly ResultShape[]
   /** True when this renderer can MEANINGFULLY draw the projection. */
   accepts(projection: ResultProjection): boolean
+  /** Declares that this renderer may ask for viewport bins and bin selections. */
+  readonly viewport?: ViewportCapability
   readonly component: ComponentType<RendererProps>
 }
 
@@ -108,4 +118,9 @@ export function selectRenderer(
   if (accepted.length === 0) return null
   const chosen = accepted.find((renderer) => renderer.id === preferredId)
   return chosen ?? accepted[0]
+}
+
+/** The viewport transport for a renderer, or `undefined` when it does not declare the capability. */
+export function viewportTransportFor(renderer: AtlasRenderer): AtlasViewportTransport | undefined {
+  return renderer.viewport ? atlasViewportTransport : undefined
 }

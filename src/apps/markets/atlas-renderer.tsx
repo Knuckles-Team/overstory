@@ -42,5 +42,6 @@ export const ohlcAtlasRenderer: AtlasRenderer = {
   priority: 70,
   prefers: ['series'],
   accepts: (projection) => ohlcBars(projection.rows.rows) !== null,
+  viewport: { kinds: ['line'] },
   component: OhlcAtlasBody,
 }

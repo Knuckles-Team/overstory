@@ -8,7 +8,7 @@
  * leave the user to guess.
  */
 import type { AtlasRenderer, ResultProjection } from '@/lib/atlas/renderers'
-import { rendererRegistry } from '@/lib/atlas/renderers'
+import { rendererRegistry, viewportTransportFor } from '@/lib/atlas/renderers'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -106,7 +106,16 @@ function CanvasBody(props: ResultCanvasProps) {
   }
   if (!renderer) return <p className="text-muted-foreground p-4 text-sm">No renderer can draw this result.</p>
   const Body = renderer.component
-  return <Body projection={projection} adapter={adapter} ctx={ctx} selection={selection} onSelect={onSelect} />
+  return (
+    <Body
+      projection={projection}
+      adapter={adapter}
+      ctx={ctx}
+      selection={selection}
+      onSelect={onSelect}
+      viewport={viewportTransportFor(renderer)}
+    />
+  )
 }
 
 export function ResultCanvas(props: ResultCanvasProps) {
