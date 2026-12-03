@@ -16,7 +16,13 @@ import { navigateOperate, parseOperateState, operateHref } from '@/lib/operate-w
 import { useWorkspaceLocation } from '@/lib/workspace-navigation'
 import { useWebMcpToolSet } from '@/lib/webmcp/provider'
 import { makeTool } from '@/lib/webmcp/tools'
+import { useTheme } from '@/components/theme-provider'
+import { readRecentDestinations, recordRecentDestination } from '@/lib/recent-destinations'
+import { listSavedViews, removeSavedView, type SavedView } from '@/lib/saved-views'
+import { showShortcutSheet } from '@/lib/shortcuts'
+import { undoable } from '@/lib/undoable'
 import { WorkspaceCommandDestinations } from './WorkspaceCommandDestinations'
+import { matchesQuery, paletteActions } from './workspace-palette-actions'
 import { useWorkspaceViewportBoundary } from './useWorkspaceViewportBoundary'
 import { useWorkspacePaletteFocus } from './useWorkspacePaletteFocus'
 
@@ -167,6 +173,7 @@ export function useWorkspaceCommandNavigation() {
       )
         throw new Error('Workspace command is stale or unavailable')
       navigate(href, context.role)
+      recordRecentDestination(context.owner, href)
     },
     [context],
   )
@@ -181,7 +188,10 @@ export function useWorkspaceCommandNavigation() {
 function OwnedPalette({ context }: { context: CommandContext }) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
+  const [highlight, setHighlight] = useState(0)
   const [surface, setSurface] = useState<HTMLDivElement | null>(null)
+  const appearance = useTheme()
+  const [savedViews, setSavedViews] = useState<SavedView[]>([])
   useWorkspaceViewportBoundary(surface, open)
   const location = useWorkspaceLocation()
   const { trigger, onOpenAutoFocus, onCloseAutoFocus, onNavigate } = useWorkspacePaletteFocus(location)
@@ -198,6 +208,13 @@ function OwnedPalette({ context }: { context: CommandContext }) {
   useEffect(() => {
     setOpen(false)
   }, [location])
+  // Every opening path (trigger, shortcut, tool) starts from a fresh query and current views.
+  useEffect(() => {
+    if (!open) return
+    setSearch('')
+    setHighlight(0)
+    setSavedViews(listSavedViews(context.owner))
+  }, [open, context.owner])
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !event.altKey) {
@@ -216,6 +233,7 @@ function OwnedPalette({ context }: { context: CommandContext }) {
         throw new Error('Workspace command is stale or unavailable')
       onNavigate()
       navigate(href, context.role)
+      recordRecentDestination(context.owner, href)
       setOpen(false)
     },
     [context.entries, context.role, generation, onNavigate],
@@ -283,14 +301,60 @@ function OwnedPalette({ context }: { context: CommandContext }) {
     ]
   }, [context.entries, select, generation])
   useWebMcpToolSet(tools)
+  function openSaved(view: SavedView) {
+    try {
+      onNavigate()
+      navigate(view.href, context.role)
+      setOpen(false)
+    } catch {
+      setSavedViews((views) => views.filter((entry) => entry.id !== view.id))
+    }
+  }
+  function removeSaved(view: SavedView) {
+    const before = savedViews
+    undoable({
+      message: `Saved view “${view.name}” removed`,
+      apply: () => {
+        setSavedViews((views) => views.filter((entry) => entry.id !== view.id))
+      },
+      revert: () => {
+        setSavedViews(before)
+      },
+      commit: () => {
+        removeSavedView(context.owner, view.id)
+      },
+    })
+  }
+  const actions = paletteActions(
+    {
+      setTheme: (theme) => {
+        appearance.setTheme(theme)
+        setOpen(false)
+      },
+      setDensity: (density) => {
+        appearance.setDensity(density)
+        setOpen(false)
+      },
+      setMotion: (motion) => {
+        appearance.setMotion(motion)
+        setOpen(false)
+      },
+      showShortcuts: () => {
+        setOpen(false)
+        showShortcutSheet()
+      },
+      searchKnowledge: (text) => {
+        onNavigate()
+        navigate(exploreLensHref({ ...parseExploreLensState('/workspace/explore'), query: text }), context.role)
+        setOpen(false)
+      },
+    },
+    search,
+  ).filter(
+    (action) => !search || action.id === 'search-knowledge' || matchesQuery(action.label, action.keywords, search),
+  )
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(value) => {
-        setOpen(value)
-        if (value) setSearch('')
-      }}
-    >
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <button
           ref={trigger}
@@ -311,19 +375,47 @@ function OwnedPalette({ context }: { context: CommandContext }) {
       >
         <DialogTitle>Find a workspace destination</DialogTitle>
         <DialogDescription>
-          Three contexts and currently loaded evidence. Other capabilities are still being migrated.
+          Go to a place, reopen a recent one or a saved view, or change a setting. Use the arrow keys and Enter.
         </DialogDescription>
         <label>
           Search destinations
           <input
-            className="mt-1 min-h-11 w-full rounded border bg-background px-3"
+            className="mt-1 min-h-11 w-full rounded-[var(--radius-control)] border bg-background px-3"
             value={search}
+            aria-activedescendant={open ? `workspace-palette-item-${highlight}` : undefined}
+            onKeyDown={(event) => {
+              const items = paletteItems(surface)
+              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault()
+                if (!items.length) return
+                const step = event.key === 'ArrowDown' ? 1 : -1
+                setHighlight((value) => (value + step + items.length) % items.length)
+              } else if (event.key === 'Enter') {
+                event.preventDefault()
+                items[Math.min(highlight, items.length - 1)]?.click()
+              }
+            }}
             onChange={(event) => {
               setSearch(event.target.value)
+              setHighlight(0)
             }}
           />
         </label>
-        <WorkspaceCommandDestinations entries={context.entries} search={search} onSelect={select} />
+        <PaletteHighlight surface={surface} highlight={highlight} />
+        {search ? (
+          <>
+            <WorkspaceCommandDestinations entries={context.entries} search={search} onSelect={select} />
+            <SavedViewGroup views={savedViews} search={search} onOpen={openSaved} onRemove={removeSaved} />
+            <ActionGroup actions={actions} />
+          </>
+        ) : (
+          <>
+            <RecentGroup entries={context.entries} owner={context.owner} onSelect={select} />
+            <SavedViewGroup views={savedViews} search="" onOpen={openSaved} onRemove={removeSaved} />
+            <WorkspaceCommandDestinations entries={context.entries} search={search} onSelect={select} />
+            <ActionGroup actions={actions} />
+          </>
+        )}
         <button
           className={workspaceButtonClass}
           onClick={() => {
@@ -334,5 +426,135 @@ function OwnedPalette({ context }: { context: CommandContext }) {
         </button>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function paletteItems(surface: HTMLElement | null): HTMLElement[] {
+  return surface ? [...surface.querySelectorAll<HTMLElement>('[data-palette-item]')] : []
+}
+
+/** Mark the highlighted entry for the input's aria-activedescendant and keep it in view. */
+function PaletteHighlight({ surface, highlight }: { surface: HTMLElement | null; highlight: number }) {
+  useEffect(() => {
+    const items = paletteItems(surface)
+    items.forEach((item, index) => {
+      item.id = `workspace-palette-item-${index}`
+      if (index === Math.min(highlight, items.length - 1)) {
+        item.dataset.highlighted = 'true'
+        item.scrollIntoView({ block: 'nearest' })
+      } else delete item.dataset.highlighted
+    })
+  })
+  return null
+}
+
+function RecentGroup({
+  entries,
+  owner,
+  onSelect,
+}: {
+  entries: readonly WorkspaceCommand[]
+  owner: string
+  onSelect: (href: string) => void
+}) {
+  const recent = readRecentDestinations(owner)
+    .map((href) => entries.find((entry) => entry.href === href))
+    .filter((entry): entry is WorkspaceCommand => Boolean(entry))
+  if (!recent.length) return null
+  return (
+    <section aria-label="Recent" className="workspace-palette-group">
+      <h3 className="text-xs font-medium text-muted-foreground">Recent</h3>
+      <ul className="space-y-1">
+        {recent.map((entry) => (
+          <li key={entry.href}>
+            <a
+              data-palette-item
+              aria-label={`Recent: ${entry.label}`}
+              className="workspace-palette-item"
+              href={entry.href}
+              onClick={(event) => {
+                if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                onSelect(entry.href)
+              }}
+            >
+              {entry.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function SavedViewGroup({
+  views,
+  search,
+  onOpen,
+  onRemove,
+}: {
+  views: readonly SavedView[]
+  search: string
+  onOpen: (view: SavedView) => void
+  onRemove: (view: SavedView) => void
+}) {
+  const matches = views.filter((view) => !search || matchesQuery(view.name, '', search))
+  if (!matches.length) return null
+  return (
+    <section aria-label="Saved views" className="workspace-palette-group">
+      <h3 className="text-xs font-medium text-muted-foreground">Saved views</h3>
+      <ul className="space-y-1">
+        {matches.map((view) => (
+          <li key={view.id} className="flex items-center gap-1">
+            <a
+              data-palette-item
+              aria-label={`Saved view: ${view.name}`}
+              className="workspace-palette-item flex-1"
+              href={view.href}
+              onClick={(event) => {
+                if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                onOpen(view)
+              }}
+            >
+              {view.name}
+            </a>
+            <button
+              type="button"
+              className={workspaceButtonClass}
+              aria-label={`Remove saved view ${view.name}`}
+              onClick={() => {
+                onRemove(view)
+              }}
+            >
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function ActionGroup({ actions }: { actions: readonly { id: string; label: string; run: () => void }[] }) {
+  if (!actions.length) return null
+  return (
+    <section aria-label="Actions" className="workspace-palette-group">
+      <h3 className="text-xs font-medium text-muted-foreground">Actions</h3>
+      <ul className="space-y-1">
+        {actions.map((action) => (
+          <li key={action.id}>
+            <button
+              type="button"
+              data-palette-item
+              className="workspace-palette-item w-full text-left"
+              onClick={action.run}
+            >
+              {action.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

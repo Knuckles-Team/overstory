@@ -999,3 +999,23 @@
     backdrop-filter: none;
   }
 }
+
+/* spec: OVERSTORY-DESIGN-R003.1 - one palette entry style; the highlight follows the keyboard. */
+.workspace-palette-group {
+  display: grid;
+  gap: var(--space-1);
+}
+.workspace-palette-item {
+  display: block;
+  min-height: var(--target-comfortable);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.workspace-palette-item:hover,
+.workspace-palette-item[data-highlighted='true'] {
+  border-color: var(--ring);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}

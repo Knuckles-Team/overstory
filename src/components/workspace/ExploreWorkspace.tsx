@@ -21,6 +21,7 @@ import { useWebMcpToolSet } from '@/lib/webmcp/provider'
 import { makeTool } from '@/lib/webmcp/tools'
 import type { ObjectSetResult } from '@/components/views/ObjectExplorerView'
 import type { OntologyObject } from '@/components/views/ObjectView'
+import { WorkspaceSaveView } from './WorkspaceSaveView'
 
 const button = 'explore-control'
 const revealNavigationFocus = () => true
@@ -272,6 +273,7 @@ export default function ExploreWorkspace({
               Search
             </button>
           </form>
+          {started && query && <WorkspaceSaveView suggestedName={`Search: ${query}`} />}
           {!started && (
             <p className="py-4 text-sm text-muted-foreground">
               Search for information stored in Arbora. Results depend on the connected knowledge service and your

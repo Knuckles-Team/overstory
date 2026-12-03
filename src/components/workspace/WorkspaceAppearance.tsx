@@ -4,6 +4,7 @@ import { useTheme } from '@/components/theme-provider'
 import { PALETTE_PRESETS } from '@/lib/theme-palette'
 import { DOMAIN_THEMES, type DomainId } from '@/lib/theme-domain'
 import { PrivacyConsentSettings } from '@/components/ConsentBanner'
+import { showShortcutSheet } from '@/lib/shortcuts'
 
 /** Local settings for every workspace role; accessibility reductions always win. */
 export function WorkspaceAppearance() {
@@ -171,6 +172,17 @@ export function WorkspaceAppearance() {
             </p>
           </div>
         </details>
+        <button
+          type="button"
+          className="col-span-2 inline-flex min-h-11 items-center justify-between rounded-[var(--radius-control)] border px-3 text-left"
+          onClick={() => {
+            if (details.current) details.current.open = false
+            showShortcutSheet()
+          }}
+        >
+          Keyboard shortcuts
+          <kbd aria-hidden="true">?</kbd>
+        </button>
         <div className="col-span-2 min-w-0">
           <PrivacyConsentSettings />
           <a className="mt-2 inline-flex min-h-11 items-center underline" href="/privacy">

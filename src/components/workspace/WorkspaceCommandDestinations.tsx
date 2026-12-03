@@ -39,7 +39,8 @@ export function WorkspaceCommandDestinations({
           {matches.map((entry) => (
             <li key={entry.href}>
               <a
-                className="block min-h-11 rounded border px-3 py-2 break-words"
+                data-palette-item
+                className="workspace-palette-item block break-words"
                 href={entry.href}
                 onClick={(event) => {
                   if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return

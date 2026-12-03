@@ -6,6 +6,7 @@ import { WorkspaceMapResize } from './WorkspaceMapResize'
 import { useWorkspaceMapWidth } from './useWorkspaceMapWidth'
 import './WorkspaceFrame.css'
 import { WorkspaceWallpaper } from './WorkspaceWallpaper'
+import { WorkspaceShortcuts } from './WorkspaceShortcuts'
 
 function useHeaderSlots(enabled: boolean, owner: string) {
   const [slots, setSlots] = useState<{ toggle: HTMLElement | null; focus: HTMLElement | null }>({
@@ -131,6 +132,7 @@ export function WorkspaceFrame({
       style={{ '--workspace-map-size': `${width.width}rem` } as CSSProperties}
     >
       {enabled && <WorkspaceWallpaper routeId={routeId} />}
+      {enabled && <WorkspaceShortcuts onNavigate={catalog.select} />}
       <FrameControls
         slots={slots}
         showMap={showMap}
