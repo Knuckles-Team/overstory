@@ -268,6 +268,13 @@
     @apply border-border outline-ring/50;
   }
 
+  /* A control's edge is how a person finds it: it uses the input token, which reaches 3:1 (R002.3). */
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea {
+    @apply border-input;
+  }
+
   body {
     @apply bg-background text-foreground;
     font-family:

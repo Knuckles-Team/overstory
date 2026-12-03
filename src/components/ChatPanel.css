@@ -213,6 +213,10 @@
   background: var(--glass-control, var(--surface-raised));
   border-color: var(--glass-edge, var(--input));
 }
+/* The composer is the field the person types in, so its edge is the input token. */
+.workspace-assistant .chat-composer form {
+  border-color: var(--input);
+}
 
 :root[data-transparency='opaque'] .workspace-assistant,
 :root[data-transparency='opaque'] .workspace-assistant .chat-transcript {

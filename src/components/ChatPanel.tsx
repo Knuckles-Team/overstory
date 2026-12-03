@@ -1,8 +1,11 @@
 /** Native workspace assistant. Presentation changes never replace the Chat instance. */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { ChevronDown, Sparkles, TextCursorInput } from 'lucide-react'
 import { createPortal } from 'react-dom'
-import Chat from '../Chat'
+// The conversation engine is the heaviest module the shell reaches. Loading it beside the page, not
+// before it, lets the header and task paint first; the panel keeps its size while it arrives.
+export const loadConversation = () => import('../Chat')
+const Chat = lazy(loadConversation)
 import { usePageContextEnvelope } from '../lib/page-context'
 import './ChatPanel.css'
 
@@ -185,11 +188,19 @@ export default function ChatPanel({ currentView, isPrimary, contextLabel, purpos
         </header>
         {purpose && <p className="workspace-assistant-purpose">{purpose}</p>}
         <div id="workspace-assistant-content" className="workspace-assistant-content">
-          <Chat
-            pageContext={pageContext}
-            focusOnMount={isPrimary}
-            compactStatusTarget={isPrimary ? null : statusTarget}
-          />
+          <Suspense
+            fallback={
+              <p role="status" className="px-3 py-2 text-sm text-foreground">
+                Loading conversation…
+              </p>
+            }
+          >
+            <Chat
+              pageContext={pageContext}
+              focusOnMount={isPrimary}
+              compactStatusTarget={isPrimary ? null : statusTarget}
+            />
+          </Suspense>
         </div>
       </section>
     </>

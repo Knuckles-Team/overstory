@@ -61,7 +61,8 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
       .locator('#workspace-assistant-entry-slot')
       .getByRole('button', { name: 'Agent', exact: true, expanded: false })
     const composer = page.locator('#chat-message-input')
-    await expect(composer).toHaveCount(1)
+    // The conversation engine loads beside the page; the dev server transforms it on first request.
+    await expect(composer).toHaveCount(1, { timeout: 30_000 })
     await expect(composer).toBeHidden()
     await expect(assistantEntry).toHaveAttribute('aria-expanded', 'false')
     await assistantEntry.click()

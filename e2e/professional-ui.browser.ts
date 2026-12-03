@@ -147,6 +147,87 @@ for (const variant of VARIANTS)
     })
   }
 
+// spec: OVERSTORY-DESIGN-R002.3
+// WCAG 1.4.11: the edge a person needs to find a control (its border, or its fill when it has no
+// border) reaches 3:1 against what surrounds it. Measured from computed styles on the plain backdrop.
+for (const variant of VARIANTS)
+  test(`ui_boundaries_reach_3_to_1 ${variant.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: variant.width, height: variant.height })
+    await prepare(page, variant.scheme)
+    const low: string[] = []
+    let checked = 0
+    for (const screen of SCREENS) {
+      await page.goto(screen.path)
+      await page.waitForLoadState('networkidle')
+      await expect(page.getByRole('heading').first()).toBeVisible()
+      await expect(page.getByText('Loading…')).toHaveCount(0)
+      const result = await page.evaluate(() => {
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 1
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+        const rgba = (value: string) => {
+          ctx.clearRect(0, 0, 1, 1)
+          ctx.fillStyle = value
+          ctx.fillRect(0, 0, 1, 1)
+          return Array.from(ctx.getImageData(0, 0, 1, 1).data)
+        }
+        const over = (top: number[], below: number[]) => {
+          const a = top[3] / 255
+          return [0, 1, 2].map((i) => top[i] * a + below[i] * (1 - a)).concat([255])
+        }
+        const surface = (node: Element | null): number[] => {
+          if (!node) return [255, 255, 255, 255]
+          return over(rgba(getComputedStyle(node).backgroundColor), surface(node.parentElement))
+        }
+        const lum = (c: number[]) => {
+          const [r, g, b] = c.slice(0, 3).map((v) => {
+            const x = v / 255
+            return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
+          })
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        const ratio = (a: number[], b: number[]) => {
+          const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
+          return (hi + 0.05) / (lo + 0.05)
+        }
+        const out: { name: string; ratio: number; detail: string }[] = []
+        const controls = document.querySelectorAll(
+          'input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea, [role=combobox], [role=switch], [role=checkbox]',
+        )
+        for (const el of Array.from(controls)) {
+          const box = el.getBoundingClientRect()
+          const style = getComputedStyle(el)
+          if (box.width < 4 || box.height < 4 || style.visibility === 'hidden' || style.display === 'none') continue
+          if (Number(style.opacity) === 0 || el.closest('[hidden], [aria-hidden=true], .sr-only')) continue
+          // A bare field inside a bordered or filled group (composer, search row) takes its edge from
+          // that group; the group is the control the person sees.
+          let host: Element = el
+          const drawn = (node: Element) => {
+            const st = getComputedStyle(node)
+            return parseFloat(st.borderTopWidth) > 0 || rgba(st.backgroundColor)[3] > 0
+          }
+          for (let depth = 0; depth < 3 && !drawn(host) && host.parentElement; depth++) host = host.parentElement
+          const hostStyle = getComputedStyle(host)
+          const around = surface(host.parentElement)
+          const fill = over(rgba(hostStyle.backgroundColor), around)
+          const border = parseFloat(hostStyle.borderTopWidth) > 0 ? over(rgba(hostStyle.borderTopColor), around) : null
+          const edge = Math.max(border ? ratio(border, around) : 0, ratio(fill, around))
+          out.push({
+            name: `${el.tagName.toLowerCase()}${el.getAttribute('aria-label') ? `[${el.getAttribute('aria-label')}]` : ''}`,
+            ratio: edge,
+            detail: `${el.className.toString().slice(0, 90)} | border ${style.borderTopWidth} ${style.borderTopColor} | bg ${style.backgroundColor} | around ${around.map(Math.round)}`,
+          })
+        }
+        return out
+      })
+      checked += result.length
+      for (const item of result)
+        if (item.ratio < 3) low.push(`${screen.name}: ${item.name} boundary ${item.ratio.toFixed(2)}:1 ${item.detail}`)
+    }
+    console.log(`ui boundaries ${variant.name}: ${checked} controls checked`)
+    expect(low).toEqual([])
+  })
+
 // spec: OVERSTORY-DESIGN-R005.6
 // plain draws nothing; canopy is the still photograph; fluid is a drawn scene that must not repaint.
 for (const scene of ['plain', 'canopy', 'fluid'] as const)
@@ -323,7 +404,8 @@ test('top_task_click_counts', async ({ page }) => {
 // spec: OVERSTORY-DESIGN-R010.1
 // Reference: the production bundle under the real policy, headless software rendering, the
 // synthetic fixture, 1440x900 and 390x844. Budgets are the numbers the row names.
-const BUDGETS = { lcpMs: 2500, cls: 0.1, idleFrameP95Ms: 17, paletteMs: 200 }
+// startupScriptKb: uncompressed script bytes a route loads until idle (the reference serves no compression).
+const BUDGETS = { lcpMs: 2500, cls: 0.1, idleFrameP95Ms: 17, paletteMs: 200, startupScriptKb: 2500 }
 
 for (const size of [
   { name: 'wide', width: 1440, height: 900 },
@@ -340,15 +422,20 @@ for (const size of [
       await page.waitForLoadState('networkidle')
       await expect(page.getByRole('heading').first()).toBeVisible()
       await page.waitForTimeout(1500)
-      let load = await readLoad(page)
-      if (load.lcp > BUDGETS.lcpMs) {
-        // A shared machine can stall one load; a real regression is slow on the second load too.
-        await page.reload()
-        await page.waitForLoadState('networkidle')
-        await page.waitForTimeout(1500)
-        const again = await readLoad(page)
-        if (again.lcp < load.lcp) load = again
-      }
+      const load = await readLoad(page)
+      const scriptKb = await page.evaluate(() =>
+        Math.round(
+          performance
+            .getEntriesByType('resource')
+            .filter(
+              (entry) => (entry as PerformanceResourceTiming).initiatorType !== 'fetch' && entry.name.endsWith('.js'),
+            )
+            .reduce((sum, entry) => sum + (entry as PerformanceResourceTiming).encodedBodySize, 0) / 1024,
+        ),
+      )
+      report.push(`${screen.name}: scripts ${scriptKb} kB`)
+      if (scriptKb > BUDGETS.startupScriptKb)
+        over.push(`${screen.name} loads ${scriptKb} kB of script > ${BUDGETS.startupScriptKb} kB`)
       report.push(`${screen.name}: LCP ${Math.round(load.lcp)} ms (${load.lcpElement}), CLS ${load.cls.toFixed(3)}`)
       if (load.lcp > BUDGETS.lcpMs)
         over.push(`${screen.name} LCP ${Math.round(load.lcp)} ms > ${BUDGETS.lcpMs} (${load.lcpElement})`)

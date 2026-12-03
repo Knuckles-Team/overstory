@@ -40,7 +40,7 @@
 }
 .operate-workspace input {
   background: var(--glass-control);
-  border-color: var(--glass-edge);
+  border-color: var(--input);
   border-radius: var(--radius-control);
   font: inherit;
 }

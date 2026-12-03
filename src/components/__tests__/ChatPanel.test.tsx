@@ -80,8 +80,10 @@ beforeEach(() => {
   lifecycle.status = 'idle'
 })
 describe('native workspace assistant', () => {
-  it('keeps the assistant mounted with no reserved surface behind its contextual header entry', () => {
+  it('keeps the assistant mounted with no reserved surface behind its contextual header entry', async () => {
     render(surface())
+    // The conversation engine loads beside the shell, so wait for it to arrive.
+    await screen.findByLabelText('Message input', {}, { timeout: 5000 })
     const panel = document.getElementById('workspace-assistant')!
     expect(panel).not.toBeVisible()
     expect(panel).toHaveAttribute('hidden')
@@ -98,7 +100,7 @@ describe('native workspace assistant', () => {
     const user = userEvent.setup()
     const view = render(surface())
     await user.click(screen.getByRole('button', { name: 'Agent', expanded: false }))
-    const input = screen.getByRole('textbox', { name: 'Message input' })
+    const input = await screen.findByRole('textbox', { name: 'Message input' }, { timeout: 5000 })
     await user.type(input, 'Keep this unsent draft')
     for (const next of ['work', 'operate', 'explore', 'files']) {
       view.rerender(surface(next))
