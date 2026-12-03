@@ -11,17 +11,19 @@ const envelope = (result: unknown) =>
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 
-const GOALS = {
-  value: {
-    goals: [
-      { goal_id: 'g1', session_id: 's1', fleet_id: 'fleet-a' },
-      { goal_id: 'g2', session_id: 'ghost', fleet_id: 'fleet-a' },
-      { goal_id: 'g3' },
-    ],
-  },
-}
+const goal = (goal_id: string, run_id?: string) => ({
+  goal_id,
+  tenant_id: 't',
+  title: `title ${goal_id}`,
+  run_id,
+  state: 'running',
+  created_ms: 1,
+})
+const GOALS = { value: { goals: [goal('g1', 'r1'), goal('g2', 'r-unknown'), goal('g3')], next_cursor: null } }
 const SESSIONS = {
-  sessions: [{ harness_id: 'h', source_session_id: 's1', status: 'indexed' }],
+  sessions: [
+    { harness_id: 'fleet-a', source_session_id: 's1', status: 'indexed', run_trace_id: 'r1', source_sequence: 1 },
+  ],
   partial: false,
 }
 const FLEETS = { value: { children: { 'fleet-a': {} } } }
@@ -73,15 +75,16 @@ describe('GoalPanel', () => {
   })
 
   // spec: OVERSTORY-APPS-R006
-  it('filters the panel by goal and drops a goal whose session was not returned', async () => {
+  it('filters the panel by goal and links only on returned identifiers', async () => {
     renderPanel()
     await screen.findAllByTestId('goal-link')
-    expect(screen.getAllByTestId('goal-link')).toHaveLength(2)
-    expect(screen.queryByRole('button', { name: 'g2' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'g3' }))
+    expect(screen.getAllByTestId('goal-link')).toHaveLength(3)
+    expect(screen.getAllByTestId('goal-link')[0]).toHaveTextContent('g1 · session s1 · fleet fleet-a')
+    fireEvent.click(screen.getByRole('button', { name: 'g2' }))
     const rows = screen.getAllByTestId('goal-link')
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toHaveTextContent('g3 · no session link · no fleet link')
+    // A run id that no served session carries gives no session link.
+    expect(rows[0]).toHaveTextContent('g2 · no session link · no fleet link')
   })
 
   // spec: OVERSTORY-APPS-R006.3
@@ -94,6 +97,7 @@ describe('GoalPanel', () => {
     })
     for (const row of screen.getAllByTestId('goal-link')) expect(row).not.toHaveTextContent(/fleet-a/)
     expect(screen.getAllByTestId('goal-link')[0]).toHaveTextContent('session s1')
+    expect(screen.getAllByTestId('goal-link')[0]).toHaveTextContent('no fleet link')
   })
 
   // spec: OVERSTORY-APPS-R006.3

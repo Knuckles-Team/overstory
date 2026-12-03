@@ -14,8 +14,20 @@ describe('GoalsView', () => {
       const url = String(input)
       if (url === '/auth/session') return Promise.resolve(json({ authenticated: true, csrf_token: 'c' }))
       if (url === '/api/v1/ops/agents.goals.list')
-        return Promise.resolve(envelope({ value: { goals: [{ goal_id: 'g1', fleet_id: 'fleet-a' }] } }))
-      if (url === '/api/v1/ops/sessions.browse') return Promise.resolve(envelope({ sessions: [], partial: false }))
+        return Promise.resolve(
+          envelope({
+            value: {
+              goals: [{ goal_id: 'g1', tenant_id: 't', title: 'x', run_id: 'r1', state: 'running', created_ms: 1 }],
+            },
+          }),
+        )
+      if (url === '/api/v1/ops/sessions.browse')
+        return Promise.resolve(
+          envelope({
+            sessions: [{ harness_id: 'fleet-a', source_session_id: 's1', status: 'indexed', run_trace_id: 'r1' }],
+            partial: false,
+          }),
+        )
       if (url === '/api/v1/ops/fleet.status') return Promise.resolve(new Response('{}', { status: 503 }))
       return Promise.resolve(json([]))
     }) as unknown as typeof fetch

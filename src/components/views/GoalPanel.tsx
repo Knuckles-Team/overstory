@@ -8,15 +8,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { StatusMessage } from '@/components/ui/status-message'
-import { readFleetIds, readGoals, readSessionIds } from '@/lib/arbora-api/goal-panel'
-import { parseGoalLinks } from '@/lib/goal-link'
+import { readFleetIds, readGoals, readSessions } from '@/lib/arbora-api/goal-panel'
+import { linkGoals } from '@/lib/goal-link'
 import type { GoalLink } from '@/types'
 
 const READ = { retry: false, staleTime: 15_000 } as const
-
-function stringOrNull(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 ? value : null
-}
 
 function ReadState({ label, loading }: { label: string; loading: boolean }) {
   return loading ? (
@@ -38,25 +34,17 @@ function LinkRow({ link }: { link: GoalLink }) {
 
 export default function GoalPanel() {
   const goals = useQuery({ queryKey: ['goal-panel', 'goals'], queryFn: readGoals, ...READ })
-  const sessions = useQuery({ queryKey: ['goal-panel', 'sessions'], queryFn: readSessionIds, ...READ })
+  const sessions = useQuery({ queryKey: ['goal-panel', 'sessions'], queryFn: readSessions, ...READ })
   const fleets = useQuery({ queryKey: ['goal-panel', 'fleets'], queryFn: readFleetIds, ...READ })
   const [selected, setSelected] = useState<string | null>(null)
 
-  const links = useMemo(() => {
-    if (!goals.data) return []
-    const known = {
-      goals: new Set(goals.data.map((goal) => stringOrNull(goal.goal_id)).filter((id) => id !== null)),
-      sessions: new Set(sessions.data?.ids ?? []),
-      fleets: new Set(fleets.data ?? []),
-    }
-    // A read that failed contributes no identifier, so its link part is dropped, never guessed.
-    const candidates = goals.data.map((goal) => ({
-      goal_id: goal.goal_id,
-      session_id: sessions.data ? goal.session_id : null,
-      fleet_id: fleets.data ? goal.fleet_id : null,
-    }))
-    return parseGoalLinks(candidates, known)
-  }, [goals.data, sessions.data, fleets.data])
+  const links = useMemo(
+    () =>
+      goals.data
+        ? linkGoals({ goals: goals.data, sessions: sessions.data?.sessions ?? null, fleets: fleets.data ?? null })
+        : [],
+    [goals.data, sessions.data, fleets.data],
+  )
 
   const shown = selected ? links.filter((link) => link.goalId === selected) : links
 
