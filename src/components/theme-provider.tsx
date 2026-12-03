@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { createContext, useContext, useLayoutEffect, useState } from 'react'
 import { useThemeColorizer } from '../hooks/use-theme-colorizer'
+import { DOMAIN_IDS, domainTheme, type DomainId } from '../lib/theme-domain'
 
 type Theme = 'dark' | 'light' | 'glass' | 'system'
 type Density = 'compact' | 'comfortable'
@@ -17,6 +18,8 @@ interface ThemeProviderProps {
 }
 
 interface ThemeProviderState {
+  domain: DomainId
+  setDomain: (value: DomainId) => void
   wallpaperMotion: WallpaperMotion
   setWallpaperMotion: (value: WallpaperMotion) => void
   wallpaperScene: WallpaperScene
@@ -37,6 +40,8 @@ interface ThemeProviderState {
 }
 
 const initialState: ThemeProviderState = {
+  domain: 'neutral',
+  setDomain: () => undefined,
   wallpaperMotion: 'off',
   setWallpaperMotion: () => undefined,
   wallpaperScene: 'plain',
@@ -87,7 +92,14 @@ export function ThemeProvider({
   ...props
 }: ThemeProviderProps) {
   const [theme, setTheme] = usePreference<Theme>(storageKey, ['dark', 'light', 'glass', 'system'], defaultTheme)
-  const [density, setDensity] = usePreference<Density>('overstory.density', ['compact', 'comfortable'], 'compact')
+  const [domain, setDomain] = usePreference<DomainId>('overstory.domain', DOMAIN_IDS, 'neutral')
+  // A domain supplies the default density; an explicit choice always wins.
+  const [densityChoice, setDensity] = usePreference<Density | 'auto'>(
+    'overstory.density',
+    ['compact', 'comfortable', 'auto'],
+    'auto',
+  )
+  const density = densityChoice === 'auto' ? domainTheme(domain).density : densityChoice
   const [motion, setMotion] = usePreference<Motion>('overstory.motion', ['system', 'reduce'], 'system')
   const [transparency, setTransparency] = usePreference<Transparency>(
     'overstory.transparency',
@@ -129,16 +141,20 @@ export function ThemeProvider({
   useLayoutEffect(() => {
     const root = window.document.documentElement
     root.dataset.density = density
+    if (domain === 'neutral') delete root.dataset.domain
+    else root.dataset.domain = domain
     root.dataset.motion = motion
     root.dataset.transparency = transparency
     // The plain field needs no blur; image backdrops add it to chrome only.
     root.dataset.backdrop = wallpaperScene === 'plain' ? 'plain' : 'image'
-  }, [density, motion, transparency, wallpaperScene])
+  }, [density, motion, transparency, wallpaperScene, domain])
 
   return (
     <ThemeProviderContext.Provider
       {...props}
       value={{
+        domain,
+        setDomain,
         wallpaperMotion,
         setWallpaperMotion,
         wallpaperScene,

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { useTheme } from '@/components/theme-provider'
 import { PALETTE_PRESETS } from '@/lib/theme-palette'
+import { DOMAIN_THEMES, type DomainId } from '@/lib/theme-domain'
 import { PrivacyConsentSettings } from '@/components/ConsentBanner'
 
 /** Local settings for every workspace role; accessibility reductions always win. */
@@ -40,6 +41,21 @@ export function WorkspaceAppearance() {
             <option value="system">System</option>
             <option value="light">Canopy light</option>
             <option value="dark">Canopy dark</option>
+          </select>
+        </label>
+        <label>
+          Domain
+          <select
+            value={appearance.domain}
+            onChange={(event) => {
+              appearance.setDomain(event.target.value as DomainId)
+            }}
+          >
+            {DOMAIN_THEMES.map((domain) => (
+              <option key={domain.id} value={domain.id}>
+                {domain.label}
+              </option>
+            ))}
           </select>
         </label>
         <label>

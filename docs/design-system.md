@@ -331,6 +331,17 @@ reduced-transparency modes remove button translucency. Forced colors uses native
 system button/focus colors. Danger, warning and status tokens do not change with
 the palette, and status always retains text or another non-color cue.
 
+### Domain themes
+
+Settings offers a Domain choice: Standard, Legal, Medical and Finance. A domain
+sets only the accent tokens (`--primary`, `--primary-foreground`, `--ring`, the
+sidebar accent and the primary button fill and hover) and the default density.
+Legal and Medical default to Comfortable; Standard and Finance to Compact. An
+explicit density choice always wins, and so does an explicit palette, because the
+palette writes inline tokens. Components never branch on the domain. Every domain
+keeps primary text at 4.5:1 or more on its fill and the focus ring at 3:1 or more
+on the page and card surfaces; a unit test checks both in light and dark.
+
 ### Optional wallpaper ambience
 
 Settings keeps background choices under a Background disclosure. Plain is the

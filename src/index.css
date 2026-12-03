@@ -477,6 +477,69 @@ textarea::placeholder {
   font-weight: 500;
 }
 
+/* Domain themes (src/lib/theme-domain.ts): accent tokens only. An explicit
+   palette choice sets inline tokens and therefore overrides the domain. */
+:root[data-domain='legal'] {
+  --primary: #1f4e8c;
+  --primary-foreground: #ffffff;
+  --ring: #1f4e8c;
+  --sidebar-primary: #1f4e8c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #1f4e8c;
+  --button-primary: #1f4e8c;
+  --button-primary-hover: #183f72;
+}
+:root.dark[data-domain='legal'] {
+  --primary: #9dbdf0;
+  --primary-foreground: #0d1b2e;
+  --ring: #9dbdf0;
+  --sidebar-primary: #9dbdf0;
+  --sidebar-primary-foreground: #0d1b2e;
+  --sidebar-ring: #9dbdf0;
+  --button-primary: #9dbdf0;
+  --button-primary-hover: #b6cff5;
+}
+:root[data-domain='medical'] {
+  --primary: #0b6574;
+  --primary-foreground: #ffffff;
+  --ring: #0b6574;
+  --sidebar-primary: #0b6574;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #0b6574;
+  --button-primary: #0b6574;
+  --button-primary-hover: #08525e;
+}
+:root.dark[data-domain='medical'] {
+  --primary: #7fd3df;
+  --primary-foreground: #06262b;
+  --ring: #7fd3df;
+  --sidebar-primary: #7fd3df;
+  --sidebar-primary-foreground: #06262b;
+  --sidebar-ring: #7fd3df;
+  --button-primary: #7fd3df;
+  --button-primary-hover: #9fdfe8;
+}
+:root[data-domain='finance'] {
+  --primary: #37468a;
+  --primary-foreground: #ffffff;
+  --ring: #37468a;
+  --sidebar-primary: #37468a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #37468a;
+  --button-primary: #37468a;
+  --button-primary-hover: #2c3970;
+}
+:root.dark[data-domain='finance'] {
+  --primary: #aeb9f2;
+  --primary-foreground: #141a3a;
+  --ring: #aeb9f2;
+  --sidebar-primary: #aeb9f2;
+  --sidebar-primary-foreground: #141a3a;
+  --sidebar-ring: #aeb9f2;
+  --button-primary: #aeb9f2;
+  --button-primary-hover: #c4cdf6;
+}
+
 /* Derived hues only: default green retains the exact accepted material tokens. */
 :root[data-palette='custom'] {
   --primary-foreground: #ffffff;
