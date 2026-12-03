@@ -73,7 +73,7 @@ The published `0.1.0` ships no `kit.json`, and its `arbora-city-kit` exits 1 wit
 
 #### 2026-12-03: rows aligned with the published package 0.1.1
 
-The dependency moves to `^0.1.1`. `0.1.1` lists `./kit.json` in its exports but ships no such file, and its `arbora-city-kit` still exits 1 without fetching, so `R002.1` stays planned until a later release ships the kit. `R005` takes the layout vocabularies from `@knuckles-team/arbora-city/source` instead of restating them. `R008` maps a child row of a host or superseded row where its parent maps, and names the host tests it deletes with the five gateway routes.
+The dependency moves to `^0.1.1`. `0.1.1` lists `./kit.json` in its exports but ships no such file, and its `arbora-city-kit` still exits 1 without fetching, so `R002.1` stays planned until a later release ships the kit. `R005` names the tools in the `overstory.apps.city` namespace that `appToolName` gives, carries integers only as the WebMCP canonical JSON requires, and takes the layout vocabularies from `@knuckles-team/arbora-city/source` instead of restating them. `R008` maps a child row of a host or superseded row where its parent maps when arbora-city keeps no `CITY-WORLD` row for it, and names the host tests it deletes with the five gateway routes.
 
 ## Complexity Tracking
 
