@@ -2624,38 +2624,6 @@
     "evidence": "unavailable"
   },
   {
-    "id": "action:overstory.apps.city.npc-dialogue",
-    "kind": "webmcp-action",
-    "parent": null,
-    "component": "city host",
-    "role": null,
-    "manual": "Equivalent manual control of city host",
-    "webmcp": {
-      "status": "registered",
-      "action": "overstory.apps.city.npc-dialogue"
-    },
-    "operation": "agents.run",
-    "disposition": "generated-operation",
-    "spec_id": "OVERSTORY-APPS-R047",
-    "evidence": "source"
-  },
-  {
-    "id": "action:overstory.apps.city.npc-nearby",
-    "kind": "webmcp-action",
-    "parent": null,
-    "component": "city host",
-    "role": null,
-    "manual": "Equivalent manual control of city host",
-    "webmcp": {
-      "status": "registered",
-      "action": "overstory.apps.city.npc-nearby"
-    },
-    "operation": null,
-    "disposition": "browser-local",
-    "spec_id": "OVERSTORY-APPS-R047",
-    "evidence": "source"
-  },
-  {
     "id": "action:overstory.apps.city.onboard",
     "kind": "webmcp-action",
     "parent": null,
@@ -5934,5 +5902,85 @@
     "disposition": "retire",
     "spec_id": "OVERSTORY-API-R003.1",
     "evidence": "unavailable"
+  },
+  {
+    "id": "action:overstory.apps.city.confirm-edit",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.confirm-edit"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.enter-building",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.enter-building"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.exit-interior",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.exit-interior"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.perf",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.perf"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "action:overstory.apps.city.toggle-first-person",
+    "kind": "webmcp-action",
+    "parent": null,
+    "component": "city host",
+    "role": null,
+    "manual": "Equivalent manual control of city host",
+    "webmcp": {
+      "status": "registered",
+      "action": "overstory.apps.city.toggle-first-person"
+    },
+    "operation": null,
+    "disposition": "browser-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
   }
 ]
