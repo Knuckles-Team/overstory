@@ -9,7 +9,7 @@ The page calls `mountCity` from `@knuckles-team/arbora-city/engine` with an Arbo
 ## Technical Context
 
 - **Language/Version**: TypeScript 6.0 (strict) with React 19 in the browser; Python 3.14 with FastAPI in the host
-- **Primary Dependencies**: `@knuckles-team/arbora-city` ^0.1.0, `three` 0.186, `zod` 4.6, `vite` 8, `vitest` 5, `@playwright/test`; FastAPI and pydantic in the host
+- **Primary Dependencies**: `@knuckles-team/arbora-city` ^0.1.1, `three` 0.186, `zod` 4.6, `vite` 8, `vitest` 5, `@playwright/test`; FastAPI and pydantic in the host
 - **Storage**: N/A: the host caches one catalog read for 60 s in memory
 - **Testing**: Vitest under `src/**/__tests__/`, pytest under `agent/overstory/__tests__/`, node tests under `scripts/`, Playwright under `e2e/`
 - **Target Platform**: Evergreen browsers; the overstory FastAPI host
@@ -70,6 +70,10 @@ The package dependency first, then the transport and gateway, then the mount and
 #### 2026-12-03: rows aligned with the published package 0.1.0
 
 The published `0.1.0` ships no `kit.json`, and its `arbora-city-kit` exits 1 without fetching. The kit fetch moved from `R002` to the new child row `R002.1`, which waits for `CITY-PACKAGE-R003.3`; `R008` moves the kit to `public/city-kit/` so the page reads it at `kitBaseUrl` meanwhile. `CityHandle.dispose()` closes the source, so `R003` no longer has the page call `close()`. The handle has no query method and `PerfSample` has no `snapshotTransport` field, so `R005` names the tool set the handle can serve and `R007.4` reads the perf sample without that field. `R008` keeps `transport.test.ts`, the test of `R004`.
+
+#### 2026-12-03: rows aligned with the published package 0.1.1
+
+The dependency moves to `^0.1.1`. `0.1.1` lists `./kit.json` in its exports but ships no such file, and its `arbora-city-kit` still exits 1 without fetching, so `R002.1` stays planned until a later release ships the kit. `R005` takes the layout vocabularies from `@knuckles-team/arbora-city/source` instead of restating them. `R008` maps a child row of a host or superseded row where its parent maps, and names the host tests it deletes with the five gateway routes.
 
 ## Complexity Tracking
 
