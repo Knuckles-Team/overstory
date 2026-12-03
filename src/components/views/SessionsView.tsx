@@ -12,6 +12,7 @@ import { toast } from 'sonner'
 import { Response } from '@/components/ai-elements/response'
 import { cn } from '@/lib/utils'
 import { fetchValidated, looseArray } from '@/lib/api-validation'
+import HarnessSessionsPanel from './HarnessSessionsPanel'
 
 interface Turn {
   id: string
@@ -495,6 +496,8 @@ export default function SessionsView() {
           Reload
         </Button>
       </div>
+
+      <HarnessSessionsPanel />
 
       {renderSessionsGrid({
         loading,
