@@ -46,7 +46,7 @@ export interface SourceFile {
 
 const MAKE_TOOL_LITERAL = /makeTool\(\{\s*name:\s*'([^']+)'/g
 const MAKE_TOOL_PREFIXED = /makeTool\(\{\s*name:\s*`\$\{([A-Z_]+)\}([^`$]+)`/g
-const APP_TOOL = /(?<!function )\b(?:localTool|cityTool)\(\s*'([^']+)'/g
+const APP_TOOL = /(?<!function )\b(?:localTool|cityTool|cityAction)\(\s*'([^']+)'/g
 const APP_WEBMCP_PATH = /^src\/apps\/([^/]+)\/webmcp\.ts$/
 const APP_TOOL_NAMESPACE = 'overstory.apps'
 
