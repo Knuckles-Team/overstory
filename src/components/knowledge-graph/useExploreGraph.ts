@@ -12,13 +12,8 @@ import {
 import type { NodeTypeBreakdownData } from './NodeTypeBreakdown'
 import { useGraphClasses } from './useGraphClasses'
 import { useGraphChanges } from '@/hooks/useGraphChanges'
-import { readLiveLimits, type ChangeEffect, type LiveLimitsState } from '@/lib/graph-changes'
-
-/**
- * The owner publishes the live graph bounds; no source serves them yet, so bounded live mode stays
- * unavailable and the hook makes no change-feed request (OVERSTORY-APPS-R030.8.4).
- */
-export const PUBLISHED_LIVE_LIMITS: LiveLimitsState = readLiveLimits(undefined)
+import { usePublishedLiveLimits } from '@/hooks/usePublishedLiveLimits'
+import type { ChangeEffect, LiveLimitsState } from '@/lib/graph-changes'
 
 interface GraphSnapshot {
   binding: string | null
@@ -42,11 +37,9 @@ const empty = (): GraphSnapshot => ({
 })
 
 /** A request generation owns all four reads, and any denial retires that entire generation. */
-export function useExploreGraph(
-  active: boolean,
-  type: string | null,
-  limits: LiveLimitsState = PUBLISHED_LIVE_LIMITS,
-) {
+export function useExploreGraph(active: boolean, type: string | null, limitsOverride?: LiveLimitsState) {
+  const published = usePublishedLiveLimits(active && limitsOverride === undefined)
+  const limits = limitsOverride ?? published
   const [revision, setRevision] = useState(0)
   const [snapshot, setSnapshot] = useState<GraphSnapshot>(empty)
   const generation = useRef(0)

@@ -338,3 +338,35 @@ export function selectionContinuity(before: string | null, sample: readonly { id
   const present = before !== null && sample.some((n) => n.id === before)
   return { before, after: present ? before : null, retained: before === null || present }
 }
+
+// ── Published limits ────────────────────────────────────────────────────────────────────────────
+
+export const LIMITS_OP = 'graph.limits.read'
+
+const publishedLimitsSchema = z.object({
+  value: z
+    .object({
+      profile_revision: z.number(),
+      contract_revision: z.string(),
+      workload: z.string(),
+      commit_to_visible_p95_ms: z.number(),
+      frame_p95_ms: z.number(),
+      layout_settle_ms: z.number(),
+    })
+    .loose(),
+})
+
+/** Read the owner-published bounds. A refused, absent or malformed answer leaves live mode unavailable. */
+export async function readPublishedLimits(signal?: AbortSignal): Promise<LiveLimitsState> {
+  const reply = await callServed(LIMITS_OP, {}, publishedLimitsSchema, { signal })
+  if (reply.kind !== 'ready') return readLiveLimits(undefined)
+  const v = reply.result.value
+  return readLiveLimits({
+    commitToVisibleMs: v.commit_to_visible_p95_ms,
+    frameP95Ms: v.frame_p95_ms,
+    layoutSettleMs: v.layout_settle_ms,
+    profileRevision: v.profile_revision,
+    contractRevision: v.contract_revision,
+    workload: v.workload,
+  })
+}
