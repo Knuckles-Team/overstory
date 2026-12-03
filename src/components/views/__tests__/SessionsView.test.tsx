@@ -49,8 +49,9 @@ describe('SessionsView — OVERSTORY-DESIGN-R006 status language', () => {
     )
     render(<SessionsView />)
 
-    expect(screen.getByText('Querying session registry...')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toBeInTheDocument()
+    const registryLoading = screen.getByText('Querying session registry...')
+    expect(registryLoading).toBeInTheDocument()
+    expect(registryLoading.closest('[role="status"]')).not.toBeNull()
   })
 
   it('shows the shared empty status message (OVERSTORY-DESIGN-R006) when no durable sessions exist', async () => {
