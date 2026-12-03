@@ -62,7 +62,7 @@ for (const capture of captures) {
       await expect(input).toBeVisible()
       await input.fill('Help me turn my project notes into a clear next-step plan.')
       await expect(input).toBeInViewport()
-      await expect(page.getByRole('button', { name: 'Expand chat', exact: true })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Agent', exact: true, expanded: false })).toHaveCount(0)
     }
     await expect(workspace.getByRole('status').filter({ hasText: /Loading|Searching|Probing|Checking/ })).toHaveCount(
       0,

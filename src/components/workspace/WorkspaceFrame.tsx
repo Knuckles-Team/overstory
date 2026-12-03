@@ -41,7 +41,7 @@ function FrameControls({
         createPortal(
           <button
             className="workspace-map-toggle"
-            aria-label={showMap ? 'Hide workspace navigation' : 'Browse workspace'}
+            aria-label="Browse workspace"
             aria-expanded={showMap}
             aria-controls="workspace-map"
             onClick={toggleMap}

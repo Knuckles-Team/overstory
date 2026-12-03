@@ -41,7 +41,7 @@ test('response task remains pointer-reachable after transcript scroll and low-he
   const transcript = panel.locator('[role="log"]')
   const expand = page
     .locator('#workspace-assistant-entry-slot')
-    .getByRole('button', { name: 'Expand chat', exact: true })
+    .getByRole('button', { name: 'Agent', exact: true, expanded: false })
   await expect(panel).toBeHidden()
   await expect(transcript).toHaveCount(1)
   await expect(transcript).toBeHidden()

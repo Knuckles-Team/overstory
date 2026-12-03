@@ -87,7 +87,7 @@ describe('native workspace assistant', () => {
     expect(panel).toHaveAttribute('hidden')
     expect(panel).toHaveClass('workspace-assistant')
     expect(screen.getByLabelText('Message input')).not.toBeVisible()
-    const entry = screen.getByRole('button', { name: 'Expand chat' })
+    const entry = screen.getByRole('button', { name: 'Agent', expanded: false })
     expect(entry).toHaveAttribute('aria-expanded', 'false')
     expect(entry).toHaveAttribute('aria-controls', 'workspace-assistant')
     expect(document.getElementById('workspace-assistant-entry-slot')).toContainElement(entry)
@@ -97,7 +97,7 @@ describe('native workspace assistant', () => {
   it('retains the same draft and instance through every context, compatibility surface and expansion', async () => {
     const user = userEvent.setup()
     const view = render(surface())
-    await user.click(screen.getByRole('button', { name: 'Expand chat' }))
+    await user.click(screen.getByRole('button', { name: 'Agent', expanded: false }))
     const input = screen.getByRole('textbox', { name: 'Message input' })
     await user.type(input, 'Keep this unsent draft')
     for (const next of ['work', 'operate', 'explore', 'files']) {
@@ -108,11 +108,11 @@ describe('native workspace assistant', () => {
       expect(screen.getByText(`${next} context`)).toBeVisible()
       expect(screen.getByTestId('chat-instance')).toHaveAttribute('data-instance', '1')
     }
-    await user.click(screen.getByRole('button', { name: 'Restore chat size' }))
-    expect(screen.getByRole('button', { name: 'Expand chat' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Agent', expanded: true }))
+    expect(screen.getByRole('button', { name: 'Agent', expanded: false })).toHaveFocus()
     expect(input).not.toBeVisible()
     expect(input).toHaveValue('Keep this unsent draft')
-    await user.click(screen.getByRole('button', { name: 'Expand chat' }))
+    await user.click(screen.getByRole('button', { name: 'Agent', expanded: false }))
     expect(screen.getByRole('textbox', { name: 'Message input' })).toBe(input)
     view.rerender(surface('chat', true))
     expect(screen.getByRole('region', { name: 'Workspace assistant' })).toHaveAttribute('data-primary', 'true')
@@ -124,8 +124,8 @@ describe('native workspace assistant', () => {
     const user = userEvent.setup()
     render(surface())
     const panel = document.getElementById('workspace-assistant')!
-    await user.click(screen.getByRole('button', { name: 'Expand chat' }))
-    const resize = screen.getByRole('button', { name: 'Restore chat size' })
+    await user.click(screen.getByRole('button', { name: 'Agent', expanded: false }))
+    const resize = screen.getByRole('button', { name: 'Agent', expanded: true })
     const consumed = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
     consumed.preventDefault()
     fireEvent(resize, consumed)
@@ -134,11 +134,11 @@ describe('native workspace assistant', () => {
     expect(panel).toHaveAttribute('data-expanded', 'true')
     fireEvent.keyDown(screen.getByRole('button', { name: 'Route navigation' }), { key: 'Escape' })
     expect(panel).toHaveAttribute('data-expanded', 'true')
-    await user.click(screen.getByRole('button', { name: 'Focus message input' }))
+    await user.click(screen.getByRole('button', { name: 'Write message' }))
     const input = screen.getByRole('textbox', { name: 'Message input' })
     expect(input).toHaveFocus()
     await user.keyboard('{Escape}')
-    expect(screen.getByRole('button', { name: 'Expand chat' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Agent', expanded: false })).toHaveFocus()
     expect(panel).toHaveAttribute('data-expanded', 'false')
     expect(panel).not.toBeVisible()
     expect(input).not.toBeVisible()
@@ -149,7 +149,7 @@ describe('native workspace assistant', () => {
     navigation.focus()
     view.rerender(surface('chat', true))
     expect(navigation).toHaveFocus()
-    expect(screen.queryByRole('button', { name: 'Expand chat' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agent', expanded: false })).not.toBeInTheDocument()
   })
   it('shows selected context as plain text without inventing connection status', async () => {
     const user = userEvent.setup()
@@ -162,7 +162,7 @@ describe('native workspace assistant', () => {
         <ChatPanel currentView="explore" contextLabel="Explore" isPrimary={false} />
       </PageContextProvider>,
     )
-    await user.click(screen.getByRole('button', { name: 'Expand chat' }))
+    await user.click(screen.getByRole('button', { name: 'Agent', expanded: false }))
     expect(screen.getByText('<script>Evidence</script>')).toBeVisible()
     expect(document.querySelector('.animate-pulse, script')).toBeNull()
   })
@@ -178,10 +178,10 @@ it.each(['Transcript action', 'Message setting'])(
         {surface()}
       </>,
     )
-    await user.click(screen.getByRole('button', { name: 'Expand chat' }))
+    await user.click(screen.getByRole('button', { name: 'Agent', expanded: false }))
     screen.getByRole('button', { name }).focus()
     await user.keyboard('{Escape}')
-    expect(screen.getByRole('button', { name: 'Expand chat' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Agent', expanded: false })).toHaveFocus()
     expect(document.getElementById('workspace-assistant')).toHaveAttribute('hidden')
   },
 )
@@ -194,7 +194,7 @@ it('restores hidden focus on container resize without taking focus from another 
       {surface()}
     </>,
   )
-  await user.click(screen.getByRole('button', { name: 'Expand chat' }))
+  await user.click(screen.getByRole('button', { name: 'Agent', expanded: false }))
   screen.getByRole('button', { name: 'Transcript action' }).focus()
   view.container.classList.add('simulate-narrow')
   act(() => {
@@ -243,14 +243,14 @@ it('rebinds a replaced same-route header without moving or remounting the conver
   const user = userEvent.setup()
   const view = render(surface())
   const oldSlot = document.getElementById('workspace-assistant-entry-slot')!
-  await user.click(screen.getByRole('button', { name: 'Expand chat' }))
+  await user.click(screen.getByRole('button', { name: 'Agent', expanded: false }))
   const input = screen.getByRole('textbox', { name: 'Message input' })
   await user.type(input, 'Retained presentation draft')
   view.rerender(surface('explore', false, 'replacement'))
   const nextSlot = document.getElementById('workspace-assistant-entry-slot')!
   expect(nextSlot).not.toBe(oldSlot)
   expect(oldSlot).not.toBeInTheDocument()
-  expect(nextSlot).toContainElement(screen.getByRole('button', { name: 'Restore chat size' }))
+  expect(nextSlot).toContainElement(screen.getByRole('button', { name: 'Agent', expanded: true }))
   expect(screen.getByRole('textbox', { name: 'Message input' })).toBe(input)
   expect(input).toHaveValue('Retained presentation draft')
   expect(lifecycle.mounts).toBe(1)

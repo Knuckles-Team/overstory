@@ -130,7 +130,7 @@ export default function ChatPanel({ currentView, isPrimary, contextLabel, purpos
         ref={entryButton}
         type="button"
         className="workspace-assistant-disclosure"
-        aria-label={isExpanded ? 'Restore chat size' : 'Expand chat'}
+        aria-label="Agent"
         aria-expanded={isExpanded}
         aria-pressed={isExpanded}
         aria-controls="workspace-assistant"
@@ -173,7 +173,7 @@ export default function ChatPanel({ currentView, isPrimary, contextLabel, purpos
           <div className="workspace-assistant-actions">
             <button
               type="button"
-              aria-label="Focus message input"
+              aria-label="Write message"
               onClick={() => {
                 panel.current?.querySelector<HTMLTextAreaElement>('#chat-message-input')?.focus()
               }}

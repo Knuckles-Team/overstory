@@ -1425,7 +1425,7 @@ export default function AgentLibraryView() {
                 <TabsTrigger
                   key={t.id}
                   value={t.id}
-                  className="flex items-center gap-2 rounded-md border border-transparent px-3 py-1.5 text-xs font-semibold data-[state=active]:border-emerald-500/30 data-[state=active]:bg-emerald-500/10 data-[state=active]:font-bold data-[state=active]:text-emerald-400"
+                  className="flex items-center gap-2 rounded-md border border-transparent px-3 py-1.5 text-xs font-semibold data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:font-bold data-[state=active]:text-foreground"
                 >
                   <t.icon className="size-3.5" />
                   <span>{t.label}</span>

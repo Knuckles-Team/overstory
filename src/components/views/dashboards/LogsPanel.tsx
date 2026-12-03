@@ -81,7 +81,7 @@ export function LogsPanel({ title, range, refreshSignal, onRemove }: LogsPanelPr
       description="POST /graph/logs · stream + time-range filter"
       badge={
         unavailable ? (
-          <Badge variant="outline" className="text-amber-600 dark:text-amber-400">
+          <Badge variant="outline" className="text-[var(--status-warning)]">
             read-only
           </Badge>
         ) : undefined

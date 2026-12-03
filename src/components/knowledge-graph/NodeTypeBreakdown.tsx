@@ -65,10 +65,10 @@ function NodeTypeBanners({ data, error }: NodeTypeBannersProps) {
     <>
       {error !== null && (
         <p
-          className="m-2 flex items-start gap-1.5 rounded border border-red-500/40 bg-red-500/10 px-2 py-1.5 text-xs text-red-400"
+          className="m-2 flex items-start gap-1.5 rounded border border-destructive/40 bg-[var(--status-danger-surface)] px-2 py-1.5 text-xs text-destructive"
           data-testid="node-type-breakdown-error"
         >
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+          <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
           <span>Could not load the type distribution: {error}</span>
         </p>
       )}

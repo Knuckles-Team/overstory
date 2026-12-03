@@ -2004,7 +2004,6 @@ Available commands:
             aria-label="Message input"
             aria-autocomplete="list"
             aria-controls={suggestionControls(suggestions.length)}
-            aria-expanded={suggestions.length > 0}
             aria-activedescendant={activeSuggestionId(suggestions.length, activeSuggestionIndex)}
             onChange={(e) => {
               setInput(e.target.value)

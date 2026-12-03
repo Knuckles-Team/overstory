@@ -21,8 +21,9 @@ import { cn } from '@/lib/utils'
  */
 export function UnavailableNotice({ what, className }: { what: string; className?: string }) {
   return (
-    <p className={cn('text-sm text-amber-600 dark:text-amber-500 flex items-center gap-2', className)}>
-      <WifiOff className="h-4 w-4 shrink-0" /> {what} could not be fetched. This is not a confirmed empty state.
+    <p className={cn('text-sm text-[var(--status-warning)] flex items-center gap-2', className)}>
+      <WifiOff aria-hidden="true" className="h-4 w-4 shrink-0" /> {what} could not be fetched. This is not a confirmed
+      empty state.
     </p>
   )
 }

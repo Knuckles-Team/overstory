@@ -206,7 +206,7 @@ test.describe('Liquid Glass reference preview', () => {
     await details.getByRole('button', { name: 'Related records', exact: true }).click()
     await expect(details.getByRole('button', { name: /cites.*evidence:1$/ })).toBeVisible()
     await details.getByRole('button', { name: 'Details', exact: true }).click()
-    await page.getByRole('button', { name: 'Expand chat', exact: true }).click()
+    await page.getByRole('button', { name: 'Agent', exact: true, expanded: false }).click()
     await expect(page.getByRole('textbox', { name: 'Message input' })).toBeVisible()
     await page.getByRole('textbox', { name: 'Message input' }).fill('Summarize this project documentation')
     await page.screenshot({ path: info.outputPath('liquid-glass-agent-expanded-preview.png'), animations: 'disabled' })
@@ -262,7 +262,7 @@ for (const variant of [
       await expect(page.locator('#workspace-home')).toBeInViewport()
       expect((await page.locator('.workspace-context-rail').boundingBox())!.y).toBeGreaterThan(0)
       if (viewport.width < 1024) {
-        await expect(page.getByRole('button', { name: 'Browse workspace' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Browse workspace', expanded: false })).toBeVisible()
         await expect(page.getByRole('heading', { name: 'Knowledge', exact: true })).toBeInViewport()
       }
       if (variant.motion === 'reduce')
@@ -410,8 +410,8 @@ test('Canopy dark security warning keeps its paired contrast', async ({ page }, 
   await search.hover()
   expect(await contrast(search)).toBeGreaterThanOrEqual(4.5)
   await page.screenshot({ path: info.outputPath('canopy-dark-security-warning.png'), animations: 'disabled' })
-  await page.getByRole('button', { name: 'Expand chat', exact: true }).click()
-  await page.getByRole('button', { name: 'Focus message input', exact: true }).click()
+  await page.getByRole('button', { name: 'Agent', exact: true, expanded: false }).click()
+  await page.getByRole('button', { name: 'Write message', exact: true }).click()
   const send = page.getByRole('button', { name: 'Send message', exact: true })
   await expect(send).toBeDisabled()
   await expect(send).toHaveCSS('opacity', '1')
@@ -464,7 +464,7 @@ async function contrast(target: Locator) {
 test('Canopy narrow entry and explicit map keep a usable task', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await prepare(page, 'glass', false, false)
-  await expect(page.getByRole('button', { name: 'Browse workspace' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Browse workspace', expanded: false })).toBeVisible()
   expect((await page.locator('.workspace-context-rail').boundingBox())!.y).toBeGreaterThan(0)
   await expect(page.locator('#workspace-home')).toBeInViewport()
   await expect(page.getByRole('textbox', { name: 'Search knowledge' })).toBeInViewport()
@@ -478,7 +478,7 @@ test('Canopy narrow entry and explicit map keep a usable task', async ({ page },
   const map = page.getByRole('complementary', { name: 'Workspace map' })
   expect((await map.boundingBox())!.height).toBeLessThanOrEqual(223)
   await page.screenshot({ path: info.outputPath('canopy-narrow-map-expanded.png'), animations: 'disabled' })
-  await page.getByRole('button', { name: 'Hide workspace navigation' }).click()
+  await page.getByRole('button', { name: 'Browse workspace', expanded: true }).click()
   const detail = page.getByRole('region', { name: 'Record details' })
   await page
     .getByRole('list', { name: 'Knowledge results' })

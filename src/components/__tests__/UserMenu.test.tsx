@@ -136,7 +136,7 @@ describe('workspace account control', () => {
   it('offers a compact labeled trigger with keyboard opening, Escape dismissal and focus restoration', async () => {
     identityResult = { identity: AUTHENTICATED, loading: false }
     const { user } = renderUserMenu(true)
-    const trigger = screen.getByRole('button', { name: 'Account menu for Alice Example' })
+    const trigger = screen.getByRole('button', { name: /^Account menu for Alice Example/ })
     expect(trigger).toHaveClass('min-h-11', 'w-11')
     trigger.focus()
     await user.keyboard('{Enter}')
@@ -173,7 +173,7 @@ describe('workspace account control', () => {
       }),
     )
     const { user } = renderUserMenu(true)
-    await user.click(screen.getByRole('button', { name: 'Account menu for Alice Example' }))
+    await user.click(screen.getByRole('button', { name: /^Account menu for Alice Example/ }))
     const action = await screen.findByRole('menuitem', { name: 'Log out' })
     expect(action.tagName).not.toBe('A')
     await user.click(action)
@@ -189,7 +189,7 @@ describe('workspace account control', () => {
         expect(failure).toHaveBeenCalledWith('Sign-out was refused. Your session may still be active.')
       })
       expect(assign).not.toHaveBeenCalled()
-      expect(screen.getByRole('button', { name: 'Account menu for Alice Example' })).toBeVisible()
+      expect(screen.getByRole('button', { name: /^Account menu for Alice Example/ })).toBeVisible()
     }
   })
 })

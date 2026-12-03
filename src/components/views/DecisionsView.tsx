@@ -54,13 +54,13 @@ export default function DecisionsView({ transport }: { transport: DecisionsTrans
             >
               <TabsTrigger
                 value="explorer"
-                className="rounded-md border border-transparent px-3 py-1.5 text-xs font-semibold data-[state=active]:border-emerald-500/30 data-[state=active]:bg-emerald-500/10 data-[state=active]:font-bold data-[state=active]:text-emerald-400"
+                className="rounded-md border border-transparent px-3 py-1.5 text-xs font-semibold data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:font-bold data-[state=active]:text-foreground"
               >
                 Explorer
               </TabsTrigger>
               <TabsTrigger
                 value="calibration"
-                className="rounded-md border border-transparent px-3 py-1.5 text-xs font-semibold data-[state=active]:border-emerald-500/30 data-[state=active]:bg-emerald-500/10 data-[state=active]:font-bold data-[state=active]:text-emerald-400"
+                className="rounded-md border border-transparent px-3 py-1.5 text-xs font-semibold data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:font-bold data-[state=active]:text-foreground"
               >
                 Outcomes and calibration
               </TabsTrigger>

@@ -203,8 +203,8 @@ function GraphSummaryHeader({
             Partial
           </Badge>
         )}
-        <Button variant="outline" size="sm" onClick={onRefresh} disabled={loading}>
-          <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} />
+        <Button variant="outline" size="sm" onClick={onRefresh} disabled={loading} aria-label="Refresh graph">
+          <RefreshCw aria-hidden="true" className={`size-4 ${loading ? 'animate-spin' : ''}`} />
         </Button>
       </div>
     </div>

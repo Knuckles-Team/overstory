@@ -59,7 +59,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     await page.goto('/workspace/explore')
     const assistantEntry = page
       .locator('#workspace-assistant-entry-slot')
-      .getByRole('button', { name: 'Expand chat', exact: true })
+      .getByRole('button', { name: 'Agent', exact: true, expanded: false })
     const composer = page.locator('#chat-message-input')
     await expect(composer).toHaveCount(1)
     await expect(composer).toBeHidden()
@@ -255,7 +255,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const)
 
         await page.emulateMedia({ reducedMotion })
         await page.goto('http://127.0.0.1:5204/workspace/operate?server=catalog')
-        await tabTo(page, page.getByRole('button', { name: 'Browse workspace', exact: true }))
+        await tabTo(page, page.getByRole('button', { name: 'Browse workspace', expanded: false }))
         await page.keyboard.press('Enter')
         const map = page.getByRole('complementary', { name: 'Workspace map' })
         await expect(

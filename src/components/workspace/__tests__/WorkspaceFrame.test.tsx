@@ -36,7 +36,7 @@ it('retires callbacks when catalog ownership changes or the consumer unmounts', 
   const view = render(<Surface />)
   const stale = catalog.select
   view.rerender(<Surface owner="two" />)
-  expect(screen.getAllByRole('button', { name: 'Browse workspace' })).toHaveLength(1)
+  expect(screen.getAllByRole('button', { name: 'Browse workspace', expanded: false })).toHaveLength(1)
   expect(screen.getAllByRole('button', { name: 'Skip to navigation' })).toHaveLength(1)
   expect(() => {
     stale('/workspace/explore')
@@ -65,8 +65,8 @@ it('retains native task DOM and draft through map visibility and legacy layout c
   const draft = screen.getByRole('textbox', { name: 'Retained draft' })
   fireEvent.change(draft, { target: { value: 'unsent work' } })
   expect(screen.queryByRole('complementary', { name: 'Workspace map' })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Browse workspace' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Hide workspace navigation' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Browse workspace', expanded: false }))
+  fireEvent.click(screen.getByRole('button', { name: 'Browse workspace', expanded: true }))
   expect(screen.queryByRole('complementary', { name: 'Workspace map' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Skip to navigation' }))
   expect(screen.getByRole('searchbox', { name: 'Find a page or item' })).toHaveFocus()
@@ -174,12 +174,12 @@ it('reflows the automatic map default but preserves an explicit expansion and re
   try {
     render(<Surface />)
     const draft = screen.getByRole('textbox', { name: 'Retained draft' })
-    expect(screen.getByRole('button', { name: 'Hide workspace navigation' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Browse workspace', expanded: true })).toBeInTheDocument()
     act(() => {
       wide = false
       media.dispatchEvent(new Event('change'))
     })
-    expect(screen.getByRole('button', { name: 'Browse workspace' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Browse workspace', expanded: false })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Retained draft' })).toBe(draft)
     act(() => {
       wide = true
@@ -191,8 +191,8 @@ it('reflows the automatic map default but preserves an explicit expansion and re
       wide = false
       media.dispatchEvent(new Event('change'))
     })
-    expect(screen.getByRole('button', { name: 'Hide workspace navigation' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Hide workspace navigation' }))
+    expect(screen.getByRole('button', { name: 'Browse workspace', expanded: true })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Browse workspace', expanded: true }))
     fireEvent.click(screen.getByRole('button', { name: 'Skip to navigation' }))
     expect(screen.getByRole('searchbox')).toHaveFocus()
     act(() => {
@@ -203,7 +203,7 @@ it('reflows the automatic map default but preserves an explicit expansion and re
       wide = false
       media.dispatchEvent(new Event('change'))
     })
-    expect(screen.getByRole('button', { name: 'Hide workspace navigation' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Browse workspace', expanded: true })).toBeInTheDocument()
     expect(screen.getByRole('searchbox')).toHaveFocus()
   } finally {
     match.mockRestore()

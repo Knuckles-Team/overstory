@@ -66,7 +66,7 @@ function UserAvatar({
   size: 'sm' | 'md'
 }) {
   return (
-    <Avatar className={size === 'sm' ? 'size-7 rounded-md' : 'size-8 rounded-md'}>
+    <Avatar aria-hidden="true" className={size === 'sm' ? 'size-7 rounded-md' : 'size-8 rounded-md'}>
       <AvatarImage src={avatarSrc} alt="" decorative />
       <AvatarFallback className="rounded-md text-xs">{initialsOf(displayName)}</AvatarFallback>
     </Avatar>
@@ -134,7 +134,8 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton
                 size={compact ? 'default' : 'lg'}
-                aria-label={`Account menu for ${displayName}`}
+                // The name contains every visible word, so voice control can target it.
+                aria-label={`Account menu for ${displayName} ${email ?? (identity.needsSignIn ? 'Not signed in' : identity.role)}`}
                 className={
                   compact
                     ? 'min-h-11 w-11 justify-center p-0 data-[state=open]:bg-sidebar-accent'

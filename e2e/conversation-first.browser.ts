@@ -21,7 +21,7 @@ test('default conversation stays reachable at desktop, narrow and short viewport
   const input = page.getByRole('textbox', { name: 'Message input' })
   await expect(input).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Chat & tasks' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Expand chat', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Agent', exact: true, expanded: false })).toHaveCount(0)
   await expect(page.getByRole('complementary', { name: 'Privacy consent' })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Privacy settings' })).toBeHidden()
   await page.getByRole('button', { name: 'Plan from notes' }).click()

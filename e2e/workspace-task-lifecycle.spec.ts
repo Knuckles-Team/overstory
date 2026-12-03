@@ -233,7 +233,7 @@ for (const viewport of [
     await page.goto('/workspace/work')
     await page
       .locator('#workspace-assistant-entry-slot')
-      .getByRole('button', { name: 'Expand chat', exact: true })
+      .getByRole('button', { name: 'Agent', exact: true, expanded: false })
       .click()
     const composer = page.getByRole('textbox', { name: 'Message input' })
     await composer.fill('Investigate the synthetic issue')
@@ -353,7 +353,7 @@ for (const viewport of [
     await page.goto('/workspace/work?task=task-a&run=trace-a')
     await page
       .locator('#workspace-assistant-entry-slot')
-      .getByRole('button', { name: 'Expand chat', exact: true })
+      .getByRole('button', { name: 'Agent', exact: true, expanded: false })
       .click()
     const composer = page.getByRole('textbox', { name: 'Message input' })
     await expect(page.getByRole('button', { name: 'New conversation…', exact: true })).toBeDisabled()

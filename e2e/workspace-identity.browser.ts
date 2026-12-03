@@ -250,7 +250,7 @@ async function checkNarrowTask(page: Page, map: Locator, size: { width: number; 
 
 async function openNarrowMap(page: Page, map: Locator, size: { width: number; height: number }) {
   if (size.width !== 320) return
-  await tabTo(page, page.getByRole('button', { name: 'Browse workspace', exact: true }))
+  await tabTo(page, page.getByRole('button', { name: 'Browse workspace', expanded: false }))
   await page.keyboard.press('Enter')
   await expect(map).toBeVisible()
   await page.setViewportSize({ width: 740, height: 320 })
@@ -260,7 +260,7 @@ async function openNarrowMap(page: Page, map: Locator, size: { width: number; he
 
 async function closeNarrowMap(page: Page, map: Locator, size: { width: number; height: number }) {
   if (size.width !== 320) return
-  await tabTo(page, page.getByRole('button', { name: 'Hide workspace navigation', exact: true }))
+  await tabTo(page, page.getByRole('button', { name: 'Browse workspace', expanded: true }))
   await page.keyboard.press('Enter')
   await page.setViewportSize({ width: 1440, height: 900 })
   await expect(map).not.toBeVisible()
@@ -273,10 +273,10 @@ async function expectClosedAssistant(page: Page) {
   await expect(panel).toBeHidden()
   await expect(page.locator('#chat-message-input')).toHaveCount(1)
   await expect(page.locator('#chat-message-input')).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Focus message input' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Write message' })).toHaveCount(0)
   const expand = page
     .locator('#workspace-assistant-entry-slot')
-    .getByRole('button', { name: 'Expand chat', exact: true })
+    .getByRole('button', { name: 'Agent', exact: true, expanded: false })
   await expect(expand).toBeVisible()
   await expect(expand).toHaveAttribute('aria-expanded', 'false')
   await expect(expand).toHaveAttribute('aria-pressed', 'false')
@@ -292,14 +292,14 @@ async function expectClosedAssistant(page: Page) {
 }
 async function checkNativeAssistant(page: Page) {
   const entry = page.locator('#workspace-assistant-entry-slot')
-  const expand = entry.getByRole('button', { name: 'Expand chat', exact: true })
+  const expand = entry.getByRole('button', { name: 'Agent', exact: true, expanded: false })
   await tabTo(page, expand)
   await page.keyboard.press('Enter')
-  const restore = entry.getByRole('button', { name: 'Restore chat size', exact: true })
+  const restore = entry.getByRole('button', { name: 'Agent', exact: true, expanded: true })
   await expect(restore).toBeFocused()
   await expect(restore).toHaveAttribute('aria-expanded', 'true')
   await expect(restore).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: 'Focus message input' }).click()
+  await page.getByRole('button', { name: 'Write message' }).click()
   await expect(page.getByRole('textbox', { name: 'Message input' })).toBeFocused()
   const panel = page.getByRole('region', { name: 'Workspace assistant' })
   expect(await panel.evaluate((element) => getComputedStyle(element).position)).toBe('static')
@@ -323,7 +323,7 @@ async function checkWorkForeground(page: Page) {
   await expect(panel.getByRole('heading', { name: 'Chat & tasks', exact: true })).toBeVisible()
   await expect(input).toHaveCount(1)
   await expect(input).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Expand chat', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Agent', exact: true, expanded: false })).toHaveCount(0)
   await input.fill('Retained conversation-first draft')
   await input.evaluate((element) => element.setAttribute('data-work-retention', 'original'))
   const options = panel.getByRole('button', { name: 'Message options' })
@@ -340,7 +340,7 @@ async function checkWorkForeground(page: Page) {
   await expectClosedAssistant(page)
   await expect(input).toHaveValue('Retained conversation-first draft')
   await expect(input).toHaveAttribute('data-work-retention', 'original')
-  await page.getByRole('button', { name: 'Expand chat', exact: true }).click()
+  await page.getByRole('button', { name: 'Agent', exact: true, expanded: false }).click()
   await expect(input).toBeVisible()
   await expect(input).toHaveAttribute('data-work-retention', 'original')
 }
@@ -430,7 +430,7 @@ async function checkCompactFocus(page: Page) {
   await page.keyboard.press('Enter')
   await expect(page.getByRole('region', { name: 'Current workspace task' })).toBeFocused()
   if (!mapWasVisible) {
-    const hideNavigation = page.getByRole('button', { name: 'Hide workspace navigation', exact: true })
+    const hideNavigation = page.getByRole('button', { name: 'Browse workspace', expanded: true })
     await tabTo(page, hideNavigation)
     await page.keyboard.press('Enter')
     await expect(map).toBeHidden()

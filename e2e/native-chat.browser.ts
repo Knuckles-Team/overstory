@@ -33,7 +33,7 @@ async function prepare(page: Page, messages: unknown[] = transcript, path = '/wo
     )
   }, messages)
   await page.goto(path)
-  await page.getByRole('button', { name: 'Expand chat', exact: true }).click()
+  await page.getByRole('button', { name: 'Agent', exact: true, expanded: false }).click()
   await expect(page.getByRole('textbox', { name: 'Message input' })).toBeVisible()
 }
 
@@ -158,7 +158,7 @@ test('one native assistant retains draft, controls and context through navigatio
     if (context === 'work') {
       await expect(page.locator('.workspace-chat-layout')).toHaveAttribute('data-conversation-first', 'true')
       await expect(panel.getByRole('heading', { name: 'Chat & tasks', exact: true })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Expand chat', exact: true })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Agent', exact: true, expanded: false })).toHaveCount(0)
       await expect(page.getByRole('heading', { name: 'Tasks and conversations', exact: true })).toBeVisible()
       // Read both edges in one rendered frame after the lazy Work route mounts.
       // Separate browser round trips can straddle its layout/scroll adjustment.
@@ -186,7 +186,7 @@ test('one native assistant retains draft, controls and context through navigatio
     { width: 2560, height: 1080 },
   ]) {
     await page.setViewportSize(size)
-    const restore = page.getByRole('button', { name: 'Restore chat size', exact: true })
+    const restore = page.getByRole('button', { name: 'Agent', exact: true, expanded: true })
     if (await restore.isVisible()) await restore.click()
     await expect(panel).toBeHidden()
     await expect(input).toBeHidden()
@@ -203,10 +203,10 @@ test('one native assistant retains draft, controls and context through navigatio
     expect(taskBox!.height).toBeGreaterThanOrEqual(200)
     await expect(panel.getByRole('log')).toHaveCount(0)
     await expect(page.locator('#workspace-assistant-entry-slot .workspace-assistant-disclosure')).toBeVisible()
-    const expand = page.getByRole('button', { name: 'Expand chat', exact: true })
+    const expand = page.getByRole('button', { name: 'Agent', exact: true, expanded: false })
     await hitTarget(expand)
     await expand.tap()
-    await expect(page.getByRole('button', { name: 'Restore chat size', exact: true })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: 'Agent', exact: true, expanded: true })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
@@ -220,7 +220,7 @@ test('one native assistant retains draft, controls and context through navigatio
     expect(expanded.chatTop).toBeGreaterThanOrEqual(expanded.taskBottom)
     expect(expanded.widthDifference).toBeLessThanOrEqual(1)
     await reachComposerByWheel(page, input)
-    await page.getByRole('button', { name: 'Focus message input' }).click()
+    await page.getByRole('button', { name: 'Write message' }).click()
     await expect(input).toBeFocused()
     await hitTarget(input)
     await page.keyboard.press('Escape')
@@ -252,7 +252,7 @@ test('retained legacy private routes keep the native dock reachable at short and
   await prepare(page)
   for (const path of ['/overview', '/files']) {
     await page.goto(path)
-    await page.getByRole('button', { name: 'Expand chat', exact: true }).click()
+    await page.getByRole('button', { name: 'Agent', exact: true, expanded: false }).click()
     for (const size of [
       { width: 740, height: 320 },
       { width: 320, height: 740 },
@@ -266,7 +266,7 @@ test('retained legacy private routes keep the native dock reachable at short and
       if ((await options.isVisible()) && (await options.getAttribute('aria-expanded')) === 'false')
         await options.click()
       await hitTarget(page.getByRole('button', { name: 'Attach image files' }))
-      await page.getByRole('button', { name: 'Focus message input' }).click()
+      await page.getByRole('button', { name: 'Write message' }).click()
       await expect(input).toBeFocused()
       await expect(input).toHaveValue('Legacy private route draft')
       await expect(page.locator('#chat-panel-toggle')).toHaveCount(0)
@@ -297,11 +297,11 @@ test('retained long transcript keeps its real scrolling child and scroll-to-late
     { width: 320, height: 740 },
   ]) {
     await page.setViewportSize(size)
-    const restore = page.getByRole('button', { name: 'Restore chat size', exact: true })
+    const restore = page.getByRole('button', { name: 'Agent', exact: true, expanded: true })
     if (await restore.isVisible()) await restore.click()
     await expect(panel.getByRole('log')).toHaveCount(0)
     await expect(input).toBeHidden()
-    await page.getByRole('button', { name: 'Expand chat', exact: true }).click()
+    await page.getByRole('button', { name: 'Agent', exact: true, expanded: false }).click()
     await expect(transcriptElement).toHaveAttribute('data-retained-transcript', 'true')
     await expect(input).toHaveValue('Retained alongside a long transcript')
     const scroller = transcriptElement.locator(':scope > div').first()
@@ -321,7 +321,7 @@ test('retained long transcript keeps its real scrolling child and scroll-to-late
       .toBeLessThan(3)
     await transcriptElement.getByRole('button', { name: 'Read evidence', exact: true }).first().focus()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('button', { name: 'Expand chat', exact: true })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Agent', exact: true, expanded: false })).toBeFocused()
     await expect(panel.getByRole('log')).toHaveCount(0)
     await expect(transcriptElement).toHaveAttribute('data-retained-transcript', 'true')
   }
@@ -351,11 +351,11 @@ test('contextual activity survives closing and live SWE stop stays reachable wit
   await page.getByRole('textbox', { name: 'Message input' }).fill('synthetic command')
   await page.getByRole('button', { name: 'Send message', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Stop SWE session' })).toBeVisible()
-  await page.getByRole('button', { name: 'Restore chat size', exact: true }).click()
+  await page.getByRole('button', { name: 'Agent', exact: true, expanded: true }).click()
   await expect(page.locator('#workspace-assistant')).toBeHidden()
   await expect(page.locator('#workspace-assistant-entry-slot')).toContainText('Developer workspace session active.')
   await page.setViewportSize({ width: 320, height: 740 })
-  await page.getByRole('button', { name: 'Expand chat', exact: true }).click()
+  await page.getByRole('button', { name: 'Agent', exact: true, expanded: false }).click()
   await expect(page.getByRole('button', { name: 'Message options' })).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByText('Developer workspace mode', { exact: true })).toBeVisible()
   await expect(page.getByText('Developer workspace session active.', { exact: true })).toBeVisible()
@@ -372,7 +372,7 @@ test('contextual activity survives closing and live SWE stop stays reachable wit
 test('contextual approval cue follows the existing review arrival, disclosure and decision', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await prepare(page)
-  await page.getByRole('button', { name: 'Restore chat size', exact: true }).click()
+  await page.getByRole('button', { name: 'Agent', exact: true, expanded: true }).click()
   const review = page.getByRole('button', { name: 'Review required approval' })
   await expect(review).toHaveCount(0)
   await page.evaluate(() => {
@@ -403,7 +403,7 @@ test('contextual approval cue follows the existing review arrival, disclosure an
   await expect(page.getByRole('group', { name: 'Required approval' })).toBeFocused()
   await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: 'Expand chat', exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Agent', exact: true, expanded: false })).toBeFocused()
   await expect(review).toBeVisible()
   await review.click()
   await page.getByRole('button', { name: 'Reject', exact: true }).click()
@@ -429,8 +429,8 @@ test('fresh secondary workspace entries do not autofocus or scroll down to the c
       contentType: 'image/png',
     })
   }
-  await page.getByRole('button', { name: 'Expand chat', exact: true }).click()
-  await page.getByRole('button', { name: 'Focus message input' }).click()
+  await page.getByRole('button', { name: 'Agent', exact: true, expanded: false }).click()
+  await page.getByRole('button', { name: 'Write message' }).click()
   await expect(page.getByRole('textbox', { name: 'Message input' })).toBeFocused()
 })
 
@@ -508,7 +508,7 @@ test('native composer and task remain reachable with enlarged text at narrow and
       )
       .toBe(true)
     await input.focus()
-    const expand = page.getByRole('button', { name: 'Restore chat size', exact: true })
+    const expand = page.getByRole('button', { name: 'Agent', exact: true, expanded: true })
     for (const [control, key] of [
       [options, 'Tab'],
       [expand, 'Shift+Tab'],
