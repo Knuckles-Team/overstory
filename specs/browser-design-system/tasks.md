@@ -285,7 +285,8 @@ Metadata guard tests preserve this distinction; they are not feature-acceptance 
 - [ ] T083 OVERSTORY-DESIGN-R002.4 Add `DOMAIN_THEMES`, the `data-domain` attribute and the Settings choice.
 - [ ] T084 OVERSTORY-DESIGN-R003.1 Add palette keyboard selection, actions, recents and saved views.
 - [ ] T085 [P] OVERSTORY-DESIGN-R003.2 Add the shortcut registry, the go-to sequences and the sheet.
-- [ ] T086 [P] OVERSTORY-DESIGN-R006.1 Add `undoable` and adopt it for disabling an MCP server.
+- [ ] T086 [P] OVERSTORY-DESIGN-R006.1 Add `undoable` and adopt it for removing a saved view.
+- [ ] T090 OVERSTORY-DESIGN-R006.1 Replace the remaining confirmations for reversible actions, starting with disabling an MCP server in `SkillsView`.
 - [ ] T087 [P] OVERSTORY-DESIGN-R006.2 Add saved views and the Explore Save view control.
 - [ ] T088 OVERSTORY-DESIGN-R003.3 Fix the reported names and colors; bind the per-screen accessibility run.
 - [ ] T089 OVERSTORY-DESIGN-R010.1 Bind the workspace budgets and fix any regression in the owning component.
