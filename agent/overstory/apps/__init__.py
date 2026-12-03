@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter
@@ -66,6 +67,12 @@ def anonymous_read_routes(apps: list[AppBackend] | None = None) -> frozenset[str
     return frozenset(routes)
 
 
+def _dist_path() -> Path:
+    """The built web assets, where the build copies the city operations list."""
+
+    return Path(__file__).resolve().parent.parent / 'dist'
+
+
 def default_apps() -> list[AppBackend]:
     """The apps this WebUI hosts.
 
@@ -78,6 +85,7 @@ def default_apps() -> list[AppBackend]:
 
     from ..host import served, unavailable
     from .city import CityGateway, build_city_router
+    from .city.operations import load_city_operations
     from .markets import EngineGateway, build_markets_router
 
     def gateway() -> EngineGateway:
@@ -95,7 +103,12 @@ def default_apps() -> list[AppBackend]:
         ),
         AppBackend(
             app_id='city',
-            router=build_city_router(CityGateway(invoke=served)),
+            router=build_city_router(
+                CityGateway(
+                    invoke=served,
+                    operations=load_city_operations(_dist_path()),
+                )
+            ),
             available=lambda: True,
             anonymous_reads=('status', 'fleet', 'layout'),
             unavailable_reason=(

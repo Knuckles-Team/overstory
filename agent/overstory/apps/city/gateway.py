@@ -34,6 +34,8 @@ failure.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
@@ -43,6 +45,7 @@ from typing import Any
 from fastapi import HTTPException
 
 from ...host import bound_actor
+from .operations import CityOperation, strip_secret_keys
 
 #: How long a normalized fleet read is trusted (browser boots may run on a
 #: read up to this old; the age is reported, never hidden).
@@ -95,6 +98,12 @@ LAYOUT_WRITE_OP = 'fleet.layout.overrides.write'
 PRESENCE_READ_OP = 'fleet.city.presence'
 PRESENCE_HEARTBEAT_OP = 'fleet.city.presence.heartbeat'
 
+#: One allowlisted call is bounded; past it the reply is the stated 504.
+INVOKE_TIMEOUT_S = 10.0
+
+#: The one allowlisted operation whose answer is cached (R006).
+CACHED_OPERATION = CATALOG_OPERATION
+
 #: A single layout write is bounded; past this it counts as unavailable
 #: (the edit is not saved and nothing changes locally).
 LAYOUT_WRITE_TIMEOUT_S = 10.0
@@ -122,6 +131,22 @@ _UNVERIFIED_PRINCIPAL = 'unverified'
 
 class CityUnavailable(Exception):
     """The fleet catalog, or the capability a route needs, is not available."""
+
+
+class CityOpNotAllowed(Exception):
+    """The operation is not in the package allowlist (the reply is 403)."""
+
+
+class CityTimeout(Exception):
+    """An allowlisted call outran its bound (the reply is 504)."""
+
+
+class CityRefused(Exception):
+    """Arbora refused an allowlisted call with a typed code (the reply is 409)."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
 
 
 @dataclass(frozen=True)
@@ -382,8 +407,15 @@ class CityGateway:
         fresh_read_deadline_s: float = FRESH_READ_DEADLINE_S,
         layout_ttl_s: float = LAYOUT_TTL_S,
         layout_write_timeout_s: float = LAYOUT_WRITE_TIMEOUT_S,
+        operations: tuple[CityOperation, ...] | None = None,
+        invoke_timeout_s: float = INVOKE_TIMEOUT_S,
     ) -> None:
         self._invoke = invoke
+        self._operations = operations
+        self._allowed = frozenset(o.op for o in operations or ())
+        self._invoke_timeout_s = invoke_timeout_s
+        self._catalog_cache: dict[tuple[str, str, str], tuple[Any, float]] = {}
+        self._catalog_inflight: dict[tuple[str, str, str], asyncio.Task[Any]] = {}
         self._cache_ttl_s = cache_ttl_s
         self._clock = clock
         self._concurrency = max(1, concurrency)
@@ -396,6 +428,72 @@ class CityGateway:
         self._layout_cache: dict[tuple[str, str], tuple[LayoutRead, float]] = {}
         self._layout_inflight: dict[tuple[str, str], asyncio.Task[LayoutRead]] = {}
         self._fan_out_lock: asyncio.Semaphore | None = None
+
+    @property
+    def operations_loaded(self) -> bool:
+        """Whether a valid allowlist was loaded at startup."""
+
+        return self._operations is not None
+
+    async def invoke_allowed(self, op: str, params: dict[str, Any]) -> Any:
+        """Call one allowlisted operation as the bound actor (R006).
+
+        An operation outside the allowlist raises :class:`CityOpNotAllowed`
+        and calls nothing. ``fleet.catalog.list`` is cached for 60 s per
+        verified principal, tenant and canonical params; its cold read is
+        single flight. No other operation is cached. The result is stripped
+        of credential-named keys (R006.1).
+        """
+
+        if self._operations is None:
+            raise CityUnavailable('The city operations list is not available')
+        if op not in self._allowed:
+            raise CityOpNotAllowed(op)
+        if op != CACHED_OPERATION:
+            return strip_secret_keys(await self._bounded(op, params))
+        digest = hashlib.sha256(
+            json.dumps(params, sort_keys=True, separators=(',', ':')).encode()
+        ).hexdigest()
+        principal, tenant = _cache_key()
+        key = (principal, tenant, digest)
+        cached = self._catalog_cache.get(key)
+        if cached is not None and self._clock() - cached[1] < self._cache_ttl_s:
+            return strip_secret_keys(cached[0])
+        task = self._catalog_inflight.get(key)
+        if task is None:
+            task = asyncio.create_task(self._bounded(op, params))
+            self._catalog_inflight[key] = task
+            task.add_done_callback(self._catalog_done(key))
+        value = await asyncio.shield(task)
+        self._catalog_cache[key] = (value, self._clock())
+        return strip_secret_keys(value)
+
+    def _catalog_done(
+        self, key: tuple[str, str, str]
+    ) -> Callable[[asyncio.Task[Any]], None]:
+        def done(task: asyncio.Task[Any]) -> None:
+            if self._catalog_inflight.get(key) is task:
+                self._catalog_inflight.pop(key, None)
+            if not task.cancelled():
+                task.exception()
+
+        return done
+
+    async def _bounded(self, op: str, params: dict[str, Any]) -> Any:
+        """One upstream call under the bound, its failures mapped to the three
+        stated outcomes: unavailable, refused with a code, or timed out."""
+
+        try:
+            async with asyncio.timeout(self._invoke_timeout_s):
+                return await self._invoke(op, params)
+        except TimeoutError as error:
+            raise CityTimeout(op) from error
+        except HTTPException as error:
+            if error.status_code in (501, 503):
+                raise CityUnavailable('The operation is not available') from error
+            raise CityRefused(str(error.detail)) from error
+        except Exception as error:
+            raise CityUnavailable('The operation is not available') from error
 
     async def fleet(
         self, principal: str | None = None, tenant: str | None = None
