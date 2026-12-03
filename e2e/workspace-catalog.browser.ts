@@ -92,7 +92,8 @@ test('catalog definitions share deep links, keyboard search and native history a
   await page.getByRole('combobox', { name: 'Motion', exact: true }).selectOption('reduce')
   await page.getByRole('combobox', { name: 'Surfaces', exact: true }).selectOption('glass')
   await page.keyboard.press('Escape')
-  await expect(catalog).toHaveCSS('backdrop-filter', 'blur(16px) saturate(1.15)')
+  // spec: OVERSTORY-DESIGN-R002.3 — glass is chrome only; the catalog is a content container and never blurs.
+  await expect(catalog).toHaveCSS('backdrop-filter', 'none')
   const inspect = catalog.getByRole('link', { name: 'tool: Summarize' })
   await expect(inspect).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
   await expect(inspect).toHaveCSS('background-color', 'rgba(184, 207, 185, 0.64)')

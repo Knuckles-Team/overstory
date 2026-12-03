@@ -70,7 +70,7 @@ for (const { width, theme } of viewports) {
 
     // --- profile modal confirmation -----------------------------------------
     await page.goto('/')
-    await page.getByRole('button', { name: /Account menu/ }).click()
+    await page.locator('button[data-sidebar="menu-button"][aria-haspopup="menu"]').click()
     await page.getByRole('menuitem', { name: 'Profile' }).click()
     const dialog = page.getByRole('dialog', { name: 'Profile' })
     await expect(dialog).toBeVisible()
@@ -78,6 +78,6 @@ for (const { width, theme } of viewports) {
     // The dialog owns focus and Escape returns it to the trigger.
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /Account menu/ })).toBeFocused()
+    await expect(page.locator('button[data-sidebar="menu-button"][aria-haspopup="menu"]')).toBeFocused()
   })
 }

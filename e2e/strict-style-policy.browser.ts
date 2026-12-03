@@ -33,7 +33,8 @@ test('shell load raises no style or font policy violation (T012)', async ({ page
   await useSyntheticWorkspace(page)
   const response = await page.goto('/chat')
   expect(response?.headers()['content-security-policy']).toMatch(/style-src-elem 'self' 'nonce-/)
-  await expect(page.getByRole('button', { name: /Account menu/ })).toBeVisible()
+  // spec: OVERSTORY-DESIGN-R003.3 - the account trigger is named by its visible words, so it is found by role and menu popup.
+  await expect(page.locator('button[data-sidebar="menu-button"][aria-haspopup="menu"]')).toBeVisible()
   expect(styleOrFont(await violations(page))).toEqual([])
 })
 
@@ -64,7 +65,7 @@ test('a dialog, a select and a toast raise no style or font violation (T013)', a
   await expect(page.getByRole('option', { name: 'Synthetic B' })).toBeHidden()
 
   // Dialog: the profile dialog opens from the account menu.
-  await page.getByRole('button', { name: /Account menu/ }).click()
+  await page.locator('button[data-sidebar="menu-button"][aria-haspopup="menu"]').click()
   await page.getByRole('menuitem', { name: 'Profile' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
