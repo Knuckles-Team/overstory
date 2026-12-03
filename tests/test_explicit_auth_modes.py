@@ -201,12 +201,9 @@ def test_exported_anonymous_read_routes_are_exact_and_generated(monkeypatch):
     from overstory.apps import AppBackend, anonymous_read_routes
 
     routes = exported_anonymous_read_routes()
-    assert {
-        '/api/apps',
-        '/api/apps/city/status',
-        '/api/apps/city/fleet',
-        '/api/apps/city/layout',
-    } <= routes
+    assert {'/api/apps', '/api/apps/city/status'} <= routes
+    # The city's fleet and layout reads left with the package cutover.
+    assert not {'/api/apps/city/fleet', '/api/apps/city/layout'} & routes
     # Exact paths only, all accepted by the one policy, none under a reserved prefix.
     policy = AnonymousReadPolicy(routes)
     for path in routes:

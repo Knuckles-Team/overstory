@@ -5,31 +5,29 @@ This page fixes the palette, the rendering approach, the scale and proportion
 sheets, the architectural vocabulary per district archetype, and the lighting
 moods. The machine-readable half of this guide — the palette with token
 provenance, the archetype vocabulary, the trim-sheet layout, the budgets and
-the material sets — lives in [`src/lib/scene3d/palette.ts`](https://github.com/Knuckles-Team/overstory/blob/main/src/lib/scene3d/palette.ts),
-and the asset lock check
-(`src/lib/scene3d/__tests__/assets.test.ts::style_guide_conformance`)
-verifies the locked assets against it. The page and the module are one
-direction: change one, the check breaks the other.
+the material sets — lives with the city engine in the
+[arbora-city](https://github.com/Knuckles-Team/arbora-city) package, whose
+asset lock check verifies the locked assets against it.
 
 Stylized is not flat-colour. Every surface still carries the physically based
 materials of R012.2 (an authored base-colour map — the shared trim sheet — on
 a standard material) and the lighting of R012.1. The material audit
-(`src/lib/scene3d/audit.ts::materialAudit`) enforces that on the live scene
+(`arbora-city:src/engine/scene3d/audit.ts::materialAudit`) enforces that on the live scene
 graph.
 
 ## Scale and grid
 
 - **1 unit = 1 metre.** Nothing in the scene is scaled for looks.
-- **Characters are 1.75 m** — the shared rig (`src/lib/scene3d/characters.ts`)
+- **Characters are 1.75 m** — the shared rig (`arbora-city:src/engine/scene3d/characters.ts`)
   binds at that height, and its proportion sheet below pins the readable
   parts.
 - **Modular grid cells.** Plots are 1×1 cells (7 m wide on the 10 m street
   grid) and 2×2 for the larger landmarks. The city layout
-  (`src/apps/city/core/layout.ts`) places every building on that grid;
+  (`arbora-city:src/engine/core/layout.ts`) places every building on that grid;
   off-grid placement is a review finding, not a style.
 - **Roads are 10 m grid runs** (two 2.6 m lane pairs with a centre line),
   kerbed, with crosswalk bands at every intersection — the road tile
-  generator (`src/lib/scene3d/generators/roads.ts`) emits the ribbon, kerbs
+  generator (`arbora-city:src/engine/scene3d/generators/roads.ts`) emits the ribbon, kerbs
   and zebra bands as one asset.
 
 ## Palette
@@ -91,7 +89,7 @@ above — never a different body per role.
 ## Architectural vocabulary
 
 The per-archetype kit below is the art direction; the building generator
-(`src/lib/scene3d/generators/buildings.ts`) implements exactly it, and the
+(`arbora-city:src/engine/scene3d/generators/buildings.ts`) implements exactly it, and the
 asset lock cross-checks the two. Floor height, parapet and window band are
 fixed per archetype; the seed varies the bay rhythm and the panel insets,
 never the vocabulary.
@@ -113,23 +111,23 @@ macro variation breaking visible tiling.
 
 | Piece | Nominal size | Source |
 |---|---|---|
-| Character | 1.75 m tall | `src/lib/scene3d/characters.ts` |
-| Streetlamp | 3.2 m pole, 0.16 m head | `src/lib/scene3d/generators/props.ts` |
-| Tree | 0.9–1.1 m trunk, ~1.8 m crown | `src/lib/scene3d/generators/props.ts` |
-| Bench | 1.6 × 0.45 m | `src/lib/scene3d/generators/props.ts` |
-| Sign | 0.7 × 0.45 m on a 1.1 m post | `src/lib/scene3d/generators/props.ts` |
-| Bin | 0.16 m radius, 0.5 m tall | `src/lib/scene3d/generators/props.ts` |
-| Road tile | 10 m run, 2.6 m lane pair | `src/lib/scene3d/generators/roads.ts` |
-| Plot | 7 m wide on the 10 m grid | `src/apps/city/core/layout.ts` |
-| Crosswalk band | 0.9 m deep, 4 zebra stripes | `src/lib/scene3d/generators/roads.ts` |
+| Character | 1.75 m tall | `arbora-city:src/engine/scene3d/characters.ts` |
+| Streetlamp | 3.2 m pole, 0.16 m head | `arbora-city:src/engine/scene3d/generators/props.ts` |
+| Tree | 0.9–1.1 m trunk, ~1.8 m crown | `arbora-city:src/engine/scene3d/generators/props.ts` |
+| Bench | 1.6 × 0.45 m | `arbora-city:src/engine/scene3d/generators/props.ts` |
+| Sign | 0.7 × 0.45 m on a 1.1 m post | `arbora-city:src/engine/scene3d/generators/props.ts` |
+| Bin | 0.16 m radius, 0.5 m tall | `arbora-city:src/engine/scene3d/generators/props.ts` |
+| Road tile | 10 m run, 2.6 m lane pair | `arbora-city:src/engine/scene3d/generators/roads.ts` |
+| Plot | 7 m wide on the 10 m grid | `arbora-city:src/engine/core/layout.ts` |
+| Crosswalk band | 0.9 m deep, 4 zebra stripes | `arbora-city:src/engine/scene3d/generators/roads.ts` |
 
 Readability bar: a character at the building-zoom label distance is at least
-12 CSS px (the label floor, `src/lib/scene3d/labels.ts`); anything smaller is
+12 CSS px (the label floor, `arbora-city:src/engine/scene3d/labels.ts`); anything smaller is
 a distance the camera does not serve, not a proportion to shrink.
 
 ## Lighting moods
 
-One sun, driven by the scene clock (`src/lib/scene3d/pipeline.ts::sunFromClock`).
+One sun, driven by the scene clock (`arbora-city:src/engine/scene3d/pipeline.ts::sunFromClock`).
 The moods are windows of that clock — the e2e scene-fidelity harness
 (`e2e/scene-fidelity.browser.ts`, R012.9) captures the golden viewpoints at
 each mood's pinned clock; those captures are the reference renders for this
@@ -154,30 +152,14 @@ under a license the allowlist accepts — permissive licenses only:
 **MIT, Apache-2.0, CC0-1.0, CC-BY-4.0, Unlicense.**
 
 Every locked asset records its recipe (or tool calls), inputs, tool versions
-and content hash in the asset lock, so any asset regenerates. The asset lock
-today is `public/city-assets/manifest.json` (twelve reviewed recipes),
-verified by `scripts/scene-assets.mjs --check`; the character rig lock
-lands with the city renderer rebuild and checks its license against this
-allowlist.
+and content hash in the asset lock, so any asset regenerates. The asset lock, its
+recipes and its check live in the arbora-city package.
 
 ## Contributor guide: producing assets
 
-**Route 1 — the procedural generators.** The kit is
-`src/lib/scene3d/generators/` (buildings, road tiles, street furniture, the
-shared mulberry32). To add a recipe:
-
-1. Extend a generator (or add a new one behind
-   `src/lib/scene3d/generators/index.ts`) so the same seed always produces
-   the same asset, within the family's triangle budget
-   (`ASSET_BUDGETS` in `palette.ts`), with UVs inside your trim-sheet band.
-2. Add the recipe to `public/city-assets/manifest.json` with its seed and
-   budget.
-3. Run `node scripts/scene-assets.mjs --write-hashes`, then `--check` — the
-   runner bundles the real kit (esbuild) and regenerates every entry. Review
-   the hash diff before committing: a hash that moves without a reviewed
-   geometry change is a bug.
-4. The bound tests (`seeded_generators_within_budget`,
-   `style_guide_conformance`) and the manifest check are the gate.
+**Route 1 — the procedural generators.** The generators, the recipe
+manifest and the runner that regenerates and checks every entry live in the
+arbora-city package; follow its contributor guide.
 
 **Route 2 — the craft-suite app tools.** Reached through Arbora: the
 material and texture apps author the PBR texture sets and atlases (the trim
@@ -195,8 +177,8 @@ way geometry gets into the city.
 
 ## Caller chain
 
-A 3D surface renderer (first consumer `src/apps/city/core/render3d/`) consumes
-this guide through the shared scene pipeline `src/lib/scene3d/`, which owns
-the passes, the quality tiers and the audits. The city scene module assembles
-the real composer (SSAO, bloom, FXAA) and hands it to the pipeline; the
-palette, the archetypes and the moods above are what that module renders.
+The city renderer of the arbora-city package consumes this guide through
+its own scene pipeline, which owns the passes, the quality tiers and the
+audits. Overstory mounts that engine on `/apps/city`; the knowledge-graph 3D
+view (`src/components/knowledge-graph-3d/scene.ts`) is the only 3D scene
+Overstory renders itself.

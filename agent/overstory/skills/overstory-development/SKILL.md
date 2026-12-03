@@ -218,14 +218,9 @@ skips `mkdocs build --strict` unless it also touches `docs/` or `mkdocs.yml`.
 
 ## Blender asset creation (city kit)
 
-Authoring the city asset kit in Blender through the `blender` MCP server —
-setup, the transform/depsgraph conventions, the family factory with
-export-time QA, glTF export contract, the multi-angle review protocol and
-the packaging/license gate — is documented in
-[references/blender-asset-pipeline.md](references/blender-asset-pipeline.md).
-Read it before authoring, fixing or re-exporting any kit family. Its rules
-implement the [asset-pack authoring protocol](../../specs/arbora-city/asset-pack.md#asset-authoring-and-validation-protocol)
-and constitution article R-G10.
+The city asset kit, its Blender pipeline and its authoring protocol belong
+to the arbora-city repository (its `skills/arbora-city-kit/` skill).
+Overstory only serves the built kit under `/city-kit/`.
 
 ## Skill packaging
 
