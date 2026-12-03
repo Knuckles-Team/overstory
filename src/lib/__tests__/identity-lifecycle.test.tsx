@@ -1,4 +1,8 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { reclaimDraft, retireDraft } from '@/lib/chat-draft-stash'
+import { useIdentityScopedQueryCache } from '@/lib/identity-query-cache'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { invoke } from '@/lib/arbora-api/invoke'
@@ -256,5 +260,80 @@ describe('mounted identity lifecycle', () => {
     })
     expect(screen.getByTestId('identity')).toHaveTextContent('true:local:reader')
     failure.mockRestore()
+  })
+})
+
+describe('session renewal', () => {
+  it('clears the query cache before the new identity or mode makes a request', async () => {
+    const client = new QueryClient()
+    const seen: { subject: string; cached: unknown }[] = []
+    function Scoped() {
+      const { identity, loading } = useIdentity()
+      useIdentityScopedQueryCache(client, identity, loading)
+      useEffect(() => {
+        // A child request effect: it runs before any parent effect.
+        if (!loading) seen.push({ subject: identity.userKey, cached: client.getQueryData(['private']) })
+      }, [identity.userKey, identity.raw?.mode, loading])
+      return null
+    }
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(signedIn()))
+      .mockResolvedValueOnce(Response.json({ ...signedIn(), subject: 'second-user' }))
+      .mockResolvedValueOnce(Response.json({ ...signedIn(), subject: 'second-user', mode: 'none' }))
+    vi.stubGlobal('fetch', fetcher)
+    render(<Scoped />)
+    await waitFor(() => {
+      expect(seen.at(-1)?.subject).toBe('fixture-user')
+    })
+    client.setQueryData(['private'], 'first-user-data')
+
+    await act(async () => {
+      invalidateIdentity()
+    })
+    await waitFor(() => {
+      expect(seen.at(-1)?.subject).toBe('second-user')
+    })
+    expect(seen.at(-1)?.cached).toBeUndefined()
+    expect(client.getQueryCache().getAll()).toHaveLength(0)
+
+    client.setQueryData(['private'], 'second-user-data')
+    await act(async () => {
+      invalidateIdentity()
+    })
+    await waitFor(() => {
+      expect(fetcher).toHaveBeenCalledTimes(3)
+    })
+    await waitFor(() => {
+      expect(client.getQueryData(['private'])).toBeUndefined()
+    })
+  })
+
+  it('keeps the cache while the same identity renews', async () => {
+    const client = new QueryClient()
+    function Scoped() {
+      const { identity, loading } = useIdentity()
+      useIdentityScopedQueryCache(client, identity, loading)
+      return <output data-testid="same">{loading ? 'loading' : identity.userKey}</output>
+    }
+    const fetcher = vi.fn().mockImplementation(() => Promise.resolve(Response.json(signedIn())))
+    vi.stubGlobal('fetch', fetcher)
+    render(<Scoped />)
+    await waitFor(() => expect(screen.getByTestId('same')).toHaveTextContent('fixture-user'))
+    client.setQueryData(['private'], 'same-user-data')
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    await waitFor(() => {
+      expect(fetcher).toHaveBeenCalledTimes(2)
+    })
+    expect(client.getQueryData(['private'])).toBe('same-user-data')
+  })
+
+  it('holds an unsent draft for the same owner only', () => {
+    retireDraft('owner-a', 'unsent')
+    expect(reclaimDraft('owner-a')).toBe('unsent')
+    expect(reclaimDraft('owner-b')).toBe('')
+    expect(reclaimDraft('owner-a')).toBe('')
   })
 })

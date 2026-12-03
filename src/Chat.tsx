@@ -10,6 +10,7 @@
  * - Local storage persistence and URL-based conversation routing.
  */
 
+import { reclaimDraft, retireDraft } from './lib/chat-draft-stash'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation'
@@ -1058,7 +1059,9 @@ const OwnedChat = ({
   focusOnMount = true,
   compactStatusTarget,
 }: ChatProps & { ownerKey: string; role: Role }) => {
-  const [input, setInput] = useState('')
+  const [input, setInput] = useState(() => reclaimDraft(ownerKey))
+  const inputRef = useRef(input)
+  inputRef.current = input
   const [composerOptionsOpen, setComposerOptionsOpen] = useState(false)
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState<number>(0)
@@ -1184,13 +1187,26 @@ const OwnedChat = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   // Drafts and attachments are scoped to the observed conversation owner too.
+  const scopeRef = useRef<string | null>(null)
   useLayoutEffect(() => {
-    setInput('')
+    const scope = JSON.stringify([userKey, requestConversationId])
+    const changed = scopeRef.current !== null && scopeRef.current !== scope
+    scopeRef.current = scope
+    // First mount keeps a draft reclaimed for this same owner after re-authentication.
+    if (changed) setInput('')
     setAttachments([])
     setSuggestions([])
     setSweSessionId(null)
     setSweBackend('')
   }, [userKey, requestConversationId])
+
+  // Hold an unsent draft for this owner while the chat is unmounted (expiry, sign-in).
+  useEffect(
+    () => () => {
+      retireDraft(ownerKey, inputRef.current)
+    },
+    [ownerKey],
+  )
 
   // Persist the separate developer workspace selection.
   useEffect(() => {

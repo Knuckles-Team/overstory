@@ -24,6 +24,7 @@
 
 import { useMemo, Suspense, lazy, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useIdentityScopedQueryCache } from './lib/identity-query-cache'
 import { AppSidebar } from './components/app-sidebar.tsx'
 import { AuthModeBanner } from './components/AuthModeBanner.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
@@ -67,7 +68,8 @@ import { WebMcpProvider, WorkspaceWebMcpControl } from './lib/webmcp/provider.ts
 const ObjectView = lazy(() => import('./components/views/ObjectView'))
 
 /**
- * Global React Query client instance for managing server state.
+ * Global React Query client instance for managing server state. It is cleared
+ * whenever the signed-in identity or auth mode changes (useIdentityScopedQueryCache).
  */
 const queryClient = new QueryClient()
 
@@ -477,6 +479,7 @@ export default function App() {
     identityLoading,
     routeAccessDenied,
   } = useRouteState()
+  useIdentityScopedQueryCache(queryClient, identity, identityLoading)
 
   const baseSelection = useMemo<PageContextSelection[]>(
     () => (isObjectDetail && objectId ? [{ kind: 'ontology-object', id: objectId, label: objectId }] : []),

@@ -69,10 +69,10 @@ const ATTENDED_ARM_CLIENT: AttendedArmClient = {
   revoke: vi.fn(async () => undefined),
 }
 
-function Surface({ route = '/graph' }: { route?: string }) {
+function Surface({ route = '/graph', identity = IDENTITY }: { route?: string; identity?: Identity }) {
   return (
     <PageContextProvider route={route} view="graph">
-      <WebMcpProvider identity={IDENTITY} attendedArmClient={ATTENDED_ARM_CLIENT} isAttendedGesture={() => true}>
+      <WebMcpProvider identity={identity} attendedArmClient={ATTENDED_ARM_CLIENT} isAttendedGesture={() => true}>
         <main>Application</main>
       </WebMcpProvider>
     </PageContextProvider>
@@ -237,6 +237,50 @@ describe('WebMCP provider remote projection', () => {
       expect(socket.close).toHaveBeenCalled()
       expect(signals.slice(0, 2).every((signal) => signal.aborted)).toBe(true)
     })
+  })
+
+  // spec: OVERSTORY-IDENTITY-R010
+  it('closes the socket and retires tools on an identity change, then reconnects as the new identity', async () => {
+    const signals: AbortSignal[] = []
+    installModelContext((_tool, options) => {
+      if (options?.signal) signals.push(options.signal)
+      return Promise.resolve()
+    })
+    const rendered = render(<Surface />)
+    await waitFor(() => {
+      expect(signals).toHaveLength(2)
+    })
+    const first = await armAndOpen()
+
+    const next: Identity = { ...IDENTITY, userKey: 'operator-2', raw: { ...IDENTITY.raw!, subject: 'operator-2' } }
+    rendered.rerender(<Surface identity={next} />)
+
+    await waitFor(() => {
+      expect(first.close).toHaveBeenCalled()
+      expect(signals.slice(0, 2).every((signal) => signal.aborted)).toBe(true)
+      expect(TestSocket.instances).toHaveLength(2)
+    })
+    expect(TestSocket.instances[1]).not.toBe(first)
+    expect(signals.slice(2).some((signal) => !signal.aborted)).toBe(true)
+  })
+
+  // spec: OVERSTORY-IDENTITY-R010
+  it('closes the socket and opens none on a change into no-auth mode', async () => {
+    installModelContext(() => Promise.resolve())
+    const rendered = render(<Surface />)
+    const first = await armAndOpen()
+
+    const none: Identity = {
+      ...IDENTITY,
+      ssoConfigured: false,
+      raw: { ...IDENTITY.raw!, mode: 'none', authenticated: false },
+    }
+    rendered.rerender(<Surface identity={none} />)
+
+    await waitFor(() => {
+      expect(first.close).toHaveBeenCalled()
+    })
+    expect(TestSocket.instances).toHaveLength(1)
   })
 
   it('does not offer remote control without a verified SSO session', () => {

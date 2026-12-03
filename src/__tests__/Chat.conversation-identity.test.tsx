@@ -880,3 +880,26 @@ it('explains the first task and fills an example draft without sending or overwr
   expect(input).toHaveValue('Summarize the text below and list its key points:\n\n')
   expect(sentBodies).toHaveLength(0)
 })
+
+// spec: OVERSTORY-IDENTITY-R010
+describe('unsent draft across re-authentication', () => {
+  async function typeDraftThenUnmount() {
+    caller.userKey = 'subject-a'
+    const first = renderWithProviders(<Chat pageContext={pageContext} />)
+    await first.user.type(await screen.findByRole('textbox', { name: /message input/i }), 'unsent thought')
+    first.unmount()
+  }
+
+  it('restores the draft only to the same subject', async () => {
+    await typeDraftThenUnmount()
+    renderWithProviders(<Chat pageContext={pageContext} />)
+    expect(await screen.findByRole('textbox', { name: /message input/i })).toHaveValue('unsent thought')
+  })
+
+  it('never shows the draft to a different subject', async () => {
+    await typeDraftThenUnmount()
+    caller.userKey = 'subject-b'
+    renderWithProviders(<Chat pageContext={pageContext} />)
+    expect(await screen.findByRole('textbox', { name: /message input/i })).toHaveValue('')
+  })
+})
