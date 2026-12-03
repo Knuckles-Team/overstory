@@ -39,7 +39,8 @@ describe('graph expand', () => {
     const read = reader(wire(['hub']))
     await expandNode('hub', ctx(['hub']), read)
     expect(NEIGHBORHOOD_OP).toBe('eg.graph.GetNeighborhood')
-    expect(vi.mocked(read).mock.calls.map((call) => call[0])).toEqual([NEIGHBORHOOD_OP])
+    const calls = (read as unknown as { mock: { calls: unknown[][] } }).mock.calls
+    expect(calls.map((call) => call[0])).toEqual([NEIGHBORHOOD_OP])
   })
 
   it('test_click_reads_neighborhood_and_grows_staggered_with_badge', async () => {
