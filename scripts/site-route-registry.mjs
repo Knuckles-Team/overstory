@@ -131,6 +131,7 @@ function routeRecord(object, sourceName) {
     visibility: scalarString(object, 'visibility') ?? 'private',
     indexable: scalarBoolean(object, 'indexable'),
     canonicalPath: scalarString(object, 'canonicalPath'),
+    isolation: scalarString(object, 'isolation'),
   }
 }
 
@@ -197,9 +198,11 @@ export function projectStaticRouteMetadata(routes) {
 
 /** Build-only handoff used by the Python SPA server for truthful HTTP status. */
 export function projectSpaRouteManifest(routes) {
+  const concrete = routes.filter((route) => route.path !== '*')
   return {
-    schema_version: 1,
-    routes: routes.filter((route) => route.path !== '*').map((route) => route.path),
+    schema_version: 2,
+    routes: concrete.map((route) => route.path),
+    isolated_routes: concrete.filter((route) => route.isolation === 'cross-origin').map((route) => route.path),
   }
 }
 

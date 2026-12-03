@@ -182,6 +182,11 @@ export interface RouteDef {
   element: LazyExoticComponent<ComponentType>
   mobile: 'full' | 'adapted' | 'unsupported'
   /**
+   * `cross-origin` marks a route whose document is served cross-origin isolated
+   * (OVERSTORY-CITYHOST-R007). Crossing this boundary loads a new document.
+   */
+  isolation?: 'cross-origin'
+  /**
    * The route's primary actions. Empty only for a route that forwards elsewhere
    * (`redirects`), takes its data from the path (`:param`), is capability-gated, or
    * renders no enabled control until its data source serves; the registry test keeps

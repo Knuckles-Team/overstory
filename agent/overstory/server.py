@@ -19,7 +19,7 @@ import uuid
 from collections.abc import Callable
 from ipaddress import ip_address
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 from urllib.parse import urlsplit
 
 import logfire
@@ -91,7 +91,7 @@ _REMOTE_DEFAULT_BURST = 40.0
 _MAX_WEBSOCKET_MESSAGE_BYTES = 1024 * 1024
 _MAX_BEARER_TOKEN_BYTES = 16 * 1024
 _SPA_ROUTE_MANIFEST_FILENAME = 'spa-routes.json'
-_SPA_ROUTE_MANIFEST_SCHEMA_VERSION = 1
+_SPA_ROUTE_MANIFEST_SCHEMA_VERSION = 2
 _SPA_FALLBACK_EXEMPT_PREFIXES = ('api', 'chat', 'configure', 'mcp', 'a2a', 'ag-ui')
 ApplicationComposer = Callable[[FastAPI], None]
 # `/api/enhanced/sessions` (D-WUI-27, D-WUI-33) is deliberately NOT here: nav-registry.ts
@@ -690,6 +690,53 @@ def _hardened_response_headers(
     return hardened
 
 
+_ISOLATED_ASSET_PREFIXES = ('/assets/', '/city-kit/')
+_MODULE_WORKER_PATH = re.compile(r'^/assets/[^/]+\.worker-[A-Za-z0-9_-]+\.js$')
+
+
+def _isolation_headers(
+    path: str, *, is_html: bool, isolated: bool = False
+) -> list[tuple[bytes, bytes]]:
+    """Cross-origin isolation headers for one response (OVERSTORY-CITYHOST-R007.2).
+
+    Only an HTML document of an isolated route carries the opener and embedder
+    policies, so every other page keeps its popups and its sandboxed frames.
+    Built assets answer ``same-origin`` resource policy, and a module worker
+    script also carries the embedder policy so it starts inside the isolated
+    page.
+    """
+
+    headers: list[tuple[bytes, bytes]] = []
+    if is_html:
+        if isolated:
+            headers.append((b'cross-origin-opener-policy', b'same-origin'))
+            headers.append((b'cross-origin-embedder-policy', b'require-corp'))
+        return headers
+    if path.startswith(_ISOLATED_ASSET_PREFIXES):
+        headers.append((b'cross-origin-resource-policy', b'same-origin'))
+    if _MODULE_WORKER_PATH.match(path):
+        headers.append((b'cross-origin-embedder-policy', b'require-corp'))
+    return headers
+
+
+def _with_isolation_headers(
+    headers: list[tuple[bytes, bytes]],
+    path: str,
+    *,
+    is_html: bool,
+    isolated: bool = False,
+) -> list[tuple[bytes, bytes]]:
+    """Add the isolation headers a response does not already carry."""
+
+    present = {name.lower() for name, _value in headers}
+    extra = [
+        (name, value)
+        for name, value in _isolation_headers(path, is_html=is_html, isolated=isolated)
+        if name not in present
+    ]
+    return [*headers, *extra]
+
+
 # The SPA build (vite ``html.cspNonce``) writes this placeholder into the
 # ``<meta property="csp-nonce">`` tag. Each HTML response replaces it with a
 # fresh nonce that the style directives also carry.
@@ -758,10 +805,12 @@ class SecurityHeadersMiddleware:
         app: Any,
         *,
         content_security_policy: str = _DEFAULT_CONTENT_SECURITY_POLICY,
+        isolated_route_patterns: tuple[str, ...] = (),
     ) -> None:
         if any(character in content_security_policy for character in ('\r', '\n')):
             raise RuntimeError('Invalid Overstory content security policy')
         self.app = app
+        self.isolated_route_patterns = tuple(isolated_route_patterns)
         self.content_security_policy = content_security_policy.encode('ascii')
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
@@ -771,6 +820,7 @@ class SecurityHeadersMiddleware:
 
         path = str(scope.get('path') or '')
         no_store = path.startswith(('/api', '/chat', '/configure'))
+        isolated = _matches_spa_route(path, self.isolated_route_patterns)
         held: list[Any] = []
 
         async def hardened_send(message: Any) -> None:
@@ -779,13 +829,17 @@ class SecurityHeadersMiddleware:
                 if message.get('type') == 'http.response.body' and not message.get(
                     'more_body'
                 ):
-                    await self._send_html(held, send, no_store=no_store)
+                    await self._send_html(
+                        held, send, no_store=no_store, isolated=isolated
+                    )
                 return
             if message.get('type') == 'http.response.start':
                 message = {
                     **message,
                     'headers': _hardened_response_headers(
-                        list(message.get('headers') or []),
+                        _with_isolation_headers(
+                            list(message.get('headers') or []), path, is_html=False
+                        ),
                         content_security_policy=self.content_security_policy,
                         no_store=no_store,
                     ),
@@ -797,7 +851,9 @@ class SecurityHeadersMiddleware:
         extensions.pop('http.response.pathsend', None)
         await self.app({**scope, 'extensions': extensions}, receive, hardened_send)
 
-    async def _send_html(self, held: list[Any], send: Any, *, no_store: bool) -> None:
+    async def _send_html(
+        self, held: list[Any], send: Any, *, no_store: bool, isolated: bool
+    ) -> None:
         """Release one buffered HTML document with its per-response nonce."""
 
         start = held[0]
@@ -813,7 +869,11 @@ class SecurityHeadersMiddleware:
             {
                 **start,
                 'headers': _hardened_response_headers(
-                    headers, content_security_policy=policy, no_store=no_store
+                    _with_isolation_headers(
+                        headers, '', is_html=True, isolated=isolated
+                    ),
+                    content_security_policy=policy,
+                    no_store=no_store,
                 ),
             }
         )
@@ -2252,6 +2312,7 @@ def _ensure_security_headers_middleware(
     app: FastAPI,
     *,
     content_security_policy: str,
+    isolated_route_patterns: tuple[str, ...] = (),
 ) -> None:
     """Install the response hardening boundary outside every application route."""
 
@@ -2262,6 +2323,7 @@ def _ensure_security_headers_middleware(
         app.add_middleware(
             SecurityHeadersMiddleware,
             content_security_policy=content_security_policy,
+            isolated_route_patterns=isolated_route_patterns,
         )
 
 
@@ -2414,7 +2476,17 @@ def _valid_spa_route_pattern(value: Any) -> bool:
     )
 
 
-def _parse_spa_route_manifest(payload: Any) -> tuple[str, ...] | None:
+class SpaRouteManifest(NamedTuple):
+    """The build-derived route projection: every route and the isolated subset."""
+
+    routes: tuple[str, ...]
+    isolated_routes: tuple[str, ...]
+
+
+_EMPTY_SPA_ROUTE_MANIFEST = SpaRouteManifest((), ())
+
+
+def _parse_spa_route_manifest(payload: Any) -> SpaRouteManifest | None:
     """Validate the route-manifest schema without accepting partial input."""
 
     if not isinstance(payload, dict) or payload.get('schema_version') != (
@@ -2428,10 +2500,13 @@ def _parse_spa_route_manifest(payload: Any) -> tuple[str, ...] | None:
         return None
     if len(routes) != len(set(routes)):
         return None
-    return tuple(routes)
+    isolated = payload.get('isolated_routes')
+    if not isinstance(isolated, list) or not set(isolated) <= set(routes):
+        return None
+    return SpaRouteManifest(tuple(routes), tuple(isolated))
 
 
-def _load_spa_route_patterns(dist_path: Path) -> tuple[str, ...]:
+def _load_spa_route_manifest(dist_path: Path) -> SpaRouteManifest:
     """Load the build-derived, schema-validated React route projection.
 
     The frontend registry remains the only authored route authority. Its build
@@ -2439,7 +2514,8 @@ def _load_spa_route_patterns(dist_path: Path) -> tuple[str, ...]:
     distinguish a real client-side route from the React 404 page without
     duplicating paths in Python. A missing or malformed manifest fails closed:
     extensionless fallback responses are still rendered by React, but carry a
-    truthful 404 status instead of claiming that every arbitrary URL exists.
+    truthful 404 status instead of claiming that every arbitrary URL exists,
+    and no route is isolated.
     """
 
     manifest_path = dist_path / _SPA_ROUTE_MANIFEST_FILENAME
@@ -2452,17 +2528,17 @@ def _load_spa_route_patterns(dist_path: Path) -> tuple[str, ...]:
             manifest_path,
             type(exc).__name__,
         )
-        return ()
+        return _EMPTY_SPA_ROUTE_MANIFEST
 
-    routes = _parse_spa_route_manifest(payload)
-    if routes is None:
+    manifest = _parse_spa_route_manifest(payload)
+    if manifest is None:
         logger.error(
             'The SPA route manifest has an unsupported schema or invalid routes '
             '(path=%s)',
             manifest_path,
         )
-        return ()
-    return routes
+        return _EMPTY_SPA_ROUTE_MANIFEST
+    return manifest
 
 
 def _matches_spa_route(path: str, route_patterns: tuple[str, ...]) -> bool:
@@ -2831,10 +2907,13 @@ def create_agent_web_app(
         application_composer(app)
 
     dist_path = Path(__file__).parent / 'dist'
+    isolated_route_patterns: tuple[str, ...] = ()
 
     # Fallback to serving the built React dashboard if no custom source provided
     if not html_source and _dashboard_build_is_servable(dist_path):
-        route_patterns = _load_spa_route_patterns(dist_path)
+        route_manifest = _load_spa_route_manifest(dist_path)
+        route_patterns = route_manifest.routes
+        isolated_route_patterns = route_manifest.isolated_routes
         spa_mount = Mount(
             '/',
             app=SPAStaticFiles(
@@ -2879,6 +2958,7 @@ def create_agent_web_app(
     _ensure_security_headers_middleware(
         app,
         content_security_policy=content_security_policy,
+        isolated_route_patterns=isolated_route_patterns,
     )
     # Starlette prepends later middleware. Install Host validation after the
     # OIDC owner so malformed/disallowed Host never reaches `/auth/*`.

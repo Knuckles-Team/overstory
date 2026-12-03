@@ -20,6 +20,7 @@ export const APP_ROUTES: readonly RouteDef[] = [
     icon: Building2,
     minRole: 'user',
     capability: 'app:city',
+    isolation: 'cross-origin',
     mobile: 'adapted',
     // This is deliberately a build-time, local-only posture. Production
     // retains the normal identity and role boundary for the city route.

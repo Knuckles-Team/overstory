@@ -12,9 +12,9 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [ ] T006 [US1] OVERSTORY-CITYHOST-R001.1 Implement and bind the test for An explicit anonymous local sandbox mounts the labelled demo.
 - [ ] T007 [US1] OVERSTORY-CITYHOST-R005 Implement and bind the test for The WebMCP tools dispatch through the engine handle.
 - [ ] T008 [US2] OVERSTORY-CITYHOST-R006.1 Implement and bind the test for No credential or identity reaches the browser.
-- [ ] T009 [US3] OVERSTORY-CITYHOST-R007.1 Implement and bind the test for The route manifest names the isolated routes.
-- [ ] T010 [US3] OVERSTORY-CITYHOST-R007.2 Implement and bind the test for Only isolated documents get the isolation headers.
-- [ ] T011 [US3] OVERSTORY-CITYHOST-R007.3 Implement and bind the test for Crossing the isolation boundary loads a new document.
+- [x] T009 [US3] OVERSTORY-CITYHOST-R007.1 Implement and bind the test for The route manifest names the isolated routes.
+- [x] T010 [US3] OVERSTORY-CITYHOST-R007.2 Implement and bind the test for Only isolated documents get the isolation headers.
+- [x] T011 [US3] OVERSTORY-CITYHOST-R007.3 Implement and bind the test for Crossing the isolation boundary loads a new document.
 - [ ] T012 [US3] OVERSTORY-CITYHOST-R007.4 Implement and bind the test for Browser proof: the city shares memory, and other pages are unchanged.
 - [ ] T013 [US3] OVERSTORY-CITYHOST-R007 Prove the rollup through its child rows: The city page is cross-origin isolated, and no other page is (rollup).
 - [ ] T014 [US4] OVERSTORY-CITYHOST-R008 Implement and bind the test for Hard cutover: the moved code and specs leave overstory.
