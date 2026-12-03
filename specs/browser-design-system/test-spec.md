@@ -421,3 +421,27 @@ These tests do not exist yet. Each row keeps its cited name until the test lands
 | `src/lib/scene3d/__tests__/assets.test.ts::style_guide_conformance` (planned) | OVERSTORY-DESIGN-R012.8 | Every locked asset | Archetype, palette conformance and per-tier budgets. |
 | `e2e/scene-fidelity.browser.ts::golden_viewpoints_and_frame_time` (planned) | OVERSTORY-DESIGN-R012.9 | Golden viewpoints on the declared reference GPU against the local no-auth stack | Images within tolerance of the approved goldens; measured p95 frame time within each tier budget. |
 | `src/lib/scene3d/__tests__/generators.test.ts::seeded_generators_within_budget` (planned) | OVERSTORY-DESIGN-R012.10 | Every generator and every manifest entry | Same seed gives the same asset; geometry within budget on the shared atlas; each entry regenerates to its locked hash. |
+
+## Professional cross-domain interface
+
+The synthetic fixture and the production bundle under the real policy serve every browser case.
+`e2e/professional-ui.config.ts` runs one headless browser, so timing evidence is not shared with other tests.
+
+| Test | Requirement | Level and setup | Expected observation |
+|---|---|---|---|
+| `src/__tests__/design-tokens.test.ts::token_roles_cover_type_space_radius_elevation_motion_target` | OVERSTORY-DESIGN-R002.2 | Unit: parse `:root` from `src/index.css`; scan `src/components` | Every role exists; motion tokens lie in 150 to 250 ms; no gradient-clipped heading. |
+| `src/__tests__/design-tokens.test.ts::glass_is_chrome_only_with_a_legibility_backing` | OVERSTORY-DESIGN-R002.3 | Unit: composite chrome tokens over the field floor and white | Backing alpha at least 0.80 light and 0.85 dark; text at least 4.5:1; ring at least 3:1; content tokens opaque; no content blur. |
+| `e2e/professional-ui.browser.ts::composited_contrast_and_glass_per_screen` | OVERSTORY-DESIGN-R002.3 | Browser: Work, Explore and Operate at both sizes, light and dark, plain and photo backdrops | Every visible text element reaches its WCAG ratio over the worse backdrop; no content container blurs. |
+| `src/lib/__tests__/theme-domain.test.tsx::domain_presets_tune_allowlisted_tokens_only` | OVERSTORY-DESIGN-R002.4 | Unit: each preset in light and dark | Only allowlisted tokens; pairs meet 4.5:1 text and 3:1 ring; the root attribute follows the choice. |
+| `src/__tests__/design-tokens.test.ts::more_contrast_mode_strengthens_lines_and_text` | OVERSTORY-DESIGN-R002.5 | Unit: read the `prefers-contrast: more` block | Borders use `--input`; muted text uses `--foreground`; chrome is opaque without blur. |
+| `src/__tests__/design-tokens.test.ts::data_uses_tabular_numerals_and_reading_measure` | OVERSTORY-DESIGN-R002.6 | Unit: read the base layer | Tabular numerals for data elements; 72-character reading measure; density heights. |
+| `src/lib/__tests__/format-time.test.ts::formats_locale_time_and_keeps_machine_value` | OVERSTORY-DESIGN-R002.6 | Unit: fixed UTC instant and invalid input | Readable local text; invalid input is shown unchanged. |
+| `src/components/workspace/__tests__/WorkspaceCommandPalette.test.tsx::palette_runs_actions_recents_and_enter` | OVERSTORY-DESIGN-R003.1 | Component: provider with three roots and loaded entries | Enter runs the first match; arrows move; recents list first; theme and density actions apply. |
+| `e2e/professional-ui.browser.ts::top_task_click_counts` | OVERSTORY-DESIGN-R003.1 | Browser: the top tasks in research.md, counting clicks and non-text keys | Each task meets its target count. |
+| `src/lib/__tests__/shortcuts.test.tsx::sheet_lists_every_registered_shortcut` | OVERSTORY-DESIGN-R003.2 | Unit and component: registry, sheet and key handler | Sheet rows equal the registry; no single-key shortcut fires in a text field; go-to sequences navigate. |
+| `e2e/professional-ui.browser.ts::no_serious_accessibility_violations_per_screen` | OVERSTORY-DESIGN-R003.3 | Browser: the fifteen screens at both sizes in light and dark | Zero serious or critical rule violations. |
+| `src/components/workspace/__tests__/WorkspaceWallpaper.test.tsx::plain_backdrop_is_the_default` | OVERSTORY-DESIGN-R005.6 | Unit: empty storage, then a saved photo scene | The plain scene draws nothing; a saved scene is kept. |
+| `e2e/professional-ui.browser.ts::work_areas_stay_still` | OVERSTORY-DESIGN-R005.6 | Browser: Work, Explore and Operate after data settles | No infinite animation; the canvas does not repaint. |
+| `src/lib/__tests__/undoable.test.ts::undo_restores_and_timeout_commits` | OVERSTORY-DESIGN-R006.1 | Unit with fake timers | Undo restores; timeout commits once; a failed commit reports specific recovery text. |
+| `src/lib/__tests__/saved-views.test.ts::saved_views_store_url_state_only` | OVERSTORY-DESIGN-R006.2 | Unit: save, list, bound and remove | Only name, path and query are stored; entries are bounded; restore links are canonical. |
+| `e2e/professional-ui.browser.ts::performance_budgets` | OVERSTORY-DESIGN-R010.1 | Browser: the declared reference in R010.1 | Idle frame p95 at most 17 ms; palette paint within 200 ms; CLS at most 0.1; LCP at most 2.5 s. |

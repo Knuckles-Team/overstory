@@ -51,6 +51,14 @@ No unknowns. The caller chain, shape and test of every row come from the current
 
 The design system reuses the shipped tokens and primitives. The sections below keep the existing design notes and evidence rules.
 
+1. **Owner.** This repository owns the tokens, primitives, shell styling and interaction patterns. Arbora owns the data behind every view.
+2. **Cohesion.** Tokens change in `src/index.css`; appearance choices change in `theme-provider.tsx`; palette and shortcut behavior change in the workspace components.
+3. **Dependency direction.** Components read tokens; tokens never name a component. Domain presets set tokens only. Views call the shared primitives.
+4. **Interface depth.** `useTheme` hides storage and root attributes. `undoable` hides the toast. The palette hides the catalog behind one dialog.
+5. **Special cases.** One: the photo backdrop adds blur over its image. Every other surface shares the same recipes.
+6. **State.** Appearance preferences, recents and saved views live in browser storage. No new server state exists.
+7. **Environment.** Browser media features: reduced motion, reduced transparency, more contrast, forced colors and coarse pointer. No new flag.
+
 ### Design-system architecture
 
 ### Reuse
@@ -431,6 +439,31 @@ Reduced motion, resource constraints, hidden/offscreen pauses and material safeg
 No weather, audio, live activity or topology defaults change.
 The accepted static glass golden now explicitly selects Off; it is not the animated default capture.
 Review separate new-default screenshots and keep the original golden unchanged.
+
+### Professional cross-domain interface (amendment 2026-12-03)
+
+The owner asked for a production-grade interface for professionals in domains such as legal and medical work.
+It keeps an Arbora glass identity but must be calm, simple and quick to use.
+This supersedes the Subtle wallpaper default of the R005.4 policy update above. Wallpaper motion now defaults to Off.
+The measured findings and click counts are in [research.md](research.md).
+
+#### Delivery order
+
+1. Foundations (R002.2, R002.3, R002.5, R002.6, R005.6): token roles, chrome-only glass, more-contrast mode, data typography and the plain default backdrop.
+   Other overstory lanes build on these names; later changes keep them stable.
+2. Domain layer (R002.4): allowlisted token presets selected through the appearance provider.
+3. Interaction (R003.1, R003.2, R006.1, R006.2): palette actions and recents, the shortcut registry, Undo and saved views.
+4. Acceptance (R003.3, R010.1): the per-screen accessibility run and the workspace budgets.
+
+#### Design decisions
+
+- Content surfaces are opaque. Glass stays on the header rail, the workspace map and overlays.
+- Blur runs only over an image backdrop. The plain default needs no blur, which removes the measured frame cost.
+- The photograph and scenes stay available as opt-in choices under an Advanced background disclosure.
+- Existing token names stay; values change. New roles are additive, so consumers need no rename.
+- Domains change tokens only. A component never branches on the domain.
+- Saved views and recents store URL state only, never record content.
+- The two-shell inconsistency (finding F7) belongs to the app-surface owner. This spec removes only the decorative headings.
 
 ## Phase 2: Task approach
 

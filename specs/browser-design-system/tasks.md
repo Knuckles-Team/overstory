@@ -274,3 +274,19 @@ Metadata guard tests preserve this distinction; they are not feature-acceptance 
 
 - [x] T076 OVERSTORY-DESIGN-R013 Set the default primary, sidebar-primary and button-primary tokens to `#04bd88` with the dark foreground in `src/index.css`; keep custom palette foregrounds; update `docs/design-system.md` and the token audit.
 - [x] T077 OVERSTORY-DESIGN-R014 Extract `ToolsMenu` to `src/components/ToolsMenu.tsx`, add `DropdownMenuSwitchItem` to `src/components/ui/dropdown-menu.tsx`, and bind `src/components/__tests__/ToolsMenu.test.tsx`.
+
+## Professional cross-domain interface
+
+- [ ] T078 OVERSTORY-DESIGN-R002.2 Add the type, spacing, radius, elevation, motion and target roles to `src/index.css`; replace gradient headings; bind the token test.
+- [ ] T079 OVERSTORY-DESIGN-R002.3 Make content glass tokens opaque, raise the chrome backing, limit blur to image backdrops and bind the contrast tests.
+- [ ] T080 [P] OVERSTORY-DESIGN-R002.5 Add the more-contrast media block and its token test.
+- [ ] T081 [P] OVERSTORY-DESIGN-R002.6 Add tabular numerals, the reading measure and `formatTimestamp`; adopt it in the Operate readiness panel.
+- [ ] T082 OVERSTORY-DESIGN-R005.6 Add the `plain` scene default, move background choices under an Advanced disclosure and remove decorative motion.
+- [ ] T083 OVERSTORY-DESIGN-R002.4 Add `DOMAIN_THEMES`, the `data-domain` attribute and the Settings choice.
+- [ ] T084 OVERSTORY-DESIGN-R003.1 Add palette keyboard selection, actions, recents and saved views.
+- [ ] T085 [P] OVERSTORY-DESIGN-R003.2 Add the shortcut registry, the go-to sequences and the sheet.
+- [ ] T086 [P] OVERSTORY-DESIGN-R006.1 Add `undoable` and adopt it for removing a saved view.
+- [ ] T090 OVERSTORY-DESIGN-R006.1 Replace the remaining confirmations for reversible actions, starting with disabling an MCP server in `SkillsView`.
+- [ ] T087 [P] OVERSTORY-DESIGN-R006.2 Add saved views and the Explore Save view control.
+- [ ] T088 OVERSTORY-DESIGN-R003.3 Fix the reported names and colors; bind the per-screen accessibility run.
+- [ ] T089 OVERSTORY-DESIGN-R010.1 Bind the workspace budgets and fix any regression in the owning component.
