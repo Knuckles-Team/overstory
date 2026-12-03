@@ -1,10 +1,10 @@
 /**
- * @file routes.test.ts
- * @description The city's route registration (OVERSTORY-CITY-R001, R001.2).
+ * @file routesApp.test.ts
+ * @description The city's route registration (OVERSTORY-CITYHOST-R001, R001.1).
  * Verifies the route is correctly declared in the route registry with
  * the expected id, path, visibility, and capability.
  */
-// spec: OVERSTORY-CITY-R001, OVERSTORY-CITY-R001.2
+// spec: OVERSTORY-CITYHOST-R001, OVERSTORY-CITYHOST-R001.1
 import { describe, expect, it } from 'vitest'
 import { APP_ROUTES } from '../routes'
 

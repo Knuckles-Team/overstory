@@ -7,7 +7,7 @@
  * `pnpm build`: `node --test scripts/city-chunk.test.mjs`.
  */
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -63,4 +63,38 @@ test('the_operations_come_from_the_package', () => {
     'three is outside the package peer range',
   )
   assert.ok(caretCovers(host.dependencies.zod, pkg.dependencies.zod), 'zod is outside the package range')
+})
+
+/** The chunks a document loads before any lazy route: the entry and its static imports. */
+function shellChunks(out) {
+  const html = readFileSync(join(out, 'index.html'), 'utf8')
+  const queue = [...html.matchAll(/<script[^>]*type="module"[^>]*src="\/(assets\/[^"]+\.js)"/g)].map((m) => m[1])
+  const seen = new Set()
+  while (queue.length) {
+    const file = queue.shift()
+    if (seen.has(file)) continue
+    seen.add(file)
+    const code = readFileSync(join(out, file), 'utf8')
+    for (const match of code.matchAll(/(?:^|[;}\s])import\s*(?:[\w${},*\s]+from\s*)?["']\.\/([^"']+\.js)["']/g)) {
+      queue.push(`assets/${match[1]}`)
+    }
+  }
+  return seen
+}
+
+// spec: OVERSTORY-CITYHOST-R003
+test('engine_and_three_load_only_in_the_city_chunk', () => {
+  const out = builtDist()
+  const shell = shellChunks(out)
+  assert.ok(shell.size > 1, 'the entry chunk graph was not found')
+  for (const file of shell) {
+    const code = readFileSync(join(out, file), 'utf8')
+    assert.doesNotMatch(code, /isWebGLRenderer/, `${file} in the shell bundle carries three`)
+    assert.doesNotMatch(code, /city-scope/, `${file} in the shell bundle carries the arbora-city engine`)
+  }
+  const assets = readdirSync(join(out, 'assets'))
+  const page = assets.find((file) => /^CityPage-[\w-]+\.js$/.test(file))
+  assert.ok(page, 'no city route chunk in the build')
+  assert.ok(!shell.has(`assets/${page}`), 'the city route chunk loads with the shell')
+  assert.match(readFileSync(join(out, 'assets', page), 'utf8'), /city-scope/, 'the engine is not in the city chunk')
 })

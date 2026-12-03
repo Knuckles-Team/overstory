@@ -1,8 +1,8 @@
 /**
  * @file surface.ts
- * @description The City {@link AppSurface} (OVERSTORY-CITY-R001). The
+ * @description The City {@link AppSurface} (OVERSTORY-CITYHOST-R001). The
  * surface declares the WebMCP page binding that carries the city tools
- * (R034); it ships no Atlas renderers. The surface exists so the shell
+ * (R005); it ships no Atlas renderers. The surface exists so the shell
  * can place the app.
  */
 import { Building2 } from 'lucide-react'
@@ -18,5 +18,5 @@ export const citySurface: AppSurface = {
   capability: appCapability('city'),
   webmcpPageIds: ['apps.city'],
   atlasRenderers: [],
-  client: 'src/apps/city/api.ts',
+  client: 'src/apps/city/transport.ts',
 }
