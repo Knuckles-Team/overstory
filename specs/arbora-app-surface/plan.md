@@ -1346,15 +1346,18 @@ Outstanding R049.1.2 destination and native-provider acceptance remains open.
 
 ### Rows gated on producer operations
 
-The full arbora registry at main commit 6f89805d holds 706 operations. It has no `preferences.*`, `sessions.*`, `goals.*` or `knowledge.*` operation. The rows below need an operation that the registry does not serve. Each shows an `unavailable` state and waits for its producer.
+Arbora main commit 92afd34 serves these operations that this spec reads: `preferences.get` and `preferences.set`; `agents.goals.list`; `sessions.browse`, `sessions.search` and `sessions.costs`; `harnesses.manifest` and `harnesses.discovery.status`; `memory.files.list`, `memory.files.read` and `memory.files.save`; `usage.read` (with `group_by` model, project or agent); `evolution.proposals.list` and `evolution.proposals.metrics`; `bookmarks.search`, `bookmarks.relationships` and `bookmarks.export`; `meetings.providers.list`, `meetings.summary.create`, `meetings.summary.get` and `meetings.transcript.subscribe`; `graph.limits.read` (live graph limits); `graph.snapshot.recover` and `graph.changes.subscribe`; `eg.graph.OpenGraphSnapshot` and `eg.graph.ReadGraphChanges`. Rows over these operations are buildable.
 
-`OVERSTORY-APPS-R005.2` needs a preference operation for the per-user layout. `OVERSTORY-APPS-R006`, `R006.1` to `R006.3` and `R006.4.1` to `R006.4.6` need session and goal operations. `OVERSTORY-APPS-R004.7.1` to `R004.7.6` need the proposal-to-run join, which `runs.get` alone does not return. `OVERSTORY-APPS-R004.9.1` and `OVERSTORY-APPS-R037.1` have no named operation. `OVERSTORY-APPS-R001.1` to `R001.8`, all six clauses of each, have no owner operation for the retrieval comparison, bounded chart, column vector, remote editor, transcript, bookmark, design artifact or code explanation reads. `OVERSTORY-APPS-R031.1` to `R031.7` need `memory.files.*`.
+The goal record is the engine `AgentGoal`: `goal_id`, `title`, `run_id`, `state` and `created_ms`. A goal reaches a session when its `run_id` equals the session's `run_trace_id`. A session reaches a fleet when its `harness_id` equals a server that `fleet.status` returns. No operation serves a goal-to-fleet field.
 
-The producers for `OVERSTORY-APPS-R004.8.1` to `R004.8.6` (`usage.read`) and `OVERSTORY-APPS-R030.8.1` to `R030.8.6` (`eg.graph.OpenGraphSnapshot`, `eg.graph.ReadGraphChanges`) are in the registry, so those rows are buildable. Each task row names exactly one requirement row. A second open task for the same row was merged into the kept one.
+These parts still wait on a producer field or operation, and each shows `unavailable` until it exists:
 
-### Amendment 2026-11-26: what `usage.read` and the change feed serve
-
-The registry at arbora main commit f6c8e762 holds 711 operations. `usage.read` serves one session's counts with their coverage and turn timings, and a tenant totals map. It serves no model, project or agent grouping, no cost, currency, watermark or latency limit, so `OVERSTORY-APPS-R004.8.1` to `.3`, `.5` and `.6` wait on those fields and `.4` is built over the session view. `eg.graph.OpenGraphSnapshot` and `eg.graph.ReadGraphChanges` serve the snapshot identity and the ordered events, so `OVERSTORY-APPS-R030.8.1` to `.4` are built in `src/lib/graph-changes.ts`. No operation publishes the owner latency and layout limits yet, so bounded live mode stays unavailable and `OVERSTORY-APPS-R030.8.5` and `.6` wait on that producer.
+- `OVERSTORY-APPS-R004.7` and `R032`: no operation serves a proposal-to-run join, a proposal trace reference or a proposal progress state. `evolution.proposals.list` serves only `id`, `state` and `digest`. `evolution.proposals.metrics` is keyed by technique, arm and configuration digest, which no proposal row carries.
+- `OVERSTORY-APPS-R004.8.2`, `.5` and `.6`: `usage.read` serves no solved-task count, no accounting version, no pagination and no owner latency limit for usage.
+- `OVERSTORY-APPS-R035.3`: the transcript page serves no `context_revision`, which `meetings.summary.create` requires, and the engine holds transcript digests, not text.
+- `OVERSTORY-APPS-R036.2`, `.3` and `.6`: `bookmarks.search` takes a query embedding from the caller, and no operation turns a text query into an embedding.
+- `OVERSTORY-APPS-R004.9.1` and `OVERSTORY-APPS-R037.1` have no named operation.
+- `OVERSTORY-APPS-R001.1` to `R001.8` (retrieval comparison, bounded chart, column vector, remote editor, code explanation reads) have no owner operation. Their transcript and bookmark clauses follow the two rows above.
 
 ## Phase 2: Task approach
 
