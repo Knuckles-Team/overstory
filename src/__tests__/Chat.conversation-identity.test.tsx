@@ -711,7 +711,9 @@ it('retains the real dock composer across context changes and sends the current 
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'Expand chat' }))
   const input = await screen.findByRole('textbox', { name: /message input/i })
-  await user.type(input, 'A retained workspace question')
+  // One change event sets the draft. Typing it key by key spent most of the test's time re-rendering the dock per key.
+  await user.click(input)
+  fireEvent.change(input, { target: { value: 'A retained workspace question' } })
   for (const context of ['explore', 'operate', 'work', 'explore']) {
     view.rerender(app(context))
     expect(screen.getAllByRole('textbox', { name: /message input/i })).toHaveLength(1)
