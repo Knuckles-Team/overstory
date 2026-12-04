@@ -22,40 +22,45 @@ dependencies = [ "medulla>=3.0.0",
     "scion-sdk>=0.7.0,<1.0.0",
     "httpx>=0.28.1",
     # Edge properties travel to eg.graph.AddEdge / GetEdgesPage as MessagePack.
-    "msgpack>=1.1.0",
-    "fastapi>=0.143.3",
+    "msgpack>=1.2.4",
+    "fastapi>=0.165.1",
     "langfuse>=5.0.2",
     # server.py and orchestrator_model.py import pydantic_ai directly. Match the
     # meristem pin; retain the browser UI extra.
-    "pydantic-ai-slim[ui]==2.63.0",
+    "pydantic-ai-slim[ui]>=2.63.0",
     # api_extensions.py's `/upload` route takes a multipart Form/File payload --
     # FastAPI raises RuntimeError at route-registration time (not import time)
     # without this. Not pulled transitively by any of the deps above; verified
     # by an image built from exactly this dependency set crashing on startup
     # with "Form data requires python-multipart to be installed" (D-WUI-30).
-    "python-multipart>=0.0.32",
-    "sse-starlette>=3.5.0",
-    "starlette>=1.8.0",
-    "uvicorn>=0.54.0",
+    "python-multipart>=0.0.34",
+    "sse-starlette>=3.7.1",
+    "starlette>=1.10.0",
+    "uvicorn>=0.55.0",
     "watchfiles>=1.3.0",
-    "logfire[fastapi,starlette]>=5.2.0",
+    "logfire[fastapi,starlette]>=6.1.0",
     # `overstory.host.decode_jwt` verifies bearer JWTs as an OpenID Connect relying party.
-    "joserfc>=1.7.5"
+    "joserfc>=1.8.0"
 ]
 
 [project.optional-dependencies]
 test = [
     "pytest-xdist>=3.8.0",
-    "pytest>=9.1.1",
-    "pytest-asyncio>=1.4.0", "pytest-cov>=7.1.0",
-    "pytest-env>=1.8.0",
+    # pytest 9.2.0 records the monkeypatch instance-__dict__ entry instead of
+    # getattr(...), so ``monkeypatch.setattr(config, "auth_jwt_audience", ...)
+    # -- raising=False)`` can no longer undo its patch via ``delattr``:
+    # WebUiSettings stores overrides in a dict, not instance attributes.
+    # Pinned <9.2 until the config fixture is changed to match (issue #10644).
+    "pytest>=9.1.1,<9.2.0",
+    "pytest-asyncio>=1.5.0", "pytest-cov>=7.1.0",
+    "pytest-env>=1.8.8",
     "pytest-timeout>=2.4.0",
-    "pytest-randomly>=4.0.1",
+    "pytest-randomly>=5.1.0",
     "pytest-repeat>=0.9.4",
     "networkx>=3.7",
-    "opentelemetry-instrumentation-starlette>=0.65b0",
-    "opentelemetry-instrumentation-fastapi>=0.65b0",
-    "opentelemetry-instrumentation-asgi>=0.65b0",
+    "opentelemetry-instrumentation-starlette>=0.66b3",
+    "opentelemetry-instrumentation-fastapi>=0.66b3",
+    "opentelemetry-instrumentation-asgi>=0.66b3",
 ]
 
 [[project.authors]]
