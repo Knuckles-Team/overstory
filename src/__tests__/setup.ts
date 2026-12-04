@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, vi } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 // Vitest's own integration: registers the jest-dom matchers (equivalent to
 // the old explicit `expect.extend(matchers)` below) AND augments `Assertion`
 // with jest-dom's matcher types against vitest 5's `Assertion<T = any>`
@@ -7,6 +7,10 @@ import { cleanup } from '@testing-library/react'
 // `expect.extend` combination only shipped a two-type-param `Assertion`
 // augmentation, which stopped matching after the vitest 5 major upgrade.
 import '@testing-library/jest-dom/vitest'
+
+// A lazy route or the conversation engine is transformed on first use, which on a two-core runner
+// outlasts the 1 s default. The wait is for arrival; assertions are unchanged.
+configure({ asyncUtilTimeout: 5000 })
 import {
   mockMemoryNode,
   mockKnowledgeBase,
