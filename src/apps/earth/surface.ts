@@ -13,8 +13,7 @@ import { APP_ROUTES } from './routes'
 export const earthSurface: AppSurface = {
   id: 'earth',
   label: 'Earth',
-  blurb:
-    'The planet through the served world queries: fixes, events, places and the census on a globe.',
+  blurb: 'The planet through the served world queries: fixes, events, places and the census on a globe.',
   icon: Globe,
   routes: APP_ROUTES,
   capability: appCapability('earth'),

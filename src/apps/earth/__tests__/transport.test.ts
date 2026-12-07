@@ -8,11 +8,11 @@
 // spec: OVERSTORY-EARTH-R002
 import { describe, expect, it, vi } from 'vitest'
 
-const invokeMock = vi.fn()
+const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }))
 
 vi.mock('@/lib/arbora-api/invoke', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/arbora-api/invoke')>()
-  return { ...actual, invoke: (...args: unknown[]) => invokeMock(...args) }
+  return { ...actual, invoke: invokeMock }
 })
 
 import { ApiShapeError } from '@/lib/api-validation'
@@ -63,12 +63,14 @@ describe('the earth transport (R002)', () => {
     expect(invokeMock).toHaveBeenLastCalledWith(
       WORLD_OPS.bbox,
       { west: 13, south: 52, east: 14, north: 53 },
-      expect.anything()
+      expect.anything(),
     )
     invokeMock.mockResolvedValue({ value: { ...BBOX, center: { latitude: 1, longitude: 2 }, radius_km: 5 } })
     await fetchNearby({ latitude: 1, longitude: 2, radius_km: 5 })
     expect(invokeMock).toHaveBeenLastCalledWith(WORLD_OPS.nearby, expect.any(Object), expect.anything())
-    invokeMock.mockResolvedValue({ value: { version: 1, asset: 'D-ABCD', fixes: [], count: 0, first_seen: null, last_seen: null } })
+    invokeMock.mockResolvedValue({
+      value: { version: 1, asset: 'D-ABCD', fixes: [], count: 0, first_seen: null, last_seen: null },
+    })
     await fetchTrack({ asset: 'D-ABCD' })
     expect(invokeMock).toHaveBeenLastCalledWith(WORLD_OPS.track, { asset: 'D-ABCD' }, expect.anything())
     invokeMock.mockResolvedValue({
@@ -103,9 +105,7 @@ describe('the earth transport (R002)', () => {
     expect(invokeMock).toHaveBeenLastCalledWith(WORLD_OPS.resolve, { entity: 'fix:one' }, expect.anything())
 
     // A served refusal carries the served code and reason through.
-    invokeMock.mockRejectedValue(
-      new ArboraApiError('NOT_FOUND', 404, false, { reason: 'unknown entity' })
-    )
+    invokeMock.mockRejectedValue(new ArboraApiError('NOT_FOUND', 404, false, { reason: 'unknown entity' }))
     expect(await fetchResolve({ entity: 'ghost' })).toEqual({
       kind: 'refused',
       code: 'NOT_FOUND',
@@ -114,7 +114,7 @@ describe('the earth transport (R002)', () => {
     invokeMock.mockRejectedValue(
       new ArboraApiError('INVALID_ARGUMENT', 422, false, {
         reason: 'west exceeds east (antimeridian-crossing boxes are not served)',
-      })
+      }),
     )
     expect(await fetchBbox({ west: 14, south: 52, east: 13, north: 53 })).toEqual({
       kind: 'refused',
@@ -138,11 +138,7 @@ describe('the earth transport (R002)', () => {
   it('the_schemas_refuse_version_drift_and_numeric_honesty', () => {
     expect(bboxEnvelopeSchema.safeParse(BBOX).success).toBe(true)
     expect(bboxEnvelopeSchema.safeParse({ ...BBOX, version: 2 }).success).toBe(false)
-    expect(
-      earthItemSchema.safeParse({ id: 'fix:x', class: 'Fix', estimateKind: 4.2 }).success
-    ).toBe(false)
-    expect(
-      earthItemSchema.safeParse({ id: 'fix:x', class: 'Fix', estimateKind: 'observed' }).success
-    ).toBe(true)
+    expect(earthItemSchema.safeParse({ id: 'fix:x', class: 'Fix', estimateKind: 4.2 }).success).toBe(false)
+    expect(earthItemSchema.safeParse({ id: 'fix:x', class: 'Fix', estimateKind: 'observed' }).success).toBe(true)
   })
 })
