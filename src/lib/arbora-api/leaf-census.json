@@ -2384,6 +2384,22 @@
     "evidence": "source"
   },
   {
+    "id": "route:apps.earth",
+    "kind": "route",
+    "parent": "section:apps",
+    "component": "src/apps/earth/routes.ts",
+    "role": "user",
+    "manual": "Open /apps/earth",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
     "id": "route:public.thank-you",
     "kind": "route",
     "parent": "section:documentation",
