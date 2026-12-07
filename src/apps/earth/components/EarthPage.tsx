@@ -43,8 +43,8 @@ const DEFAULT_PARAMS: Record<Mode, Record<string, string>> = {
   bbox: { west: '13', south: '52', east: '14', north: '53' },
 }
 
-/** Numeric params per mode; the served family validates the rest. */
-function numericParams(mode: Mode, values: Record<string, string>): Record<string, unknown> {
+/** Numeric params for the served family; the family validates the rest. */
+function numericParams(values: Record<string, string>): Record<string, unknown> {
   const params: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(values)) {
     if (value.trim() === '') continue
@@ -110,7 +110,12 @@ export default function EarthPage() {
         const plan = plans[0]
         if (!plan.ion && plan.url) {
           viewer.imageryLayers.addImageryProvider(
-            new cesium.UrlTemplateImageryProvider({ url: plan.url })
+            new cesium.UrlTemplateImageryProvider({
+              url: plan.url,
+              // Visible attribution: Cesium renders this in its credit
+              // display (OSM tile usage policy / Esri imagery terms).
+              credit: plan.attribution ?? undefined,
+            }),
           )
         }
       } catch {
@@ -127,30 +132,27 @@ export default function EarthPage() {
   const run = useCallback(async () => {
     setRunning(true)
     try {
-      const params = numericParams(mode, values)
+      const params = numericParams(values)
       const next =
         mode === 'nearby'
           ? await fetchNearby(params)
           : mode === 'track'
-          ? await fetchTrack(params)
-          : mode === 'timeline'
-          ? await fetchTimeline(params)
-          : mode === 'layers'
-          ? await fetchLayers()
-          : mode === 'resolve'
-          ? await fetchResolve(params)
-          : await fetchBbox(params)
+            ? await fetchTrack(params)
+            : mode === 'timeline'
+              ? await fetchTimeline(params)
+              : mode === 'layers'
+                ? await fetchLayers()
+                : mode === 'resolve'
+                  ? await fetchResolve(params)
+                  : await fetchBbox(params)
       setReply(next)
       const viewer = viewerRef.current
       if (next.kind === 'ready' && viewer) {
         const cesium = await loadCesium()
         if (cesium && viewerRef.current) {
           viewerRef.current.entities.removeAll()
-          const plotted = 'items' in next.envelope
-            ? next.envelope.items
-            : 'fixes' in next.envelope
-            ? next.envelope.fixes
-            : []
+          const plotted =
+            'items' in next.envelope ? next.envelope.items : 'fixes' in next.envelope ? next.envelope.fixes : []
           try {
             for (const item of plotted) {
               if (item.geoLatitude == null || item.geoLongitude == null) continue
@@ -181,13 +183,9 @@ export default function EarthPage() {
     setReply(null)
   }
 
-  const census =
-    reply?.kind === 'ready' && 'layers' in reply.envelope ? reply.envelope : null
+  const census = reply?.kind === 'ready' && 'layers' in reply.envelope ? reply.envelope : null
   const items = reply?.kind === 'ready' ? itemsOf(reply.envelope) : []
-  const empty =
-    reply?.kind === 'ready' &&
-    !census &&
-    items.length === 0
+  const empty = reply?.kind === 'ready' && !census && items.length === 0
 
   return (
     <div className="flex h-full flex-col gap-4 p-4" data-testid="earth-page">
@@ -205,7 +203,9 @@ export default function EarthPage() {
           <select
             className="rounded border p-1"
             value={mode}
-            onChange={(event) => switchMode(event.target.value as Mode)}
+            onChange={(event) => {
+              switchMode(event.target.value as Mode)
+            }}
           >
             {MODES.map((option) => (
               <option key={option} value={option}>
@@ -220,16 +220,18 @@ export default function EarthPage() {
             <input
               className="rounded border p-1"
               value={value}
-              onChange={(event) =>
+              onChange={(event) => {
                 setValues((current) => ({ ...current, [key]: event.target.value }))
-              }
+              }}
             />
           </label>
         ))}
         <button
           type="button"
           className="rounded border px-3 py-1 text-sm"
-          onClick={() => void run()}
+          onClick={() => {
+            void run()
+          }}
           disabled={running}
         >
           {running ? 'Reading…' : 'Run'}
@@ -238,8 +240,7 @@ export default function EarthPage() {
 
       {globeUnavailable && (
         <p className="text-sm text-muted-foreground" role="status">
-          The globe renderer is unavailable (the Cesium bundle could not load). Any
-          served list data below is complete.
+          The globe renderer is unavailable (the Cesium bundle could not load). Any served list data below is complete.
         </p>
       )}
       <div ref={containerRef} className="h-[26rem] w-full rounded border" aria-label="Globe" />

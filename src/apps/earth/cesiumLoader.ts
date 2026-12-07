@@ -7,6 +7,8 @@
  * token is optional, read browser-side only (`VITE_CESIUM_ION_TOKEN`), never
  * committed and never requested from a server. A bundle that cannot load
  * resolves `null`: the page says the renderer is unavailable by name.
+ * Attribution and license provenance for the CDN bundle and the tile
+ * services: `public/earth-kit/SOURCES.md`.
  */
 // spec: OVERSTORY-EARTH-R003
 
@@ -28,28 +30,35 @@ export interface ImageryPlan {
   /** `null` for the ion-hosted provider. */
   readonly url: string | null
   readonly ion: boolean
+  /**
+   * The provider's credit, shown by Cesium's attribution display. OSM's tile
+   * usage policy requires visible attribution; Esri's terms require the
+   * imagery-source credit. `null` only for ion, whose layers carry their own
+   * attribution.
+   */
+  readonly attribution: string | null
 }
 
 /**
  * The imagery plan: with an ion token, the ion world imagery; without one,
  * the keyless Esri and OpenStreetMap template providers, in that order.
  */
-export function imageryProviders(
-  ionToken: string | null | undefined
-): readonly ImageryPlan[] {
+export function imageryProviders(ionToken: string | null | undefined): readonly ImageryPlan[] {
   if (ionToken) {
-    return [{ label: 'Cesium World Imagery', url: null, ion: true }]
+    return [{ label: 'Cesium World Imagery', url: null, ion: true, attribution: null }]
   }
   return [
     {
       label: 'Esri World Imagery (keyless)',
       url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       ion: false,
+      attribution: 'Imagery © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
     },
     {
       label: 'OpenStreetMap (keyless)',
       url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       ion: false,
+      attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
     },
   ]
 }
@@ -111,7 +120,9 @@ export function loadCesium(): Promise<CesiumNamespace | null> {
     const script = scope.document.createElement('script')
     script.src = CESIUM_SCRIPT_URL
     script.async = true
-    script.onload = () => resolve(scope.Cesium ?? null)
+    script.onload = () => {
+      resolve(scope.Cesium ?? null)
+    }
     script.onerror = () => {
       pending = null
       resolve(null)

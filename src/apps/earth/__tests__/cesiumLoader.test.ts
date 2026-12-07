@@ -13,7 +13,6 @@ import {
   CESIUM_VERSION,
   browserIonToken,
   imageryProviders,
-  loadCesium,
   type CesiumNamespace,
 } from '../cesiumLoader'
 
@@ -26,9 +25,7 @@ describe('the cesium loader (R003)', () => {
   it('the_loader_is_keyless_by_default_and_honest_when_unavailable', async () => {
     // The URLs pin the version on the CDN.
     expect(CESIUM_VERSION).toMatch(/^\d+\.\d+\.\d+$/)
-    expect(CESIUM_SCRIPT_URL).toBe(
-      `https://cdn.jsdelivr.net/npm/cesium@${CESIUM_VERSION}/Build/Cesium/Cesium.js`
-    )
+    expect(CESIUM_SCRIPT_URL).toBe(`https://cdn.jsdelivr.net/npm/cesium@${CESIUM_VERSION}/Build/Cesium/Cesium.js`)
     expect(CESIUM_STYLE_URL).toContain(CESIUM_VERSION)
     // Keyless by default: Esri first, OpenStreetMap second, no ion.
     const keyless = imageryProviders(null)
@@ -37,10 +34,14 @@ describe('the cesium loader (R003)', () => {
     expect(keyless[0].url).toContain('arcgisonline.com')
     expect(keyless[1]).toMatchObject({ ion: false })
     expect(keyless[1].url).toContain('openstreetmap.org')
-    // With a browser-side token: the ion provider, no URL.
+    // Every keyless provider carries a visible credit (Esri imagery terms;
+    // OSM tile usage policy) so Cesium's attribution display can show it.
+    expect(keyless[0].attribution).toContain('Esri')
+    expect(keyless[1].attribution).toContain('OpenStreetMap contributors')
+    // With a browser-side token: the ion provider, no URL, ion's own credit.
     const withToken = imageryProviders('ion-token')
     expect(withToken).toHaveLength(1)
-    expect(withToken[0]).toMatchObject({ ion: true, url: null })
+    expect(withToken[0]).toMatchObject({ ion: true, url: null, attribution: null })
     // The token reads browser-side only; unset is null.
     expect(browserIonToken()).toBeNull()
     // A failed load resolves null, never throws.

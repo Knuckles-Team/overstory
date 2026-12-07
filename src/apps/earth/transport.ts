@@ -91,7 +91,7 @@ export const rollupEnvelopeSchema = z.object({
       count: z.number(),
       estimate_kinds: z.record(z.string(), z.number()),
       latest_observed_at: z.string().nullable().optional(),
-    })
+    }),
   ),
   classes_total: z.number(),
   generated_at: z.string(),
@@ -122,12 +122,7 @@ export type TimelineEnvelope = z.infer<typeof timelineEnvelopeSchema>
 export type RollupEnvelope = z.infer<typeof rollupEnvelopeSchema>
 export type ResolveEnvelope = z.infer<typeof resolveEnvelopeSchema>
 export type EarthEnvelope =
-  | BboxEnvelope
-  | NearbyEnvelope
-  | TrackEnvelope
-  | TimelineEnvelope
-  | RollupEnvelope
-  | ResolveEnvelope
+  BboxEnvelope | NearbyEnvelope | TrackEnvelope | TimelineEnvelope | RollupEnvelope | ResolveEnvelope
 
 /** One read's honest outcome: never a thrown transport detail at the page. */
 export type EarthReply<T> =
@@ -138,10 +133,15 @@ export type EarthReply<T> =
   | { kind: 'error'; message: string }
 
 function refusal(error: ArboraApiError): EarthReply<never> {
-  if (
-    [404, 501, 503].includes(error.status) ||
-    ['UNAVAILABLE', 'OP_NOT_FOUND'].includes(error.code)
-  ) {
+  // A served refusal maps before the transport-absence branch: the family
+  // answered, and arbora serves NOT_FOUND as HTTP 404 like a missing route.
+  if (['NOT_FOUND', 'INVALID_ARGUMENT'].includes(error.code)) {
+    const details = error.details as { reason?: unknown }
+    const reason =
+      typeof details.reason === 'string' && details.reason ? details.reason : 'The served family refused this query.'
+    return { kind: 'refused', code: error.code, reason }
+  }
+  if ([404, 501, 503].includes(error.status) || ['UNAVAILABLE', 'OP_NOT_FOUND'].includes(error.code)) {
     return {
       kind: 'unavailable',
       message: 'The world query family is not available on this server.',
@@ -149,35 +149,30 @@ function refusal(error: ArboraApiError): EarthReply<never> {
   }
   if (
     [401, 403].includes(error.status) ||
-    ['SURFACE_NOT_ALLOWED', 'SCOPE_REQUIRED', 'UNAUTHENTICATED', 'OP_NOT_ALLOWED'].includes(
-      error.code
-    )
+    ['SURFACE_NOT_ALLOWED', 'SCOPE_REQUIRED', 'UNAUTHENTICATED', 'OP_NOT_ALLOWED'].includes(error.code)
   ) {
     return {
       kind: 'forbidden',
       message: 'This world query requires an authorized fleet:read scope.',
     }
   }
-  if (['NOT_FOUND', 'INVALID_ARGUMENT'].includes(error.code)) {
-    const details = (error.details ?? {}) as { reason?: unknown }
-    const reason =
-      typeof details.reason === 'string' && details.reason
-        ? details.reason
-        : 'The served family refused this query.'
-    return { kind: 'refused', code: error.code, reason }
-  }
   return { kind: 'error', message: 'The world query service did not confirm the read.' }
 }
 
-async function fetchWorld<S extends z.ZodTypeAny>(
+async function fetchWorld<S extends z.ZodType>(
   op: string,
   params: Record<string, unknown>,
-  envelope: S
+  envelope: S,
 ): Promise<EarthReply<z.infer<S>>> {
   try {
-    // arbora wraps every served envelope as `{ value: <envelope> }`.
-    const result = await invoke(op, params, z.object({ value: envelope }))
-    return { kind: 'ready', envelope: result.value as z.infer<S> }
+    // arbora wraps every served envelope as `{ value: <envelope> }`. The
+    // wrapper schema validates the wire shape at runtime; the cast only
+    // re-types zod's generic mapped output, which `z.infer` cannot express
+    // for a schema parameter.
+    const result = (await invoke(op, params, z.object({ value: envelope }))) as {
+      value: z.infer<S>
+    }
+    return { kind: 'ready', envelope: result.value }
   } catch (error) {
     if (error instanceof ArboraApiError) return refusal(error)
     if (error instanceof ApiShapeError) {
@@ -206,9 +201,7 @@ export function fetchTrack(params: Record<string, unknown>): Promise<EarthReply<
 }
 
 /** `world.timeline`: timed facts in a closed window. */
-export function fetchTimeline(
-  params: Record<string, unknown>
-): Promise<EarthReply<TimelineEnvelope>> {
+export function fetchTimeline(params: Record<string, unknown>): Promise<EarthReply<TimelineEnvelope>> {
   return fetchWorld(WORLD_OPS.timeline, params, timelineEnvelopeSchema)
 }
 
