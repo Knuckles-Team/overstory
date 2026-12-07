@@ -42,6 +42,16 @@ An operator without a Cesium ion token opens the page.
 1. **Given** no ion token, **When** the globe builds, **Then** imagery comes from the keyless Esri/OSM providers and no token is requested from any server.
 2. **Given** the Cesium bundle cannot load, **When** the page renders, **Then** it says the globe renderer is unavailable by name and shows the served list data if any.
 
+## Edge Cases
+
+- The Cesium bundle cannot load: the page says the renderer is unavailable by name and the served list data below stays complete.
+- A served read is refused: the page shows the refusal's own code and reason, and never reflects a URL, token or tenant detail from the failure.
+- The world family is not served on this server (unavailable or unknown operation): the page says the family is unavailable, never renders an empty planet as fact.
+- The session lacks the authorized fleet scope: the page says the query requires authorization; no query is retried against another endpoint.
+- Arbora returns a malformed successful envelope: the page reports the invalid response instead of rendering a partial envelope.
+- A served item carries no coordinates: the globe skips the marker and the list still shows the item.
+- A served answer is empty: the page says the platform reports no facts for the query.
+
 ## Requirements
 
 - **FR-001**: The earth app is one page: its route is declared in the one registry, its surface satisfies the app contract, and both are registered once. Rows: `OVERSTORY-EARTH-R001`.
@@ -52,7 +62,7 @@ An operator without a Cesium ion token opens the page.
 ## Success Criteria
 
 - **SC-001**: Every row has a passing bound test at the merged head. Rows: `OVERSTORY-EARTH-R001`..`OVERSTORY-EARTH-R004`.
-- **SC-002**: No server-side secret: the repository holds no Cesium ion token, and the page's network calls name only arbora's operations and the pinned CDN bundle.
+- **SC-002**: No server-side secret: the repository holds no Cesium ion token, and the page's network calls name only arbora's operations and the pinned CDN bundle. Rows: `OVERSTORY-EARTH-R002`, `OVERSTORY-EARTH-R003`.
 
 ## Assumptions
 
