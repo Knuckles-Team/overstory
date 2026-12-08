@@ -74,16 +74,24 @@ const MOUNT_ATTEMPTS = 3
 
 /**
  * Per-test wall-clock budget for the matrix tests (both the plain and the
- * baseline `it.fails` form): vitest's 5s default, stated explicitly.
+ * baseline `it.fails` form) and for the injected-trip self-test below.
  *
- * A matrix body costs ~0.4s (median of 460 bodies; slowest ~0.9s), so 5s is
- * over 5x headroom. The one recorded overrun (run 39093296325, a 10.1s body
- * beside ~320ms neighbours, no source change) was CPU starvation on a
- * self-hosted runner pod: 16 replicas request 2 CPU but may burst to 12, so
- * co-scheduled cargo builds can starve a vitest worker. That is an
- * infrastructure failure, fixed in the runner capacity, not in this budget.
+ * 2026-12-08: restored to the 30s budget #115 (559003c) first set, after the
+ * 282b25e restore of the 5s default stopped measuring true. Its premise —
+ * "a body costs ~0.4s, slowest ~0.9s, so 5s is over 5x headroom" — is stale:
+ * the slowest body is now 1.77s (chat.console under the "null" fixture,
+ * measured on a quiet machine), and the shared homelab runner's sustained
+ * load stretches the heaviest bodies past 5s: runs 47737852354 and
+ * 47748370033 each timed out chat.console matrix bodies beside passing
+ * neighbours with no source change, and three parallel copies of this file
+ * reproduce the timeouts (and the injected-trip miss) on demand. That is
+ * still CPU starvation of the runner pod (16 replicas request 2 CPU but may
+ * burst to 12) — the runner capacity remains the structural fix — but the
+ * budget stops a PR gate from failing on it, exactly as #115 argued. A hung
+ * mount still fails, just later; the job-level timeout remains the outer
+ * bound. The assertions, fixtures and baseline registry are unchanged.
  */
-const HOSTILE_MATRIX_TEST_TIMEOUT_MS = 5_000
+const HOSTILE_MATRIX_TEST_TIMEOUT_MS = 30_000
 
 async function anyAttemptTripped(mount: () => Promise<boolean>): Promise<boolean> {
   for (let attempt = 0; attempt < MOUNT_ATTEMPTS; attempt += 1) {
@@ -180,26 +188,42 @@ describe('route registry coverage', () => {
 
   // The injection test independently proves the harness detects a crashing view.
   // spec: OVERSTORY-APPS-R005.5.1
-  it('detects an injected throwing view through the real ErrorBoundary', async () => {
-    const fixture = HOSTILE_FIXTURES[0]
-    fixture.installFetch()
-    const route = {
-      ...ROUTES[0],
-      id: 'test.throwing-view',
-      element: lazy(async () => ({
-        default: function ThrowingView(): never {
-          throw new Error('Injected route census failure')
-        },
-      })),
-    }
-    const result = renderRoute(route)
-    try {
-      await flush()
-      expect(result.tripped()).toBe(true)
-    } finally {
-      result.cleanupQueryClient()
-    }
-  })
+  it(
+    'detects an injected throwing view through the real ErrorBoundary',
+    async () => {
+      const fixture = HOSTILE_FIXTURES[0]
+      fixture.installFetch()
+      const route = {
+        ...ROUTES[0],
+        id: 'test.throwing-view',
+        element: lazy(async () => ({
+          default: function ThrowingView(): never {
+            throw new Error('Injected route census failure')
+          },
+        })),
+      }
+      const result = renderRoute(route)
+      try {
+        // Sample the trip the same way the matrix samples a crash: the lazy
+        // resolve -> re-render -> ErrorBoundary commit chain is real-time work,
+        // and on a starved runner one flush window can miss it (runs 47737852354
+        // and 47748370033 failed this self-test exactly that way, beside passing
+        // neighbours). "Tripped on at least one sample" is the verdict — a
+        // census that cannot detect a throw still fails here, so the assertion
+        // is unchanged. See HOSTILE_MATRIX_TEST_TIMEOUT_MS for the load
+        // accounting and the explicit budget on this test.
+        let tripped = false
+        for (let attempt = 0; attempt < MOUNT_ATTEMPTS && !tripped; attempt += 1) {
+          await flush()
+          tripped = result.tripped()
+        }
+        expect(tripped, 'the injected throwing view never tripped the real ErrorBoundary').toBe(true)
+      } finally {
+        result.cleanupQueryClient()
+      }
+    },
+    HOSTILE_MATRIX_TEST_TIMEOUT_MS,
+  )
 
   it('every route in ROUTES has a non-empty id, path, and element', () => {
     for (const route of ROUTES) {
