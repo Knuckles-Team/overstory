@@ -109,7 +109,15 @@ jobs:
     if: ${{ always() && (github.event_name != 'push' && (github.event_name != 'pull_request' || needs.changes.outputs.ui == 'true')) }}
     runs-on: ubuntu-latest
     # Allow measured dependency-download overhead without reducing browser coverage.
-    timeout-minutes: 20
+    # 2026-12-08: raised 20 -> 30. The measured workload is now ~21-22 min on the
+    # hosted pool (setup ~1.7 min + 151 one-worker browser tests; the responsive
+    # route matrix alone is 9.4 min), and run 48040216331 attempts 1-2 both
+    # cancelled at the 20-min bound with every executed test passing and test
+    # counts identical to the last passing run (19m34s, 26s of slack). A gate
+    # that cannot answer within its budget rejects a candidate whose tests were
+    # fine. The raise keeps every test and still fails a hung suite well inside
+    # the bound. Precedent: the .mergequeue.yaml typecheck/vitest raises, #115.
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
