@@ -383,3 +383,253 @@ def test_live_signin_probe(monkeypatch, tmp_path):
         server.should_exit = True
         thread.join(timeout=5)
         sock.close()
+
+
+# ---------------------------------------------------------------------------
+# External provider interoperability (OVERSTORY-IDENTITY-R003.3.2)
+# ---------------------------------------------------------------------------
+
+
+def _qualify_claimed_provider(
+    provider, monkeypatch, tmp_path, *, origin, sock, issuer_url, jwks_uri, audience, client_id, client_secret, scope
+):
+    """One real sign-in journey against a claimed live provider.
+
+    The installed app is served on loopback with its OIDC settings pointed
+    at the provider and a real browser signs in through ``SignInPanel``.
+    Missing prerequisites fail this test explicitly; a skip is never
+    acceptance evidence and a configuration test never qualifies a provider.
+    """
+    import os
+    import shutil
+    import subprocess
+    import threading
+    import urllib.error
+    import urllib.request
+    from pathlib import Path
+
+    import uvicorn
+    from cryptography.fernet import Fernet
+    from arbora.webui_host.session_boundary import identity_factory_kwargs
+    from overstory import host, oidc_session
+    from overstory.server import create_agent_web_app
+    from pydantic_ai import Agent
+    from pydantic_ai.models.test import TestModel
+
+    node = shutil.which('node')
+    if node is None:
+        pytest.fail(
+            f'{provider} interoperability prerequisites absent: node is '
+            'required for the live browser journey (see tests/qualification/README.md)'
+        )
+    assert node  # unreachable: pytest.fail raises; narrows for the type checker
+    check = subprocess.run(
+        [node, '--input-type=module', '-e', 'await import("playwright")'],
+        cwd=Path(__file__).resolve().parents[2],
+        capture_output=True,
+    )
+    if check.returncode != 0:
+        pytest.fail(
+            f'{provider} interoperability prerequisites absent: Playwright is '
+            'not installed (pnpm exec playwright install chromium)'
+        )
+
+    settings = oidc_session.OIDCSettings(
+        client_id=client_id,
+        client_secret=client_secret,
+        issuer=issuer_url,
+        redirect_uri=origin + '/auth/callback',
+        scope=scope,
+        session_key=Fernet.generate_key().decode(),
+    )
+    monkeypatch.setattr(oidc_session, 'load_settings', lambda: settings)
+    for field, value in {
+        'auth_jwt_jwks_uri': jwks_uri,
+        'auth_jwt_issuer': issuer_url,
+        'auth_jwt_audience': audience,
+        'allowed_hosts': '127.0.0.1,localhost',
+        'gateway_rate_limit': 0,
+        'gateway_rate_burst': 0,
+    }.items():
+        monkeypatch.setattr(host.config, field, value, raising=False)
+    monkeypatch.setenv('OVERSTORY_ACCESS_LOG_POLICY', 'disabled')
+
+    def compose(app):
+        @app.get('/api/lifecycle')
+        def identity():
+            actor = host.current_actor()
+            return {
+                'subject': actor.actor_id,
+                'authenticated': actor.authenticated,
+                'tenant': actor.tenant_id,
+            }
+
+    app = create_agent_web_app(
+        Agent(TestModel()),
+        {'get_path': lambda value: value},
+        listener_host='127.0.0.1',
+        application_composer=compose,
+        **identity_factory_kwargs('oidc', None, factory=create_agent_web_app),
+    )
+    server = uvicorn.Server(uvicorn.Config(app, log_level='warning', access_log=False))
+    thread = threading.Thread(target=lambda: server.run(sockets=[sock]), daemon=True)
+    thread.start()
+    try:
+        deadline = time.monotonic() + 45
+        while True:
+            try:
+                with urllib.request.urlopen(origin + '/auth/session', timeout=2) as response:
+                    response.read()
+                break
+            except urllib.error.URLError:
+                if time.monotonic() > deadline:
+                    pytest.fail(f'{provider} interoperability: the served app did not start')
+                time.sleep(0.1)
+        driver = _live_probe_driver(tmp_path, Path(__file__).resolve().parents[2], origin)
+        result = subprocess.run(
+            [
+                node,
+                str(driver),
+                origin,
+                os.environ['WEBUI_LIVE_TEST_USERNAME'],
+                os.environ['WEBUI_LIVE_TEST_PASSWORD'],
+            ],
+            cwd=Path(__file__).resolve().parents[2],
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+        assert result.returncode == 0, (
+            f'{provider} live sign-in journey failed:\n{result.stdout}\n{result.stderr}'
+        )
+        assert 'PASS live sign-in probe subject=' in result.stdout
+    finally:
+        server.should_exit = True
+        thread.join(timeout=5)
+        sock.close()
+
+
+# spec: OVERSTORY-IDENTITY-R003.3.2
+def test_provider_interoperability(browser, issuer, monkeypatch, tmp_path):
+    """External provider interoperability qualification.
+
+    Completes the parent OIDC contract for the claimed providers: every
+    protocol refusal case stays distinct, never creates a session and never
+    surfaces as a generic server error, and each claimed live provider runs
+    a real sign-in journey. Explicit opt-in with missing prerequisites fails
+    here, never skips.
+    """
+    import os
+
+    import httpx
+
+    # Protocol refusal cases against the loopback issuer fixture.
+    assert browser.get('/api/lifecycle').status_code == 401
+    assert browser.get('/auth/session').json() == {'authenticated': False}
+    sign_in(browser)
+    # Wrong callback state: refused with 401, no exchange admitted.
+    login = browser.get('/auth/login', follow_redirects=False)
+    authorized = httpx.get(login.headers['location'], follow_redirects=False)
+    query = parse_qs(urlsplit(authorized.headers['location']).query)
+    response = browser.get(
+        '/auth/callback?' + urlencode({'code': query['code'][0], 'state': 'wrong-state'})
+    )
+    assert response.status_code == 401
+    assert browser.get('/auth/session').json() == {'authenticated': False}
+    # Expired session refresh refusal: the browser is cleared, the protected
+    # route refuses, and the refusal is distinct from the anonymous state.
+    from overstory import oidc_session
+
+    sign_in(browser)
+    issuer.reject_refresh = True
+    monkeypatch.setattr(
+        oidc_session,
+        'time',
+        SimpleNamespace(time=lambda: time.time() + 400, monotonic=time.monotonic),
+    )
+    assert browser.get('/api/lifecycle').status_code == 401
+    assert browser.get('/auth/session').json() == {'authenticated': False}
+    assert issuer.refreshes == 1
+
+    # One live case per claimed provider. Both prerequisite sets are checked
+    # before any journey runs: an absent prerequisite fails this test
+    # explicitly, and a configuration test never qualifies interoperability.
+    keycloak_missing = [name for name in LIVE_PROBE_ENV if not os.environ.get(name)]
+    okta_missing = [
+        name
+        for name in ('OKTA_ISSUER_URL', 'OKTA_CLIENT_ID', 'OKTA_CLIENT_SECRET')
+        if not os.environ.get(name)
+    ]
+    absent = [
+        *(f'keycloak: {name}' for name in keycloak_missing),
+        *(f'okta: {name}' for name in okta_missing),
+    ]
+    if absent:
+        pytest.fail(
+            'claimed provider prerequisites absent: ' + ', '.join(absent)
+        )
+    provisioner = _load_provisioner()
+    issuer_url = f'{provisioner.KEYCLOAK_URL}/realms/{provisioner.REALM}'
+    try:
+        token = provisioner._admin_token()
+    except Exception as exc:
+        pytest.fail(f'claimed provider keycloak administrator sign-in failed: {exc}')
+    import socket
+
+    sock = socket.socket()
+    sock.bind(('127.0.0.1', 0))
+    origin = f'http://127.0.0.1:{sock.getsockname()[1]}'
+    client = provisioner._reconcile_client(
+        token,
+        {
+            'clientId': LIVE_PROBE_CLIENT,
+            'name': 'Overstory (interoperability qualification)',
+            'description': 'Confidential authorization-code client for the interoperability qualification.',
+            'enabled': True,
+            'protocol': 'openid-connect',
+            'publicClient': False,
+            'clientAuthenticatorType': 'client-secret',
+            'standardFlowEnabled': True,
+            'redirectUris': [origin + '/auth/callback'],
+            'webOrigins': [origin],
+            'defaultClientScopes': [
+                'web-origins',
+                'acr',
+                'profile',
+                'roles',
+                'email',
+                provisioner.FLEET_SCOPE,
+            ],
+        },
+        dry_run=False,
+    )
+    _qualify_claimed_provider(
+        'keycloak',
+        monkeypatch,
+        tmp_path,
+        origin=origin,
+        sock=sock,
+        issuer_url=issuer_url,
+        jwks_uri=issuer_url + '/protocol/openid-connect/certs',
+        audience=provisioner.FLEET_SCOPE,
+        client_id=LIVE_PROBE_CLIENT,
+        client_secret=provisioner._client_secret(token, client['id']),
+        scope='openid profile email',
+    )
+
+    okta_sock = socket.socket()
+    okta_sock.bind(('127.0.0.1', 0))
+    okta_origin = f'http://127.0.0.1:{okta_sock.getsockname()[1]}'
+    _qualify_claimed_provider(
+        'okta',
+        monkeypatch,
+        tmp_path,
+        origin=okta_origin,
+        sock=okta_sock,
+        issuer_url=os.environ['OKTA_ISSUER_URL'],
+        jwks_uri=os.environ['OKTA_ISSUER_URL'].rstrip('/') + '/v1/keys',
+        audience=os.environ.get('OKTA_AUDIENCE', os.environ['OKTA_CLIENT_ID']),
+        client_id=os.environ['OKTA_CLIENT_ID'],
+        client_secret=os.environ['OKTA_CLIENT_SECRET'],
+        scope='openid profile email',
+    )

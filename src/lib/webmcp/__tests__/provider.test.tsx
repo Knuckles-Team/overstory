@@ -6,6 +6,8 @@ import type { Identity } from '@/lib/auth'
 import { PageContextProvider } from '@/lib/page-context'
 import { WebMcpProvider, WorkspaceWebMcpControl } from '../provider'
 import type { AttendedArmClient, AttendedArmScope } from '../attended-arm'
+import { WEBMCP_CATALOG_TOOL_LIMIT, WEBMCP_SCHEMA_BYTE_BUDGET } from '../catalog'
+import { canonicalJson, utf8ByteLength } from '../canonical'
 
 class TestSocket {
   static instances: TestSocket[] = []
@@ -281,6 +283,76 @@ describe('WebMCP provider remote projection', () => {
       expect(first.close).toHaveBeenCalled()
     })
     expect(TestSocket.instances).toHaveLength(1)
+  })
+
+  // spec: OVERSTORY-APPS-R048
+  it('keeps digests bounds and identity retirement', async () => {
+    interface RegisteredTool {
+      schema_digest: string
+      input_schema: Record<string, unknown>
+    }
+    interface RegisterFrame {
+      type: 'catalog.register'
+      registration_generation: number
+      catalog_digest: string
+      tool_scope_digest: string
+      tools: RegisteredTool[]
+    }
+    const registration = (socket: TestSocket): RegisterFrame => {
+      const frame = socket.sent
+        .map((raw) => JSON.parse(raw) as Partial<RegisterFrame> & { type?: string })
+        .find((message) => message.type === 'catalog.register')
+      expect(frame).toBeDefined()
+      return frame as RegisterFrame
+    }
+
+    const signals: AbortSignal[] = []
+    installModelContext((_tool, options) => {
+      if (options?.signal) signals.push(options.signal)
+      return Promise.resolve()
+    })
+    const rendered = render(<Surface />)
+    await waitFor(() => {
+      expect(signals).toHaveLength(2)
+    })
+    const first = await armAndOpen()
+
+    // Digests: the registration carries the catalog and tool-scope digests
+    // and per-tool schema digests, content-addressed to the exact tool set.
+    const firstCatalog = registration(first)
+    expect(firstCatalog.catalog_digest).toMatch(/^sha256:[0-9a-f]{64}$/)
+    expect(firstCatalog.tool_scope_digest).toMatch(/^sha256:[0-9a-f]{64}$/)
+    expect(firstCatalog.tools.length).toBeGreaterThan(0)
+
+    // Bounds: the published catalog stays inside the tool-count limit and
+    // every schema inside the byte budget.
+    expect(firstCatalog.tools.length).toBeLessThanOrEqual(WEBMCP_CATALOG_TOOL_LIMIT)
+    for (const tool of firstCatalog.tools) {
+      expect(utf8ByteLength(canonicalJson(tool.input_schema))).toBeLessThanOrEqual(WEBMCP_SCHEMA_BYTE_BUDGET)
+      expect(tool.schema_digest).toMatch(/^sha256:[0-9a-f]{64}$/)
+    }
+
+    // Identity retirement: an identity change retires the first registration
+    // and the fresh channel re-registers under a strictly newer generation;
+    // the content digests describe the tool set and are kept, the retired
+    // generation is never reused.
+    const next: Identity = { ...IDENTITY, userKey: 'operator-2', raw: { ...IDENTITY.raw!, subject: 'operator-2' } }
+    rendered.rerender(<Surface identity={next} />)
+    await waitFor(() => {
+      expect(first.close).toHaveBeenCalled()
+      expect(TestSocket.instances).toHaveLength(2)
+    })
+    const second = TestSocket.instances[1]
+    act(() => {
+      second.open()
+    })
+    const freshCatalog = registration(second)
+    expect(freshCatalog.registration_generation).toBeGreaterThan(firstCatalog.registration_generation)
+    expect(freshCatalog.catalog_digest).toBe(firstCatalog.catalog_digest)
+    expect(freshCatalog.tool_scope_digest).toBe(firstCatalog.tool_scope_digest)
+    expect(freshCatalog.tools.map((tool) => tool.schema_digest)).toEqual(
+      firstCatalog.tools.map((tool) => tool.schema_digest),
+    )
   })
 
   it('does not offer remote control without a verified SSO session', () => {
