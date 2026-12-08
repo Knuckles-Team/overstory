@@ -8,6 +8,7 @@ Public provenance: this specification. All required detail is below.
 ## Delivery mapping
 
 Component: Earth app page
+Part: webui.apps — Application Surface
 Depends-on: ARBORA-WORLD-R001, ARBORA-WORLD-R006
 
 ## Outcome
