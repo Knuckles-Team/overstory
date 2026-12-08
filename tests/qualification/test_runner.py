@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -103,5 +104,36 @@ def test_collection_and_explicit_missing_prerequisites(tmp_path, opt_in):
         assert ' 1 skipped' in result.stdout
     else:
         assert result.returncode == 0, result.stdout + result.stderr
-        # Eight cases are collected: the composed-mode, OIDC lifecycle and live probes.
-        assert '8 skipped' in result.stdout
+        # Every collected case must skip cleanly under the missing
+        # prerequisites. The expected skip count comes from what the same
+        # two-file selection collects, so a new qualification case moves
+        # both numbers together instead of re-breaking a hardcoded count;
+        # a case that errors, passes or drops out of collection still
+        # fails this assertion.
+        collection = subprocess.run(
+            [
+                sys.executable,
+                '-m',
+                'pytest',
+                '-q',
+                '--collect-only',
+                'test_composed_modes.py',
+                'test_oidc_lifecycle.py',
+            ],
+            cwd=tmp_path,
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        assert collection.returncode == 0, (
+            collection.stdout + collection.stderr
+        )
+        collected = re.search(r'(\d+) tests? collected', collection.stdout)
+        skipped = re.search(r'\b(\d+) skipped\b', result.stdout)
+        assert collected is not None, collection.stdout + collection.stderr
+        assert skipped is not None, result.stdout + result.stderr
+        assert int(skipped.group(1)) == int(collected.group(1)), (
+            f'collected {collected.group(1)} cases but skipped '
+            f'{skipped.group(1)}: ' + result.stdout + result.stderr
+        )
