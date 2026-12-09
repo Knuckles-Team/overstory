@@ -66,3 +66,4 @@ bootstrap skill, together with the [SDD full lifecycle](https://github.com/Knuck
 - [`OVERSTORY-EARTH`](earth-view/spec.md) — Overstory hosts the earth view: the served `world.*` family on a CesiumJS globe, keyless by default, one envelope serving every renderer.
 - [`OVERSTORY-IDENTITY`](identity-access/spec.md) — explicit no-auth/EG/external OIDC modes, renewal/lifecycle and tenant-safe browser behavior.
 - [`OVERSTORY-DASH`](agent-dashboards/spec.md) — user and agent built dashboards with WebMCP tools, arbora queries and arbora saves.
+- [`OVERSTORY-LINT`](lint/spec.md) — frontend lint rule families: raw-HTML injection refused, effect cleanup required, named exports enforced.

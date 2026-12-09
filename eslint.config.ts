@@ -5,7 +5,12 @@ import jsxA11y from 'eslint-plugin-jsx-a11y'
 import globals from 'globals'
 import neostandard from 'neostandard'
 import tseslint from 'typescript-eslint'
+import react from 'eslint-plugin-react'
 import { defineConfig } from 'eslint/config'
+// The repo's own effect-cleanup rule. It lives in a type-checked source module
+// so the rule itself is linted and type-checked like any other src file, and
+// its unit test binds it to a spec row.
+import { effectCleanupRule } from './src/lib/eslint/effect-cleanup.ts'
 
 export default defineConfig(
   pluginJs.configs.recommended,
@@ -131,6 +136,57 @@ export default defineConfig(
       '@typescript-eslint/no-non-null-assertion': 'off',
       'no-void': ['error', { allowAsStatement: true }],
     },
+  },
+  // --- Shared lint contract: the frontend rule families ---------------------
+  // Composes the fleet's shared TypeScript lint preset contract (the
+  // `reference/ts-lint-preset.md` standard the pipelines repo publishes). Each
+  // rule below is proved to fail on a known-bad input before its pass is
+  // trusted, and a lint run states the files it scanned; a run over an empty
+  // universe fails. Severity follows the contract's ledger rule: a clause with
+  // zero existing debt lands at `error`; a clause carrying measured debt starts
+  // at `warn` with a counted burn-down ledger (an owner and a review-by date)
+  // that flips it to `error` -- never a self-updating baseline or an exemption
+  // list. The accessibility downgrade above is the same ledger shape.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: {
+      react,
+      overstory: { rules: { 'effect-cleanup': effectCleanupRule } },
+    },
+    rules: {
+      // HTML rendering safety: the raw-HTML injection point is refused, and
+      // rendered markup passes an approved sanitizer. The initial sweep found
+      // zero `dangerouslySetInnerHTML` in src, so this lands at `error` with no
+      // existing debt for it to block.
+      'react/no-danger': 'error',
+      // Effect cleanup: an effect that registers a listener, subscription or
+      // timer must return a cleanup. The repo's own behaviour-keyed rule; a
+      // runtime mount/unmount leak test is its documented companion (static
+      // analysis cannot see through a custom hook or a by-reference callback).
+      // Measured at `error`: the whole-repo sweep found zero effects that
+      // register without returning a cleanup, so there is no debt for this
+      // clause to carry and it lands at error per the contract's ledger rule.
+      'overstory/effect-cleanup': 'error',
+      // Named exports: a default export is refused in its declaration form. The
+      // repo carries a measured count of default exports today, so this starts
+      // at `warn`; a burn-down ledger flips it to `error`. Declaration files
+      // keep their legitimate `export default` (the override block below).
+      'no-restricted-syntax': [
+        'warn',
+        {
+          selector: 'ExportDefaultDeclaration',
+          message: 'Modules export named symbols; a default export is refused. Export the symbol by name.',
+        },
+      ],
+    },
+  },
+  {
+    // Declaration files legitimately use `export default` for module
+    // augmentation, so the named-exports clause does not bind them. This later
+    // block overrides the rule for `.d.ts` only; the other two families are
+    // no-ops on declaration files (no JSX, no effects).
+    files: ['src/**/*.d.ts'],
+    rules: { 'no-restricted-syntax': 'off' },
   },
   {
     languageOptions: {
