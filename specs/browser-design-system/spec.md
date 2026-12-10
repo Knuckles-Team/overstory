@@ -1,5 +1,7 @@
 # OVERSTORY-DESIGN — Accessible Arbora browser design system
 
+Part: webui.design — Browser Design System
+
 **ID:** OVERSTORY-DESIGN
 **Owner:** overstory
 **Related ID:** OVERSTORY-DESIGN-R001

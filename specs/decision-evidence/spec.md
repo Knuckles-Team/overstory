@@ -6,6 +6,7 @@ Public provenance: the rows of this spec and the linked owner specs hold all req
 ## Delivery mapping
 
 Component: Decision and development views
+Part: webui.decide — Decision Evidence
 Depends-on: [ARBORA-OPS-R896.1](https://github.com/Knuckles-Team/arbora/blob/main/specs/hosted-api-operations/requirements.md), [ARBORA-OPS-R896.2](https://github.com/Knuckles-Team/arbora/blob/main/specs/hosted-api-operations/requirements.md), [ARBORA-OPS-R896.5](https://github.com/Knuckles-Team/arbora/blob/main/specs/hosted-api-operations/requirements.md)
 References: [MEDULLA-SDLC](https://github.com/Knuckles-Team/medulla/blob/main/specs/development-lifecycle/spec.md)
 Code: ../../src/App.tsx ../../src/lib/api.ts ../../src/components/views/
