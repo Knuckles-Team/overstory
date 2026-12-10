@@ -6,6 +6,29 @@ The `src/components/ui/` primitives consume these tokens. The token audit
 stylesheet values and contrast pairs. Source checks do not replace rendered
 contrast, screenshot or assistive-technology review.
 
+## Canonical token source
+
+Every token value documented on this page lives once in `packages/design-tokens/tokens.json`, a
+DTCG-format file owned by this repository. The `:root` and `.dark` blocks in `src/index.css`
+sit between the `design-tokens:begin` and `design-tokens:end` markers and are generated from
+that file, together with the artifacts of the `@arbora/design-tokens` package: `tokens.css`,
+`tokens.ts` and `tokens.terminal.json`.
+
+Edit the token file, never the generated blocks:
+
+```bash
+pnpm tokens:generate   # rewrite every artifact from packages/design-tokens/tokens.json
+pnpm tokens:check      # fail when an artifact drifts from the source
+```
+
+`pnpm tokens:check` runs inside `pnpm build`, inside the `design-tokens-drift` pre-commit and
+pre-push hooks, and in CI. The package README documents the per-target subsets (web, mobile,
+desktop and terminal, the last with a 256-colour fallback per colour) and the `--extend`
+namespaces an app uses for domain tokens. The token audit
+(`src/__tests__/design-tokens-source.test.ts`) proves the source, the generated artifacts and
+the drift refusal; the colour audit (`src/__tests__/design-tokens.test.ts`) continues to prove
+the documented values and their contrast pairs.
+
 ## Color tokens
 
 Canopy Glass uses the sRGB hex defaults below. `:root` defines the light

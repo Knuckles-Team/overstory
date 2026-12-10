@@ -290,3 +290,8 @@ Metadata guard tests preserve this distinction; they are not feature-acceptance 
 - [ ] T087 [P] OVERSTORY-DESIGN-R006.2 Add saved views and the Explore Save view control.
 - [ ] T088 OVERSTORY-DESIGN-R003.3 Fix the reported names and colors; bind the per-screen accessibility run.
 - [ ] T089 OVERSTORY-DESIGN-R010.1 Bind the workspace budgets and fix any regression in the owning component.
+- [x] T091 OVERSTORY-DESIGN-R015.1 Extract the current `src/index.css` `:root` and `.dark` declarations into the canonical `packages/design-tokens/tokens.json` source and bind the source audit.
+- [x] T092 OVERSTORY-DESIGN-R015.2 Write `scripts/design-tokens.mjs` (generate, check, subset), rewrite the `src/index.css` marker region from it, and wire `tokens:check` into the build and the pre-commit hooks.
+- [x] T093 OVERSTORY-DESIGN-R015.3 Ship `packages/design-tokens/package.json` and `README.md` so `@arbora/design-tokens` exports the JSON source, the CSS, the terminal map and the typed module.
+- [x] T094 OVERSTORY-DESIGN-R015.4 Document the web, mobile, desktop and terminal subsets and the per-colour 256 fallbacks in the package README; bind the subset command.
+- [x] T095 OVERSTORY-DESIGN-R015.5 Support namespaced extension files through `--extend` with group and name collision refusal; bind the merge test.

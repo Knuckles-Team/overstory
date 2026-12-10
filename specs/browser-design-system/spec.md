@@ -161,3 +161,19 @@ Light represents workspace attention. Weather follows actual conditions only aft
 Event-bound ecosystem scenes follow the first proof; optional weather scenes come last.
 This amendment adds no renderer, shader dependency, backend event contract or release prerequisite.
 Existing source receipts do not prove these new requirements.
+
+## Canonical design-token source (OVERSTORY-DESIGN-R015)
+
+OVERSTORY-DESIGN-R015 rolls up five child rows. The browser token set lives once in
+`packages/design-tokens/tokens.json`, a DTCG-format file; the `src/index.css` theme blocks,
+the package CSS, the typed module and the terminal colour map are generated from it, and the
+drift check fails the build, the pre-commit hooks and CI when any artifact diverges. The
+`@arbora/design-tokens` package ships the source, the CSS, the terminal map and the typed
+module; its README documents the per-target subsets and the `--extend` namespaces an app uses
+for domain tokens.
+
+**Acceptance scenarios**
+
+1. Given the token file, When the drift check runs, Then every generated artifact and the `src/index.css` marker region match it byte for byte.
+2. Given a consumer target, When its subset is printed, Then the slice equals the documented group list and every terminal colour carries a 256-palette index per theme.
+3. Given an app extension file, When it merges over the source, Then its namespace reaches the generated output and any collision with the core fails the merge.

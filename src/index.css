@@ -59,8 +59,11 @@
 }
 
 /* Stable semantic palette plus bounded translucent workspace materials. */
+/* design-tokens:begin */
+/* Generated from packages/design-tokens/tokens.json (DTCG 2025.10).
+   Regenerate: pnpm tokens:generate. Verify: pnpm tokens:check (pre-commit and CI).
+   Hand edits inside the markers are overwritten; edit the token source instead. */
 :root {
-  --radius: 0.75rem;
   --background: #e9ede5;
   --foreground: #111111;
   --card: #f7f8f2;
@@ -98,31 +101,16 @@
   --surface-raised: #ffffff;
   --text-secondary: #111111;
   --material-edge: #ffffff;
-  --material-shadow: 0 2px 8px rgb(31 42 36 / 6%), inset 0 1px 0 rgb(255 255 255 / 80%);
   --atmosphere-sage: #b5c5ab;
   --atmosphere-light: #faf3de;
-  --shell-alpha: 32%;
   --glass-field-floor: #45685b;
   --glass-field-light: #fff9df;
   --glass-field-blue: #87aaba;
-  /* Glass recipes: translucency on chrome only, over a legibility backing of at least 80 percent. */
-  --glass-chrome: rgb(247 248 242 / 82%);
-  --glass-secondary: rgb(247 248 242 / 82%);
-  --glass-blur: 16px;
-  /* Content surfaces (documents, tables, forms, records, transcripts) are opaque. */
   --glass-primary: #f7f8f2;
   --glass-reading: #ffffff;
-  --glass-control: rgb(255 255 252 / 92%);
-  --button-neutral: rgb(184 207 185 / 64%);
-  --button-neutral-hover: rgb(173 201 177 / 78%);
-  --button-neutral-active: rgb(159 191 164 / 84%);
-  --button-neutral-foreground: #111111;
-  --button-primary: rgb(4 189 136 / 96%);
-  --button-primary-hover: rgb(3 170 122 / 98%);
   --glass-edge: rgb(255 255 255 / 76%);
   --glass-line: rgb(55 82 68 / 24%);
   --glass-muted: #111111;
-  --glass-shadow: 0 1px 2px rgb(30 52 41 / 8%), 0 4px 16px rgb(30 52 41 / 6%);
   --status-info: #2a5c75;
   --status-info-surface: #e0edf2;
   --status-warning: #78520a;
@@ -130,15 +118,23 @@
   --status-success: #346447;
   --status-success-surface: #e0ecdd;
   --status-danger-surface: #f6e2dd;
-  /* Motion: state feedback only. Every UI transition is 150 to 250 ms; nothing loops in work areas. */
-  --motion-fast: 150ms;
-  --motion-context: 180ms;
-  --motion-panel: 220ms;
-  --motion-exit: 160ms;
-  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
-  --motion-ease-enter: cubic-bezier(0, 0, 0, 1);
-  --motion-ease-exit: cubic-bezier(0.3, 0, 1, 1);
-  /* Type scale (rem / line height). Body reading text is never below --text-body. */
+  --shell-alpha: 32%;
+  --glass-chrome: rgb(247 248 242 / 82%);
+  --glass-secondary: rgb(247 248 242 / 82%);
+  --glass-blur: 16px;
+  --glass-control: rgb(255 255 252 / 92%);
+  --button-neutral: rgb(184 207 185 / 64%);
+  --button-neutral-hover: rgb(173 201 177 / 78%);
+  --button-neutral-active: rgb(159 191 164 / 84%);
+  --button-neutral-foreground: #111111;
+  --button-primary: rgb(4 189 136 / 96%);
+  --button-primary-hover: rgb(3 170 122 / 98%);
+  --material-shadow: 0 2px 8px rgb(31 42 36 / 6%), inset 0 1px 0 rgb(255 255 255 / 80%);
+  --glass-shadow: 0 1px 2px rgb(30 52 41 / 8%), 0 4px 16px rgb(30 52 41 / 6%);
+  --elevation-0: none;
+  --elevation-1: 0 1px 2px rgb(20 32 26 / 8%);
+  --elevation-2: 0 4px 12px rgb(20 32 26 / 10%), 0 1px 2px rgb(20 32 26 / 6%);
+  --elevation-3: 0 16px 40px rgb(20 32 26 / 16%), 0 2px 6px rgb(20 32 26 / 8%);
   --text-meta: 0.75rem;
   --text-meta-leading: 1rem;
   --text-ui: 0.875rem;
@@ -152,28 +148,28 @@
   --text-display: 1.75rem;
   --text-display-leading: 2.25rem;
   --measure-reading: 72ch;
-  /* Spacing steps on the 4 px grid. */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
-  /* Radius roles. */
-  --radius-control: 0.5rem;
-  --radius-surface: 0.75rem;
-  --radius-chrome: 1rem;
-  /* Elevation roles: content rests flat; overlays lift. */
-  --elevation-0: none;
-  --elevation-1: 0 1px 2px rgb(20 32 26 / 8%);
-  --elevation-2: 0 4px 12px rgb(20 32 26 / 10%), 0 1px 2px rgb(20 32 26 / 6%);
-  --elevation-3: 0 16px 40px rgb(20 32 26 / 16%), 0 2px 6px rgb(20 32 26 / 8%);
-  /* Minimum pointer target; coarse pointers raise it to 44 px. */
   --target-min: 1.5rem;
   --target-comfortable: 2.75rem;
   --control-height: 2.25rem;
   --record-height: 3.25rem;
   --panel-padding: 0.75rem;
+  --radius: 0.75rem;
+  --radius-control: 0.5rem;
+  --radius-surface: 0.75rem;
+  --radius-chrome: 1rem;
+  --motion-fast: 150ms;
+  --motion-context: 180ms;
+  --motion-panel: 220ms;
+  --motion-exit: 160ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-enter: cubic-bezier(0, 0, 0, 1);
+  --motion-ease-exit: cubic-bezier(0.3, 0, 1, 1);
 }
 
 .dark {
@@ -213,28 +209,16 @@
   --surface-raised: #27372d;
   --text-secondary: #d0dbcb;
   --material-edge: #829680;
-  --material-shadow: 0 2px 8px rgb(0 0 0 / 16%), inset 0 1px 0 rgb(241 245 235 / 8%);
   --atmosphere-sage: #243d2e;
   --atmosphere-light: #343c29;
-  --shell-alpha: 72%;
   --glass-field-floor: #152d25;
   --glass-field-light: #627263;
   --glass-field-blue: #324d60;
-  --glass-chrome: rgb(22 33 27 / 86%);
-  --glass-secondary: rgb(22 33 27 / 86%);
   --glass-primary: #1c2a22;
   --glass-reading: #1c2a22;
-  --glass-control: rgb(35 55 44 / 94%);
-  --button-neutral: rgb(61 86 66 / 88%);
-  --button-neutral-hover: rgb(67 94 72 / 92%);
-  --button-neutral-active: rgb(73 101 78 / 96%);
-  --button-neutral-foreground: #f1f5eb;
-  --button-primary: rgb(4 189 136 / 96%);
-  --button-primary-hover: rgb(20 205 152 / 98%);
   --glass-edge: rgb(213 234 216 / 30%);
   --glass-line: rgb(189 211 190 / 28%);
   --glass-muted: #e1ebdc;
-  --glass-shadow: 0 1px 2px rgb(0 8 4 / 30%), 0 4px 16px rgb(0 8 4 / 20%);
   --status-info: #a8d3e8;
   --status-info-surface: #213c49;
   --status-warning: #edd08a;
@@ -242,7 +226,20 @@
   --status-success: #b5d6a8;
   --status-success-surface: #2b422d;
   --status-danger-surface: #4a2c28;
+  --shell-alpha: 72%;
+  --glass-chrome: rgb(22 33 27 / 86%);
+  --glass-secondary: rgb(22 33 27 / 86%);
+  --glass-control: rgb(35 55 44 / 94%);
+  --button-neutral: rgb(61 86 66 / 88%);
+  --button-neutral-hover: rgb(67 94 72 / 92%);
+  --button-neutral-active: rgb(73 101 78 / 96%);
+  --button-neutral-foreground: #f1f5eb;
+  --button-primary: rgb(4 189 136 / 96%);
+  --button-primary-hover: rgb(20 205 152 / 98%);
+  --material-shadow: 0 2px 8px rgb(0 0 0 / 16%), inset 0 1px 0 rgb(241 245 235 / 8%);
+  --glass-shadow: 0 1px 2px rgb(0 8 4 / 30%), 0 4px 16px rgb(0 8 4 / 20%);
 }
+/* design-tokens:end */
 
 .glass {
   /* Compatibility theme alias. The independent transparency preference owns material. */

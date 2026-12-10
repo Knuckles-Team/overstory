@@ -26,3 +26,12 @@ pnpm exec playwright test --config e2e/accessibility.config.ts
 ```
 
 Expected: the Canopy Glass, wallpaper and keyboard journeys pass at the declared viewports. The planned cases listed in test-spec.md run from the same configs once built.
+
+## Canonical token source (R015)
+
+```bash
+pnpm run tokens:check
+pnpm exec vitest run src/__tests__/design-tokens-source.test.ts
+```
+
+Expected: the drift check reports that the artifacts match the token source, and the token-source audit covers the source shape, drift refusal, the package manifest, the target subsets and the extension namespaces.

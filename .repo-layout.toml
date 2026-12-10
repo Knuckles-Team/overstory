@@ -25,6 +25,7 @@
 agent = "the overstory Python backend package: FastAPI + pydantic-ai orchestrator, RBAC/OIDC session handling, observability, api_extensions -- plus its own README, icon, and mcp_config.json"
 patches = "pnpm patchedDependencies diffs; pnpm resolves them from the repository root (sonner CSP patch)"
 docs = "mkdocs documentation source (architecture, concepts, capability coverage)"
+packages = "@arbora/design-tokens: the canonical DTCG design-token source (tokens.json) and its generated artifacts (tokens.css, tokens.ts, tokens.terminal.json)"
 e2e = "Playwright end-to-end specs (auth, graph-view, knowledge-base-view, memory-view, routes-smoke, sdd-view)"
 public = "static assets Vite serves as-is (favicons, apple-touch-icon)"
 scripts = "gate scripts (check_*.py) and release tooling invoked by pre-commit/CI"

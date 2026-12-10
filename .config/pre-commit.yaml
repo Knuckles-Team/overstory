@@ -137,6 +137,19 @@ repos:
     files: \.(ts|tsx)$
     exclude: ^scripts/
     stages: [pre-commit, pre-push, manual]
+  - id: design-tokens-drift
+    name: design tokens — generated artifacts match the canonical source
+    # packages/design-tokens/tokens.json is the single canonical token source;
+    # tokens.css, tokens.ts, tokens.terminal.json and the src/index.css marker
+    # region are generated from it. The check regenerates every artifact in
+    # memory and fails when any of them diverges, so neither a hand-edited
+    # generated file nor a stale token region can land. Same contract as the
+    # site-assets checks; the source of truth is the token file, never the CSS.
+    entry: python3 scripts/run_if_available.py --gate design-tokens-drift --require node -- node scripts/design-tokens.mjs check
+    language: system
+    pass_filenames: false
+    always_run: true
+    stages: [pre-commit, pre-push]
   - id: no-fabrication-gate
     name: no-fabrication gate — Ecosystem view (BUG-008 / GOC-28)
     # Static scan rejecting fabricated operational state in production paths
