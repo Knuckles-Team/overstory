@@ -34,20 +34,20 @@ A reviewer checks where the page's data comes from.
 
 1. **Given** any query, **When** the page fetches, **Then** it goes through the shared Arbora invoke client to one of the six `world.*` operation ids, validated against the envelope schemas — no other endpoint, no store, no second client.
 
-### User Story 3 - Keyless by default, honest when unavailable (Priority: P2)
+### User Story 3 - Self-contained globe, honest when unavailable (Priority: P2)
 
-An operator without a Cesium ion token opens the page.
+An operator opens the page on a host with no outside network access.
 
 **Acceptance Scenarios**:
 
-1. **Given** no ion token, **When** the globe builds, **Then** imagery comes from the keyless Esri/OSM providers and no token is requested from any server.
-2. **Given** the Cesium bundle cannot load, **When** the page renders, **Then** it says the globe renderer is unavailable by name and shows the served list data if any.
+1. **Given** the page opens, **When** the globe builds, **Then** the renderer, its kit and its public-domain imagery all load from the overstory host's own origin, and no token is read, set or requested.
+2. **Given** the renderer cannot load or cannot start, **When** the page renders, **Then** it says the globe renderer is unavailable by name and shows the served list data if any.
 
 ## Edge Cases
 
-- The Cesium bundle cannot load: the page says the renderer is unavailable by name and the served list data below stays complete.
+- The renderer chunk cannot load or the viewer cannot start (no WebGL): the page says the renderer is unavailable by name and the served list data below stays complete.
 - A served read is refused: the page shows the refusal's own code and reason, and never reflects a URL, token or tenant detail from the failure.
-- The world family is not served on this server (unavailable or unknown operation): the page says the family is unavailable, never renders an empty planet as fact.
+- The world family is not served on this server (unavailable or unknown operation): the page says this server's arbora does not serve the world queries, never renders an empty planet as fact.
 - The session lacks the authorized fleet scope: the page says the query requires authorization; no query is retried against another endpoint.
 - Arbora returns a malformed successful envelope: the page reports the invalid response instead of rendering a partial envelope.
 - A served item carries no coordinates: the globe skips the marker and the list still shows the item.
@@ -56,19 +56,19 @@ An operator without a Cesium ion token opens the page.
 ## Requirements
 
 - **FR-001**: The earth app is one page: its route is declared in the one registry, its surface satisfies the app contract, and both are registered once. Rows: `OVERSTORY-EARTH-R001`.
-- **FR-002**: The page's only data path is the six served `world.*` operations through the shared invoke client, schema-validated at the seam, with the honest reply pattern. Rows: `OVERSTORY-EARTH-R002`.
-- **FR-003**: The globe is CesiumJS loaded client-side from a pinned bundle, keyless by default, with the ion token read browser-side only. Rows: `OVERSTORY-EARTH-R003`.
+- **FR-002**: The page's only data path is the six served `world.*` operations through the shared invoke client, schema-validated at the seam, with the honest reply pattern; an arbora without the family says so. Rows: `OVERSTORY-EARTH-R002`, `OVERSTORY-EARTH-R002.1`.
+- **FR-003**: The globe is CesiumJS bundled into the build and served from the host's own origin, over public-domain imagery, with no token. Rows: `OVERSTORY-EARTH-R003`.
 - **FR-004**: The page degrades honestly: refusals show their served reason, empty answers say so, and nothing is fabricated. Rows: `OVERSTORY-EARTH-R004`.
 
 ## Success Criteria
 
 - **SC-001**: Every row has a passing bound test at the merged head. Rows: `OVERSTORY-EARTH-R001`..`OVERSTORY-EARTH-R004`.
-- **SC-002**: No server-side secret: the repository holds no Cesium ion token, and the page's network calls name only arbora's operations and the pinned CDN bundle. Rows: `OVERSTORY-EARTH-R002`, `OVERSTORY-EARTH-R003`.
+- **SC-002**: No token and no outside origin: neither the repository nor the bundle holds a token of ours, and every request the page makes goes to the overstory host's own origin (arbora's operations and the earth kit). Rows: `OVERSTORY-EARTH-R002`, `OVERSTORY-EARTH-R003`.
 
 ## Assumptions
 
-- arbora serves the six `world.*` operations with the envelope shapes fixed in `arbora/api/ops/world.py`; the schemas here mirror them field for field, as `CITY-EARTH-R001.2` does in arbora-city.
-- The Cesium bundle is loaded from a version-pinned CDN URL; the npm lockfile stays untouched by this change.
+- A-1: arbora serves the six `world.*` operations with the envelope shapes fixed in `arbora/api/ops/world.py`, and the schemas here mirror them field for field, as `CITY-EARTH-R001.2` does in arbora-city. Status: open. The operations (`ARBORA-WORLD-R001`..`R008`) exist only in arbora pull request #1239, which has not landed; until it lands every world read is refused `UNKNOWN_OP` and the page shows the not-served state of `OVERSTORY-EARTH-R002.1`. Feature work on this page waits for #1239.
+- A-2: the globe's imagery needs an open licence that allows redistribution. Status: resolved-by-fact: Natural Earth raster data is in the public domain (naturalearthdata.com terms of use), and the Natural Earth II tile set ships inside the Apache-2.0 CesiumJS kit.
 
 ## Why a new spec
 

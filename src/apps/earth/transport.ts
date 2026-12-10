@@ -124,6 +124,10 @@ export type ResolveEnvelope = z.infer<typeof resolveEnvelopeSchema>
 export type EarthEnvelope =
   BboxEnvelope | NearbyEnvelope | TrackEnvelope | TimelineEnvelope | RollupEnvelope | ResolveEnvelope
 
+/** The unavailable message when arbora does not serve the world family. */
+export const WORLD_NOT_SERVED =
+  'This server does not serve the world queries yet: its arbora has no world.* operations, so the earth view has no data to show.'
+
 /** One read's honest outcome: never a thrown transport detail at the page. */
 export type EarthReply<T> =
   | { kind: 'ready'; envelope: T }
@@ -141,7 +145,12 @@ function refusal(error: ArboraApiError): EarthReply<never> {
       typeof details.reason === 'string' && details.reason ? details.reason : 'The served family refused this query.'
     return { kind: 'refused', code: error.code, reason }
   }
-  if ([404, 501, 503].includes(error.status) || ['UNAVAILABLE', 'OP_NOT_FOUND'].includes(error.code)) {
+  if (['UNKNOWN_OP', 'OP_NOT_FOUND'].includes(error.code)) {
+    // OVERSTORY-EARTH-R002.1: the arbora behind this host does not serve the
+    // world family at all (it is not in the served registry yet).
+    return { kind: 'unavailable', message: WORLD_NOT_SERVED }
+  }
+  if ([404, 501, 503].includes(error.status) || error.code === 'UNAVAILABLE') {
     return {
       kind: 'unavailable',
       message: 'The world query family is not available on this server.',
