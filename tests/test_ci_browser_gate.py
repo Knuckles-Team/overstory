@@ -86,6 +86,7 @@ class BrowserGateTests(unittest.TestCase):
                 'hooks',
                 'tests',
                 'workspace-browser',
+                'design-matrix',
                 'loopback-arbora',
                 'backward-python',
                 'build',
@@ -101,8 +102,17 @@ class BrowserGateTests(unittest.TestCase):
         )
         self.assertIn("!= 'pull_request'", self.jobs['build']['if'])
         self.assertIn("outputs.ui == 'true'", self.jobs['workspace-browser']['if'])
+        self.assertIn("outputs.ui == 'true'", self.jobs['design-matrix']['if'])
         self.assertIn("outputs.code == 'true'", self.jobs['tests']['if'])
         self.assertFalse((ROOT / '.github/workflows/gates-skip.yml').exists())
+
+    def test_browser_jobs_keep_the_twenty_minute_bound(self):
+        # The workload is split across jobs; no job's bound is raised to fit it.
+        for job in ('workspace-browser', 'design-matrix'):
+            self.assertEqual(self.jobs[job]['timeout-minutes'], 20)
+        steps = self.jobs['design-matrix']['steps']
+        matrix = next(step for step in steps if step.get('id') == 'design_matrix')
+        self.assertIn('responsive-route-matrix.config.ts', matrix['run'])
 
     def test_actual_gate_script_rejects_failed_and_cancelled_jobs(self):
         script = self.jobs['ci-required']['steps'][0]['run']
