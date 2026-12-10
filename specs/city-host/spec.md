@@ -6,6 +6,7 @@ Public provenance: this specification. All required detail is below.
 ## Delivery mapping
 
 Component: Arbora City host page
+Part: webui.city — Arbora City
 Depends-on: CITY-PACKAGE-R001.4, CITY-SOURCE-R002, CITY-PACKAGE-R002.1
 
 ## Outcome

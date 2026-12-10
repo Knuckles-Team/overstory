@@ -3,6 +3,7 @@
 **Owner:** `overstory`. Every requirement ID is defined in [requirements.md](requirements.md). The generator records state in [status.json](status.json).
 
 Component: Overstory Studio
+Part: webui.dash — Overstory Studio
 Depends-on: [OVERSTORY-APPS](../arbora-app-surface/spec.md), [OVERSTORY-API](../arbora-api-consumer/spec.md)
 References: [ARBORA-OPS-R861](https://github.com/Knuckles-Team/arbora/blob/main/specs/hosted-api-operations/spec.md)
 Code: ../../src/lib/dashboards/model.ts ../../src/lib/dashboards/tools.ts ../../src/components/dashboards/DashboardsView.tsx
