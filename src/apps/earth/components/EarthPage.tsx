@@ -9,13 +9,8 @@
 // spec: OVERSTORY-EARTH-R004
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Globe } from 'lucide-react'
-import {
-  browserIonToken,
-  imageryProviders,
-  loadCesium,
-  type CesiumNamespace,
-  type CesiumViewer,
-} from '../cesiumLoader'
+import 'cesium/Build/Cesium/Widgets/widgets.css'
+import { loadCesium, mountGlobe, type CesiumNamespace, type CesiumViewer } from '../cesiumLoader'
 import {
   fetchBbox,
   fetchLayers,
@@ -87,44 +82,22 @@ export default function EarthPage() {
     let disposed = false
     void loadCesium().then((cesium: CesiumNamespace | null) => {
       if (disposed) return
-      if (!cesium || !containerRef.current) {
+      const container = containerRef.current
+      if (!cesium || !container) {
         setGlobeUnavailable(true)
         return
       }
-      const token = browserIonToken()
-      if (token) cesium.Ion.defaultAccessToken = token
-      const viewer = new cesium.Viewer({
-        animation: false,
-        baseLayerPicker: false,
-        geocoder: false,
-        homeButton: false,
-        sceneModePicker: false,
-        selectionIndicator: false,
-        timeline: false,
-      })
-      viewerRef.current = viewer
-      const plans = imageryProviders(token)
       try {
-        // The default viewer carries an ion base layer; keyless hosts drop it.
-        if (!token) viewer.imageryLayers.remove(viewer.imageryLayers.get(0))
-        const plan = plans[0]
-        if (!plan.ion && plan.url) {
-          viewer.imageryLayers.addImageryProvider(
-            new cesium.UrlTemplateImageryProvider({
-              url: plan.url,
-              // Visible attribution: Cesium renders this in its credit
-              // display (OSM tile usage policy / Esri imagery terms).
-              credit: plan.attribution ?? undefined,
-            }),
-          )
-        }
+        viewerRef.current = mountGlobe(cesium, container)
       } catch {
-        // Imagery is decoration: the markers and the list carry the truth.
+        // The renderer could not start (no WebGL, a missing kit file): say so
+        // by name; the served list below carries the truth either way.
+        setGlobeUnavailable(true)
       }
     })
     return () => {
       disposed = true
-      viewerRef.current?.destroy(false)
+      viewerRef.current?.destroy()
       viewerRef.current = null
     }
   }, [])
@@ -163,7 +136,7 @@ export default function EarthPage() {
                   text: item.name ?? item.id,
                   font: '12px monospace',
                   fillColor: cesium.Color.fromCssColorString('#ffffff'),
-                  pixelOffset: { x: 0, y: -14 },
+                  pixelOffset: new cesium.Cartesian2(0, -14),
                 },
               })
             }
@@ -240,7 +213,8 @@ export default function EarthPage() {
 
       {globeUnavailable && (
         <p className="text-sm text-muted-foreground" role="status">
-          The globe renderer is unavailable (the Cesium bundle could not load). Any served list data below is complete.
+          The globe renderer is unavailable (CesiumJS could not start in this browser). Any served list data below is
+          complete.
         </p>
       )}
       <div ref={containerRef} className="h-[26rem] w-full rounded border" aria-label="Globe" />

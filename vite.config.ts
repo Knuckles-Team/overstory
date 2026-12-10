@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { createReadStream, readdirSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { dirname, extname, join, sep } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
@@ -58,8 +59,83 @@ export function cityOperations(): Plugin {
   }
 }
 
+/** Where the host serves the CesiumJS kit (OVERSTORY-EARTH-R003). */
+const EARTH_KIT_CESIUM = 'earth-kit/cesium'
+
+/** The CesiumJS kit folders the bundled renderer reads at runtime. */
+const CESIUM_KIT_DIRS = ['Workers', 'ThirdParty', 'Assets', 'Widgets'] as const
+
+const KIT_CONTENT_TYPES: Record<string, string> = {
+  '.js': 'text/javascript',
+  '.json': 'application/json',
+  '.xml': 'application/xml',
+  '.css': 'text/css',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.wasm': 'application/wasm',
+  '.md': 'text/markdown',
+}
+
+function cesiumBuildRoot(): string {
+  return join(dirname(createRequire(import.meta.url).resolve('cesium/package.json')), 'Build', 'Cesium')
+}
+
+function kitFiles(root: string, dir: string): string[] {
+  return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
+    const rel = join(dir, entry.name)
+    return entry.isDirectory() ? kitFiles(root, rel) : [rel]
+  })
+}
+
+/**
+ * Serve the CesiumJS kit from overstory's own origin (OVERSTORY-EARTH-R003):
+ * the build ships the kit folders and the CesiumJS license beside the app as
+ * `earth-kit/cesium/`, and the dev server answers the same paths from the
+ * installed package. No page loads the renderer or its imagery from a CDN.
+ */
+export function earthKitCesium(): Plugin {
+  return {
+    name: 'overstory:earth-kit-cesium',
+    configureServer(server) {
+      const root = cesiumBuildRoot()
+      server.middlewares.use(`/${EARTH_KIT_CESIUM}/`, (request, response, next) => {
+        const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname)
+        const file = join(root, pathname)
+        if (!file.startsWith(root + sep)) return next()
+        try {
+          if (!statSync(file).isFile()) return next()
+        } catch {
+          return next()
+        }
+        response.setHeader('Content-Type', KIT_CONTENT_TYPES[extname(file)] ?? 'application/octet-stream')
+        createReadStream(file).pipe(response)
+      })
+    },
+    generateBundle() {
+      const root = cesiumBuildRoot()
+      const files = [...CESIUM_KIT_DIRS.flatMap((dir) => kitFiles(root, dir)), 'LICENSE.md']
+      for (const rel of files) {
+        const source = rel === 'LICENSE.md' ? join(root, '..', '..', rel) : join(root, rel)
+        this.emitFile({
+          type: 'asset',
+          fileName: `${EARTH_KIT_CESIUM}/${rel.split(sep).join('/')}`,
+          source: readFileSync(source),
+        })
+      }
+    },
+  }
+}
+
 export default defineConfig(() => ({
-  plugins: [react(), tailwindcss(), tsconfigPaths({ root: import.meta.dirname }), cityIsolationHeaders(), cityOperations()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    tsconfigPaths({ root: import.meta.dirname }),
+    cityIsolationHeaders(),
+    cityOperations(),
+    earthKitCesium(),
+  ],
   // The SPA is mounted at the origin root. Relative assets resolve beneath
   // /workspace/ on a cold nested-route entry. Explicit Vite --base overrides
   // remain available for deployments that host assets beneath another prefix.
