@@ -76,22 +76,14 @@ const MOUNT_ATTEMPTS = 3
  * Per-test wall-clock budget for the matrix tests (both the plain and the
  * baseline `it.fails` form) and for the injected-trip self-test below.
  *
- * 2026-12-08: restored to the 30s budget #115 (559003c) first set, after the
- * 282b25e restore of the 5s default stopped measuring true. Its premise —
- * "a body costs ~0.4s, slowest ~0.9s, so 5s is over 5x headroom" — is stale:
- * the slowest body is now 1.77s (chat.console under the "null" fixture,
- * measured on a quiet machine), and the shared homelab runner's sustained
- * load stretches the heaviest bodies past 5s: runs 47737852354 and
- * 47748370033 each timed out chat.console matrix bodies beside passing
- * neighbours with no source change, and three parallel copies of this file
- * reproduce the timeouts (and the injected-trip miss) on demand. That is
- * still CPU starvation of the runner pod (16 replicas request 2 CPU but may
- * burst to 12) — the runner capacity remains the structural fix — but the
- * budget stops a PR gate from failing on it, exactly as #115 argued. A hung
- * mount still fails, just later; the job-level timeout remains the outer
- * bound. The assertions, fixtures and baseline registry are unchanged.
+ * vitest's 5s default, stated explicitly. The slowest body measures 1.77s
+ * on a quiet machine (chat.console under the "null" fixture), so 5s is
+ * nearly 3x headroom. The recorded overruns came from more vitest workers
+ * than the CPUs the job may use: `vitest.config.ts` now sizes the worker
+ * pool from the CPU quota the process runs under, which is the fix for
+ * that cause. A body that still overruns 5s is a real regression.
  */
-const HOSTILE_MATRIX_TEST_TIMEOUT_MS = 30_000
+const HOSTILE_MATRIX_TEST_TIMEOUT_MS = 5_000
 
 async function anyAttemptTripped(mount: () => Promise<boolean>): Promise<boolean> {
   for (let attempt = 0; attempt < MOUNT_ATTEMPTS; attempt += 1) {
@@ -206,9 +198,7 @@ describe('route registry coverage', () => {
       try {
         // Sample the trip the same way the matrix samples a crash: the lazy
         // resolve -> re-render -> ErrorBoundary commit chain is real-time work,
-        // and on a starved runner one flush window can miss it (runs 47737852354
-        // and 47748370033 failed this self-test exactly that way, beside passing
-        // neighbours). "Tripped on at least one sample" is the verdict — a
+        // and under CPU contention one flush window can miss it. "Tripped on at least one sample" is the verdict — a
         // census that cannot detect a throw still fails here, so the assertion
         // is unchanged. See HOSTILE_MATRIX_TEST_TIMEOUT_MS for the load
         // accounting and the explicit budget on this test.

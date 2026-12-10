@@ -13,6 +13,7 @@ name: CI
 #   tests             -- WebUI-specific: bootstrap, type check and lint, then
 #                        the pr-test-scope subset (PR) or the full suite (main).
 #   workspace-browser -- Playwright journeys; on a PR only when UI paths change.
+#   design-matrix     -- style policy, responsive route matrix, UI baselines.
 #   backward-python   -- Python 3.12 floor smoke; main and nightly only.
 #   build             -- frontend bundle and wheel/sdist build; main and nightly.
 #   ci-required       -- the one required check (`CI required`).
@@ -108,16 +109,9 @@ jobs:
     needs: [changes]
     if: ${{ always() && (github.event_name != 'push' && (github.event_name != 'pull_request' || needs.changes.outputs.ui == 'true')) }}
     runs-on: ubuntu-latest
-    # Allow measured dependency-download overhead without reducing browser coverage.
-    # 2026-12-08: raised 20 -> 30. The measured workload is now ~21-22 min on the
-    # hosted pool (setup ~1.7 min + 151 one-worker browser tests; the responsive
-    # route matrix alone is 9.4 min), and run 48040216331 attempts 1-2 both
-    # cancelled at the 20-min bound with every executed test passing and test
-    # counts identical to the last passing run (19m34s, 26s of slack). A gate
-    # that cannot answer within its budget rejects a candidate whose tests were
-    # fine. The raise keeps every test and still fails a hung suite well inside
-    # the bound. Precedent: the .mergequeue.yaml typecheck/vitest raises, #115.
-    timeout-minutes: 30
+    # The design matrix runs in its own job (design-matrix) so each job's
+    # measured workload fits the 20-min bound with every test kept.
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -183,21 +177,6 @@ jobs:
           path: test-results/canopy-glass/
           retention-days: 14
           if-no-files-found: error
-      - name: Strict style policy probe and responsive route matrix
-        id: design_matrix
-        if: ${{ !cancelled() && steps.browser_dependencies.outcome == 'success' && steps.browser_engine.outcome == 'success' }}
-        run: |
-          pnpm exec playwright test --config e2e/strict-style-policy.config.ts
-          pnpm exec playwright test --config e2e/responsive-route-matrix.config.ts
-          pnpm exec playwright test --config e2e/professional-ui.config.ts
-      - name: Preserve design baseline screenshots and digest manifest
-        if: ${{ always() && steps.design_matrix.outcome != 'skipped' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: design-baseline
-          path: test-results/design-baseline/
-          retention-days: 30
-          if-no-files-found: error
       - name: Install pinned documentation image helper
         if: ${{ !cancelled() && steps.browser_dependencies.outcome == 'success' && steps.browser_engine.outcome == 'success' }}
         run: |
@@ -241,6 +220,50 @@ jobs:
           path: test-results/workspace-catalog*/
           retention-days: 3
           if-no-files-found: ignore
+
+  design-matrix:
+    name: design-matrix
+    # The strict style policy probe, the responsive route matrix (~9.4 min
+    # measured) and the professional UI baselines, split from
+    # workspace-browser so neither job outgrows its 20-min bound.
+    needs: [changes]
+    if: ${{ always() && (github.event_name != 'push' && (github.event_name != 'pull_request' || needs.changes.outputs.ui == 'true')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Install locked frontend dependencies
+        id: browser_dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium and system dependencies
+        id: browser_engine
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Strict style policy probe and responsive route matrix
+        id: design_matrix
+        if: ${{ !cancelled() && steps.browser_dependencies.outcome == 'success' && steps.browser_engine.outcome == 'success' }}
+        run: |
+          pnpm exec playwright test --config e2e/strict-style-policy.config.ts
+          pnpm exec playwright test --config e2e/responsive-route-matrix.config.ts
+          pnpm exec playwright test --config e2e/professional-ui.config.ts
+      - name: Preserve design baseline screenshots and digest manifest
+        if: ${{ always() && steps.design_matrix.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: design-baseline
+          path: test-results/design-baseline/
+          retention-days: 30
+          if-no-files-found: error
 
   loopback-arbora:
     name: loopback-arbora
@@ -561,7 +584,7 @@ jobs:
   ci-required:
     name: CI required
     if: always()
-    needs: [changes, hooks, tests, workspace-browser, loopback-arbora, backward-python, build]
+    needs: [changes, hooks, tests, workspace-browser, design-matrix, loopback-arbora, backward-python, build]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

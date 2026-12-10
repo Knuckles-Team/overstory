@@ -1,13 +1,37 @@
 /// <reference types="vitest" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import path from 'path'
+
+/**
+ * One vitest worker per CPU the process may actually use. Node reports the
+ * host's CPUs, not the cgroup quota of the container it runs in, so on a
+ * quota-limited CI pod vitest started more workers than it had CPUs and the
+ * heaviest route-render bodies overran their 5s budget. The quota is read
+ * from cgroup v2 `cpu.max` ("<quota> <period>", or "max" when unlimited).
+ */
+export function cpuBudget(cpuMax: string | null, cpus: number): number {
+  const [quota, period] = (cpuMax ?? 'max').trim().split(/\s+/)
+  if (quota === 'max' || !period) return cpus
+  return Math.max(1, Math.min(cpus, Math.floor(Number(quota) / Number(period))))
+}
+
+function readCpuMax(): string | null {
+  try {
+    return readFileSync('/sys/fs/cgroup/cpu.max', 'utf8')
+  } catch {
+    return null
+  }
+}
 
 export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
     globals: true,
+    maxWorkers: cpuBudget(readCpuMax(), availableParallelism()),
     // Only collect Vitest unit/integration specs under src. The Playwright
     // e2e specs live in ./e2e and are driven by `pnpm test:e2e` — without an
     // explicit include the default glob also picks up the Playwright specs and
