@@ -164,18 +164,22 @@ Existing source receipts do not prove these new requirements.
 
 ## Canonical design-token source (OVERSTORY-DESIGN-R015)
 
-OVERSTORY-DESIGN-R015 rolls up five child rows. The browser token set lives once in
+OVERSTORY-DESIGN-R015 rolls up six child rows. The browser token set lives once in
 `packages/design-tokens/tokens.json`, a DTCG-format file; the `src/index.css` theme blocks,
 the package CSS, the typed module and the terminal colour map are generated from it, and the
 drift check fails the build, the pre-commit hooks and CI when any artifact diverges. The
-`@arbora/design-tokens` package ships the source, the CSS, the terminal map and the typed
-module, the last as compiled JavaScript and type declarations emitted by `pnpm
-tokens:compile` from the generated source, which ships alongside it; its README documents
-the per-target subsets and the `--extend` namespaces an app uses for domain tokens.
+`@knuckles-team/arbora-design-tokens` package ships the source, the CSS, the terminal map and
+the typed module, the last as compiled JavaScript and type declarations the package's own
+`prepack` step emits from the generated source at pack time; `dist/` is gitignored build
+output and is never committed. The package publishes under the organization npm scope through
+the shared npm lane: a `design-tokens-v<version>` tag publishes the tagged version from a
+GitHub-hosted job with provenance. Its README documents the per-target subsets and the
+`--extend` namespaces an app uses for domain tokens.
 
 **Acceptance scenarios**
 
 1. Given the token file, When the drift check runs, Then every generated artifact and the `src/index.css` marker region match it byte for byte.
 2. Given a consumer target, When its subset is printed, Then the slice equals the documented group list and every terminal colour carries a 256-palette index per theme.
 3. Given an app extension file, When it merges over the source, Then its namespace reaches the generated output and any collision with the core fails the merge.
-4. Given the typed-module source, When the package is built, Then the compiled `dist/` module and declarations are byte-identical to a fresh compile and the generated source ships alongside them.
+4. Given the typed-module source, When the package is packed, Then the pack-time build emits the compiled module and declarations, every manifest export resolves inside the assembled pack tree, the compiled module carries the token source's values, and no compiled file is tracked in git.
+5. Given a pushed `design-tokens-v<version>` tag, When the release workflow runs, Then the shared npm lane publishes the tagged version from a GitHub-hosted job with provenance, and no other ref publishes the package.
