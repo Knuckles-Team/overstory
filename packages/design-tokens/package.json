@@ -7,8 +7,8 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "types": "./tokens.ts",
-      "default": "./tokens.ts"
+      "types": "./dist/tokens.d.ts",
+      "default": "./dist/tokens.js"
     },
     "./css": "./tokens.css",
     "./json": "./tokens.json",
@@ -16,6 +16,7 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "dist",
     "tokens.ts",
     "tokens.css",
     "tokens.json",

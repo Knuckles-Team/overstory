@@ -295,3 +295,4 @@ Metadata guard tests preserve this distinction; they are not feature-acceptance 
 - [x] T093 OVERSTORY-DESIGN-R015.3 Ship `packages/design-tokens/package.json` and `README.md` so `@arbora/design-tokens` exports the JSON source, the CSS, the terminal map and the typed module.
 - [x] T094 OVERSTORY-DESIGN-R015.4 Document the web, mobile, desktop and terminal subsets and the per-colour 256 fallbacks in the package README; bind the subset command.
 - [x] T095 OVERSTORY-DESIGN-R015.5 Support namespaced extension files through `--extend` with group and name collision refusal; bind the merge test.
+- [x] T096 OVERSTORY-DESIGN-R015.3 Add the `tokens:compile` step so `@arbora/design-tokens` ships compiled JavaScript and type declarations alongside the generated source, wire it into `pnpm build`, and extend the package audit to recompile and compare byte for byte.
