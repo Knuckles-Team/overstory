@@ -12,7 +12,8 @@ artifact diverges from the source.
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `tokens.json`          | Canonical source (DTCG 2025.10 format): `$type` and `$value` per token, dark-theme overrides under `$extensions.dark`       |
 | `tokens.css`           | Generated standalone CSS: the light `:root` block plus the `.dark` overrides                                                |
-| `tokens.ts`            | Generated typed module: `designTokens`, `DesignToken` and `cssCustomProperties`                                             |
+| `tokens.ts`            | Generated typed module source: `designTokens`, `DesignToken` and `cssCustomProperties`                                     |
+| `dist/`                | Compiled module shipped with the package: `tokens.js` and `tokens.d.ts`, emitted from `tokens.ts` by `pnpm tokens:compile`  |
 | `tokens.terminal.json` | Generated colour subset: every literal colour with its nearest entry in the standard 256-colour terminal palette, per theme |
 
 Regeneration and verification happen in the overstory repository:
@@ -20,13 +21,14 @@ Regeneration and verification happen in the overstory repository:
 ```bash
 pnpm tokens:generate # rewrite every generated artifact from tokens.json
 pnpm tokens:check    # fail when any artifact drifts from the source
+pnpm tokens:compile  # emit dist/tokens.js + dist/tokens.d.ts from tokens.ts
 ```
 
 ## Exports
 
 | Import                           | Contents                                                                                                                          |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `@arbora/design-tokens`          | The typed TypeScript module. The package ships TypeScript source; TypeScript consumers resolve it through their bundler or `tsc`. |
+| `@arbora/design-tokens`          | The typed module: compiled `dist/tokens.js` with its `dist/tokens.d.ts` declarations. The generated TypeScript source `tokens.ts` ships alongside it. |
 | `@arbora/design-tokens/css`      | Standalone CSS custom properties for the light and dark themes.                                                                   |
 | `@arbora/design-tokens/json`     | The canonical token JSON, for any toolchain.                                                                                      |
 | `@arbora/design-tokens/terminal` | The colour subset with per-theme 256-colour fallbacks.                                                                            |

@@ -252,8 +252,32 @@ describe('canonical design-token source (OVERSTORY-DESIGN-R015)', () => {
       const relative = typeof target === 'string' ? target : target.default
       expect(existsSync(join(PACKAGE_DIR, relative)), `export ${relative}`).toBe(true)
     }
-    for (const file of ['tokens.ts', 'tokens.css', 'tokens.json', 'tokens.terminal.json', 'README.md']) {
+    for (const file of ['dist', 'tokens.ts', 'tokens.css', 'tokens.json', 'tokens.terminal.json', 'README.md']) {
       expect(manifest.files).toContain(file)
+    }
+
+    // The typed module ships as compiled JS plus declarations: the `.` export
+    // resolves to dist/, and a fresh compile of tokens.ts is byte-for-byte
+    // equal to the committed dist, so no stale compiled module can ship.
+    expect(manifest.exports['.']).toEqual({ types: './dist/tokens.d.ts', default: './dist/tokens.js' })
+    expect(existsSync(join(PACKAGE_DIR, 'dist', 'tokens.js'))).toBe(true)
+    expect(existsSync(join(PACKAGE_DIR, 'dist', 'tokens.d.ts'))).toBe(true)
+    const compileTmp = mkdtempSync(join(tmpdir(), 'overstory-design-tokens-compile-'))
+    try {
+      const tsc = join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc')
+      const compiled = spawnSync(
+        process.execPath,
+        [tsc, '-p', join(PACKAGE_DIR, 'tsconfig.build.json'), '--outDir', compileTmp],
+        { cwd: ROOT, encoding: 'utf-8' },
+      )
+      expect(compiled.status, compiled.stderr).toBe(0)
+      for (const file of ['tokens.js', 'tokens.d.ts']) {
+        expect(readFileSync(join(compileTmp, file), 'utf-8')).toEqual(
+          readFileSync(join(PACKAGE_DIR, 'dist', file), 'utf-8'),
+        )
+      }
+    } finally {
+      rmSync(compileTmp, { recursive: true, force: true })
     }
 
     const tokensTs = readFileSync(join(PACKAGE_DIR, 'tokens.ts'), 'utf-8')
@@ -272,6 +296,7 @@ describe('canonical design-token source (OVERSTORY-DESIGN-R015)', () => {
 
     const readme = readFileSync(join(PACKAGE_DIR, 'README.md'), 'utf-8')
     expect(readme).toContain('@arbora/design-tokens')
+    expect(readme).toContain('tokens:compile')
     for (const target of ['web (browser)', 'mobile', 'desktop', 'terminal']) {
       expect(readme).toContain(target)
     }
