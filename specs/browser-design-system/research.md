@@ -62,3 +62,70 @@ Each pattern is described generically; no product is copied.
 - Glass is chrome only, with an opaque-enough backing. Content is opaque, flat and still.
 - Domains tune accent and density through an allowlisted token layer, never through component forks.
 - Motion confirms a state change in 150 to 250 ms and never loops in a work area.
+
+## Grounding
+
+- Tokens: `src/index.css:142` declares the type, spacing, radius, elevation, motion and target roles for `OVERSTORY-DESIGN-R002.2`.
+- Theme provider: `src/components/theme-provider.tsx:88` defines `ThemeProvider` for `OVERSTORY-DESIGN-R002.4`.
+- Workspace frame: `src/components/workspace/WorkspaceFrame.tsx:112` defines `WorkspaceFrame` for `OVERSTORY-DESIGN-R002.3` and `OVERSTORY-DESIGN-R004.1.2`.
+- Wallpaper: `src/components/workspace/WorkspaceWallpaper.tsx:118` defines `WorkspaceWallpaper` and `src/components/workspace/WorkspaceWallpaper.tsx:6` sets `WALLPAPER_BUDGET` for `OVERSTORY-DESIGN-R005.4` and `OVERSTORY-DESIGN-R010.1`.
+- Wallpaper evidence: `src/components/workspace/wallpaperEvidence.ts:52` accepts or refuses records for `OVERSTORY-DESIGN-R005.3.2`.
+- Knowledge-graph 3D scene: `src/components/knowledge-graph-3d/Graph3DCanvas.tsx:1` is the surface that `OVERSTORY-DESIGN-R012` governs.
+- Interaction contract: `interaction-contract.md:1` holds the shared interaction rules.
+- Existing rows: `OVERSTORY-DESIGN-R002`, `OVERSTORY-DESIGN-R003`, `OVERSTORY-DESIGN-R004`, `OVERSTORY-DESIGN-R005` and `OVERSTORY-DESIGN-R012`.
+- Cross-repo rows: `CONN-CRAFT-SUITE-API-APPS-R010`, `CONN-CRAFT-SUITE-API-APPS-R017`, `CONN-CRAFT-SUITE-API-APPS-R020` and `OVERSTORY-CITYHOST-R008`.
+
+## Assumptions
+
+- A-1: The refusal states of the wallpaper gate are lowercase words, so they cannot be refusal codes. Status: decided D-1. Decision: rows state `Refuses: none.` and name the states in the Outcome.
+- A-2: The 3D scene rows `OVERSTORY-DESIGN-R012.1` to `OVERSTORY-DESIGN-R012.10` describe files that do not exist. Status: decided D-2. Decision: those rows keep their specified behaviour and status stays computed.
+- A-3: The spacing roles skip steps 5 and 7. Status: resolved-by-fact `src/index.css:156`. Decision: the data model lists the six declared steps.
+
+## Gap sweep
+
+- crud: n/a: the interface design system stores no records
+- consumers: OVERSTORY-DESIGN-R002.3
+- config: OVERSTORY-DESIGN-R005.5
+- docs: OVERSTORY-DESIGN-R012.8
+- observability: n/a: the rows draw interface elements and emit no trace event or metric
+- security-privacy: OVERSTORY-DESIGN-R005.3.2
+- performance: OVERSTORY-DESIGN-R010.1
+- deploy: n/a: the tokens and components ship in the overstory bundle
+- non-goals: OVERSTORY-DESIGN-R012
+
+## Contradictions
+
+- same-repo: C-1, C-2 and C-3 below
+- cross-repo-index: none found; every cited row of another repository exists in the index
+- constitution: none found; the design system only shows served data
+- ecosystem-boundaries: C-3 below
+- C-1: Row `OVERSTORY-DESIGN-R002.2` lists `--space-1` to `--space-8`, while `src/index.css:156` declares six steps. Resolution: resolved `src/index.css:156`.
+- C-2: Several rows call files planned that now exist, for example `src/lib/theme-domain.ts` and `src/lib/undoable.ts`. Resolution: decided D-2.
+- C-3: Rows `OVERSTORY-DESIGN-R012.1` to `OVERSTORY-DESIGN-R012.10` describe a scene engine that `docs/art-direction.md` places in the arbora-city package. Resolution: decided D-3.
+- C-4: Row `OVERSTORY-DESIGN-R005.3.1` named the harness, knowledge and tools routes, while `resolveWallpaperScene` at `src/components/workspace/WorkspaceWallpaper.tsx:109` maps the Work, Explore and Operate proof routes. Resolution: resolved `src/components/workspace/WorkspaceWallpaper.tsx:109`, and the row now states the code mapping.
+- C-5: Row `OVERSTORY-DESIGN-R003.1` listed saved views from `OVERSTORY-DESIGN-R006.2`, while R006.2 depends on R003.1. Resolution: decided D-4.
+
+## Decisions
+
+- D-1: A refusal code needs an underscore. Rows that show a state or a lowercase reason state `Refuses: none.`
+- D-2: Status markers stay as written, because status is computed. Row text marks a file planned only when the file is absent, and the review removed the marker from files that exist.
+- D-3: The 3D scene rows stay in this spec for the knowledge-graph surface. A later owner decision may move the city scene rows to arbora-city.
+
+- D-4: The palette row `OVERSTORY-DESIGN-R003.1` depends on no saved-view row. Row R006.2 depends on R003.1 and adds saved views to the palette list, so the edge points from the saved-view row to the palette row. The author set `Depends: none` on eight rows (R001, R008, R002.1.1, R004.1.1, R004.2.1, R005.1, R003.1 and R014); the review found no row-ID reference or code call to a row they would need before R003.1 (reversed as above), so none is a hidden dependency.
+- D-5: Row `OVERSTORY-DESIGN-R005.3.1` keeps the plain-scene default of R005.6 as a constraint, not a dependency. R005.6 depends on R005.4, which depends on R005.3.1, so the reverse edge would form a cycle.
+
+## Alternatives
+
+- Use one token file per component. Rejected: a second token file splits the roles, so `src/index.css` stays the one source.
+- Animate the wallpaper by default. Rejected: the default is static and motion needs an explicit preference.
+
+## Review
+
+- Author: spec-readiness author agent OV-B
+- Reviewer: spec-readiness reviewer agent REV-OVB
+- R-1: `OVERSTORY-DESIGN-R002.2` listed `--space-1` to `--space-8`, but `src/index.css:156` declares six steps. Closed by: OVERSTORY-DESIGN-R002.2
+- R-2: `OVERSTORY-DESIGN-R005.3.1` mapped routes the code does not map. Closed by: OVERSTORY-DESIGN-R005.3.1
+- R-3: `OVERSTORY-DESIGN-R003.1` and `R006.2` formed a Depends cycle through saved views. Closed by: decided D-4
+- R-4: Fifteen rows marked existing files planned or new, and about twenty file:line cites had drifted. Closed by: OVERSTORY-DESIGN-R006.2
+- R-5: The `Depends: none` on eight rows was checked and holds, and R005.3.1 versus R005.6 stays a constraint. Closed by: decided D-5
+- Hand-checked rows: OVERSTORY-DESIGN-R001, R002.2, R003.1, R004.1.1, R004.2.1, R005.1, R005.3.1, R005.3.2, R006.1, R006.2, R008, R009, R010.1, R012.4, R014 and R002.1.1.
