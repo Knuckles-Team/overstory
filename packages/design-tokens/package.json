@@ -1,10 +1,19 @@
 {
-  "name": "@arbora/design-tokens",
+  "name": "@knuckles-team/arbora-design-tokens",
   "version": "0.1.0",
   "description": "Canonical design tokens for every Arbora front end: DTCG source, generated CSS custom properties, typed module and terminal colour fallbacks.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Knuckles-Team/overstory.git",
+    "directory": "packages/design-tokens"
+  },
   "type": "module",
   "sideEffects": false,
+  "scripts": {
+    "tokens:compile": "tsc -p tsconfig.build.json",
+    "prepack": "npm run tokens:compile"
+  },
   "exports": {
     ".": {
       "types": "./dist/tokens.d.ts",
@@ -24,6 +33,10 @@
     "README.md"
   ],
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
   }
 }
