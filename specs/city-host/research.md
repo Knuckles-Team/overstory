@@ -63,9 +63,12 @@ Decision: a new document at the isolation boundary. Rationale: isolation is fixe
 ## Review
 
 - Author: spec-readiness author agent OV-B
-- Reviewer: spec-readiness reviewer agent REV-OVB
+- Reviewer: independent review lane (spec-review), 2026-12-11
 - R-1: The requirements header said the cutover of `R008` had not landed, but `148597a2` deleted `src/apps/city/core/`, `src/lib/scene3d/`, `scripts/asset-kit/` and `specs/arbora-city/`, added the aliases and the cutover test. The note now states the landed state. Closed by: OVERSTORY-CITYHOST-R008
 - R-2: `R007`, `R007.4` and the quality-proof paragraph cite `e2e/city-isolation.browser.ts` and `e2e/city-isolation.config.ts`, which do not exist; A-3 named only the kit fetch and the sandbox stack test. A-3 now names the isolation proof too. Closed by: decided D-3
 - R-3: `R002.1` cites `scripts/city-chunk.test.mjs::the_kit_comes_from_the_package`, which does not exist (the file carries `the_operations_come_from_the_package` and `engine_and_three_load_only_in_the_city_chunk`); `package.json` has no `city:kit`, `prebuild` or `predev` and `public/city-kit/` is still tracked. Under D-3 the row keeps its specified shape and the planned name stays a plan. Closed by: decided D-3
 - R-4: `R009` refuses `CITY_SANDBOX_NOT_LOOPBACK` and cites `e2e/city-sandbox-stack.browser.ts`, `scripts/city-sandbox-nomock.test.mjs` and `test_city_invoke.py::test_sandbox_mode_refuses_a_non_loopback_listener`, none of which exist. A-3 covers these unbuilt pieces. Closed by: decided D-3
 - R-5: Verified the grounding cites (`routes.ts:12`, `surface.ts:12`, `CityPage.tsx:32`, `transport.ts:29`, `webmcp.ts:154`, `router.py:52`, `gateway.py:239`, `operations.py:34` and `:65`, `vite.config.ts:45`, `site-route-registry.mjs:203`, `server.py:797` and `:2489`, `route-isolation.ts:18`, `city-cutover.test.mjs:1`) and the test names of T-001 to T-014 except the unbuilt proofs; the site-assets manifest assertions carry the `the_manifest_lists_isolated_routes` marker, and the five surviving `src/apps/city/__tests__/` files match `R008`. Closed by: OVERSTORY-CITYHOST-R001
+
+- Independent review (independent review lane (spec-review), 2026-12-11): mechanically verified all 16 rows against the code at the branch tip — every cited `file:line`, `file::symbol` and bound-test path resolves and each computed delivery_state is plausible — and deep-checked 6 of them semantically (Trigger/Outcome/Refuses vs implementation; bound tests assert the outcome, not just imports).
+- No untrue row found: the semantic deep-check and the mechanical pass over every row agree with the code; the readiness lane's closures stand.

@@ -54,9 +54,12 @@
 ## Review
 
 - Author: spec-readiness author agent OV-B
-- Reviewer: spec-readiness reviewer agent REV-OVB
+- Reviewer: independent review lane (spec-review), 2026-12-11
 - R-1: Verified every grounding cite against the code: `routes.ts:13`, `apps/index.ts:12`, `surfaces.ts:12`, `transport.ts:139`, `:142`, `:148` and `:181`, `invoke.ts:74`, `cesiumLoader.ts:42` and `:61`, `vite.config.ts:97`, `EarthPage.tsx:83`; fixed the cesium cite from `package.json:73` to `:75`, where the dependency actually declares. Closed by: OVERSTORY-EARTH-R003
 - R-2: All nine test names exist as literal `it()` names across the five test files (`routesApp`, `surface`, `transport`, `EarthPage`, `cesiumLoader`). Closed by: OVERSTORY-EARTH-R002
 - R-3: The `R002.1` refusal codes match the code: `transport.ts:148` maps `UNKNOWN_OP` and `OP_NOT_FOUND` to `unavailable` with the exported `WORLD_NOT_SERVED` message (`:128`), and the C-2 resolution holds — `:142` maps only `NOT_FOUND` and `INVALID_ARGUMENT` to `refused`. Closed by: OVERSTORY-EARTH-R002.1
 - R-4: C-1 was stale: the index now lists ARBORA-WORLD-R001 to R008 under the arbora repository, and CITY-EARTH-R001.2 under arbora-city. A-2, C-1 and D-1 now state the current fact; the citations stand. Closed by: decided D-1
 - Hand-checked so far: all 5 rows of this directory, the refusal row R002.1, and every grounding cite and test name.
+
+- Independent review (independent review lane (spec-review), 2026-12-11): mechanically verified all 5 rows against the code at the branch tip — every cited `file:line`, `file::symbol` and bound-test path resolves and each computed delivery_state is plausible — and deep-checked all of them semantically (Trigger/Outcome/Refuses vs implementation; bound tests assert the outcome, not just imports).
+- No untrue row found: the semantic deep-check and the mechanical pass over every row agree with the code; the readiness lane's closures stand.

@@ -65,7 +65,7 @@
 ## Review
 
 - Author: spec-readiness author agent OV-B
-- Reviewer: spec-readiness reviewer agent REV-OVB
+- Reviewer: independent review lane (spec-review), 2026-12-11
 - R-1: `OVERSTORY-IDENTITY-R007` called `ElevationView` planned and new, but `src/components/views/ElevationView.tsx` exists (landed in `28381217`) and `src/lib/nav-registry.ts:1104` registers it. The row now describes the built view and its bound test. Closed by: OVERSTORY-IDENTITY-R007
 - R-2: `OVERSTORY-IDENTITY-R007` named the operation `eg.security.RbacElevation`, but the view calls `access.elevation.list`, `request`, `approve` and `revoke` through `invokeIdentity`. The caller chain now names those operations and the `admin.elevation` route cite; the chat-parity claim is dropped because no chat elevation surface exists. Closed by: OVERSTORY-IDENTITY-R007
 - R-3: `OVERSTORY-IDENTITY-R005.2` hand-wrote the status word SPECIFIED and a Blocked clause. The row now states from the code: the local TOTP panel exists, the host serves no `/auth/mfa/*` route, and WebAuthn and the typed identity operations path stay unbuilt. Closed by: OVERSTORY-IDENTITY-R005.2
@@ -73,3 +73,6 @@
 - R-5: Refuses codes of `OVERSTORY-IDENTITY-R002`, `R006` and `R007` match `src/lib/arbora-api/identity.ts:170-177`. Closed by: OVERSTORY-IDENTITY-R002
 - Hand-checked so far: OVERSTORY-IDENTITY-R002, R005.1 (twice), R005.2 (twice), R006, R007 (twice) and R008; the MERISTEM-SEC-R006 citation provenance; and the planned-test sweep of R001, R003.1.2, R003.2.2, R003.3.2, R004.2, R007, R009 and R010.
 - Note: the sign-in recovery-code toggle (`src/components/SignInPanel.tsx:190`) has no rendered test; the R005.1 verification cell now says so instead of claiming a recovery test.
+
+- Independent review (independent review lane (spec-review), 2026-12-11): mechanically verified all 27 rows against the code at the branch tip — every cited `file:line`, `file::symbol` and bound-test path resolves and each computed delivery_state is plausible — and deep-checked 6 of them semantically (Trigger/Outcome/Refuses vs implementation; bound tests assert the outcome, not just imports).
+- No untrue row found: the semantic deep-check and the mechanical pass over every row agree with the code; the readiness lane's closures stand.

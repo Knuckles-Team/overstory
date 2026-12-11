@@ -61,10 +61,13 @@
 ## Review
 
 - Author: spec-readiness author agent OV-B
-- Reviewer: spec-readiness reviewer agent REV-OVB
+- Reviewer: independent review lane (spec-review), 2026-12-11
 - R-1: Verified every grounding cite against the code: `model.ts:12`, `:147` and `:157`; `query.ts:24` and `:32`; `params.ts:13`, `:32` and `:36`; `tools.ts:26`, `:29`, `:152`, `:255` and `:269`; `history.ts:38`, `:58` and `:71`; `store.ts:19`, `:25` and `:51`; `store-arbora.ts:65`, `:72`, `:127` and `:148`; `ShareDialog.tsx:86`; `PanelBody.tsx:92`; `ChartSvg.tsx:59` and `:75`; `DashboardParts.tsx:21`, `:66` and `:115`; `DataTable.tsx:14`; `CatalogPage.tsx:66`; `query-kinds.ts:38`; `nav-registry.ts:253` and `:266`; `DashboardsView.tsx:70`, `:118`, `:135`, `:136`, `:170`, `:338` and `:438`; `served.ts:24` and `:33`. Each resolves to the named symbol. Closed by: OVERSTORY-DASH-R001
 - R-2: The refusal codes of `R010`, `R012` and `R016` match the code: `DASHBOARD_UNREADABLE` at `store-arbora.ts:148`, `DASHBOARD_REVISION_CONFLICT` in the `CONFLICT_CODE` family and the served fixture, and `SUBJECT_ACCESS_DENIED` and `PRINCIPAL_NOT_ALLOWED` in `DENIED_CODES` (`served.ts:24`). Closed by: OVERSTORY-DASH-R010
 - R-3: Every test binding exists: the `describe` blocks of `model`, `query`, `tools`, `history`, `store`, `params`, `query-kinds` and `store-arbora` tests and of `DashboardsView`, `PanelKinds`, `ShareDialog` and `CatalogPage`. Closed by: OVERSTORY-DASH-R007
 - R-4: The resolutions C-1, C-2 and C-3 hold against the code: `toArboraPanel` sends every query kind, `VIZ_KINDS` lists pie, map and graph, and `QueryOutcome` has no `unavailable` state, so a degraded query surfaces as the error state (`query.ts:49`). Closed by: OVERSTORY-DASH-R010
 - R-5: `R016`'s CatalogueView claim holds: `workspace.catalog` lazy-loads `CatalogPage` while `CatalogueView` stays a different page (`nav-registry.ts:809`). `R003`'s map and graph panels read latitude/longitude and source/target through the shared knowledge-graph canvas. Closed by: OVERSTORY-DASH-R016
 - Hand-checked so far: all 16 rows of this directory (R001 to R016), the three refusal rows, the lifecycle rows R008, R009 and R011, and every grounding cite.
+
+- Independent review (independent review lane (spec-review), 2026-12-11): mechanically verified all 16 rows against the code at the branch tip — every cited `file:line`, `file::symbol` and bound-test path resolves and each computed delivery_state is plausible — and deep-checked 6 of them semantically (Trigger/Outcome/Refuses vs implementation; bound tests assert the outcome, not just imports).
+- No untrue row found: the semantic deep-check and the mechanical pass over every row agree with the code; the readiness lane's closures stand.

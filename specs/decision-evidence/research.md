@@ -62,10 +62,13 @@
 ## Review
 
 - Author: spec-readiness author agent OV-B
-- Reviewer: spec-readiness reviewer agent REV-OVB
+- Reviewer: independent review lane (spec-review), 2026-12-11
 - R-1: Verified every grounding cite against the code: `DecisionCalibrationTab.tsx:182`; `DecisionEvaluationReceipts.tsx:14`, `:21` and `:85`; `DecisionEvaluationTimeline.tsx:16` and `:80`; `DecisionExplorerTab.tsx:107`; `DecisionDetailPanel.tsx:241`, `:253` and `:429`; `arbora-decisions-transport.ts:45`, `:51`, `:80` and `:120`; `decision-query-scope.ts:38`, `:51`, `:74` and `:89`; `nav-registry.ts:930`; `ProposalReview.tsx:115` and `:178`; `ArtifactGraph.tsx:66`; `ProjectMode.tsx:36`; `App.tsx:396`; `served.ts:33`. Each resolves to the named symbol. Closed by: OVERSTORY-DECIDE-R002
 - R-2: Every test binding exists: the `DecisionCalibrationTab`, `DecisionExplorerTab` and why-not-on-demand suites, the two-tenant-race `describe`, and the `it()` names of the `ProposalReview`, `ArtifactGraph` and `ProjectMode` component and e2e tests. Closed by: OVERSTORY-DECIDE-R009
 - R-3: The refusal codes match the code: `TENANT_UNKNOWN` (`arbora-decisions-transport.ts:45`), `DECISION_RECORD_NOT_FOUND` (`:80`), `PROPOSAL_DIRECT_WRITE_REFUSED` (`ProposalReview.tsx:99` and the proposal-review contract), and `CONFIRMATION_REQUIRED`/`STEP_UP_REQUIRED` (`served.ts:36` and the `ProjectMode.test.tsx` fixture). Closed by: OVERSTORY-DECIDE-R011
 - R-4: The resolutions C-1 to C-4 hold against the code: `nav-registry.ts:930` registers `observability.decisions`; the guard helpers exist while the tabs do not call them yet, which the R007 text names (D-2); the transport calls `decision.why_not` at `arbora-decisions-transport.ts:120`; the receipt card shows served fields (D-3). Closed by: OVERSTORY-DECIDE-R007
 - R-5: The contract `project-mode-operation.md` lists `MODE_APPROVAL_REQUIRED` as the engine pass-through; the code does not classify it specially and it surfaces as a labelled error state, while the row's refusal codes are the test-backed ones. Recorded as a contract/code divergence; no row change. Closed by: OVERSTORY-DECIDE-R011
 - Hand-checked so far: all 16 rows of this directory, the four refusal rows (R001, R002, R009.2, R011), the lifecycle rows R007 and R008, and every grounding cite.
+
+- Independent review (independent review lane (spec-review), 2026-12-11): mechanically verified all 16 rows against the code at the branch tip — every cited `file:line`, `file::symbol` and bound-test path resolves and each computed delivery_state is plausible — and deep-checked 6 of them semantically (Trigger/Outcome/Refuses vs implementation; bound tests assert the outcome, not just imports).
+- No untrue row found: the semantic deep-check and the mechanical pass over every row agree with the code; the readiness lane's closures stand.

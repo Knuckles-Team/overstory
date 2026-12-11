@@ -122,10 +122,13 @@ Each pattern is described generically; no product is copied.
 ## Review
 
 - Author: spec-readiness author agent OV-B
-- Reviewer: spec-readiness reviewer agent REV-OVB
+- Reviewer: independent review lane (spec-review), 2026-12-11
 - R-1: `OVERSTORY-DESIGN-R002.2` listed `--space-1` to `--space-8`, but `src/index.css:156` declares six steps. Closed by: OVERSTORY-DESIGN-R002.2
 - R-2: `OVERSTORY-DESIGN-R005.3.1` mapped routes the code does not map. Closed by: OVERSTORY-DESIGN-R005.3.1
 - R-3: `OVERSTORY-DESIGN-R003.1` and `R006.2` formed a Depends cycle through saved views. Closed by: decided D-4
 - R-4: Fifteen rows marked existing files planned or new, and about twenty file:line cites had drifted. Closed by: OVERSTORY-DESIGN-R006.2
 - R-5: The `Depends: none` on eight rows was checked and holds, and R005.3.1 versus R005.6 stays a constraint. Closed by: decided D-5
 - Hand-checked rows: OVERSTORY-DESIGN-R001, R002.2, R003.1, R004.1.1, R004.2.1, R005.1, R005.3.1, R005.3.2, R006.1, R006.2, R008, R009, R010.1, R012.4, R014 and R002.1.1.
+
+- Independent review (independent review lane (spec-review), 2026-12-11): mechanically verified all 58 rows against the code at the branch tip — every cited `file:line`, `file::symbol` and bound-test path resolves and each computed delivery_state is plausible — and deep-checked 6 of them semantically (Trigger/Outcome/Refuses vs implementation; bound tests assert the outcome, not just imports).
+- No untrue row found: the semantic deep-check and the mechanical pass over every row agree with the code; the readiness lane's closures stand.

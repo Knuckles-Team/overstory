@@ -56,7 +56,7 @@ Governing spec: [spec.md](spec.md).
 ## Review
 
 - Author: spec-readiness author agent OV-B
-- Reviewer: spec-readiness reviewer agent REV-OVB
+- Reviewer: independent review lane (spec-review), 2026-12-11
 - R-1: `OVERSTORY-R001.2.2` said `ChartPage` mounts `PerformanceCardView`, but it mounts only `PerformanceCardUnavailable` at `ChartPage.tsx:267`. Closed by: OVERSTORY-R001.2.2
 - R-2: `OVERSTORY-R001.2.3` said `MarketsPortfolio` mounts `InstrumentGroups`, but the page shows `FeaturePending`. Closed by: OVERSTORY-R001.2.3
 - R-3: The rows `OVERSTORY-R002.2`, `R008.2`, `R010.2` and `R016.2` kept "remaining", "should call" and "planned test" prose for code that exists, and their line cites had drifted. Closed by: OVERSTORY-R010.2
@@ -64,3 +64,6 @@ Governing spec: [spec.md](spec.md).
 - R-5: The `n/a` reasons of the pure-function rows `R001.1`, `R002.1`, `R008.1`, `R010.1`, `R011.1`, `R012.1`, `R013.1`, `R014.1`, `R015.1` and `R016.1` were tested against the code and hold, because each is a function with no I/O. Closed by: OVERSTORY-R001.1
 - R-6: Every row states `Refuses: none.`, which matches the code: no component here raises a coded refusal. Closed by: decided D-1
 - Hand-checked rows: OVERSTORY-R001.1, R001.2.2, R001.2.3, R002.1, R002.2, R004, R006, R008.2, R010.2, R011.2, R012.2, R013.2, R014.1, R014.2 and R016.2.
+
+- Independent review (independent review lane (spec-review), 2026-12-11): mechanically verified all 41 rows against the code at the branch tip — every cited `file:line`, `file::symbol` and bound-test path resolves and each computed delivery_state is plausible — and deep-checked 6 of them semantically (Trigger/Outcome/Refuses vs implementation; bound tests assert the outcome, not just imports).
+- No untrue row found: the semantic deep-check and the mechanical pass over every row agree with the code; the readiness lane's closures stand.

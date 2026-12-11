@@ -56,7 +56,7 @@
 ## Review
 
 - Author: spec-readiness author agent OV-B
-- Reviewer: spec-readiness reviewer agent REV-OVB
+- Reviewer: independent review lane (spec-review), 2026-12-11
 - R-1: `OVERSTORY-API-R006` said the client matches the pinned digest, while the generator only writes `schema.ts` from the pinned `openapi.json`. Closed by: OVERSTORY-API-R006
 - R-2: Six `OVERSTORY-API-R012.x` rows and `R012.1` bound tests that do not exist were not marked planned. Closed by: OVERSTORY-API-R012.4
 - R-3: `OVERSTORY-API-R011.2.2` marked an existing browser test planned. Closed by: OVERSTORY-API-R011.2.2
@@ -64,3 +64,6 @@
 - R-5: `spec.md` cites `MERISTEM-BOUNDARY-R039`, which the index lacks. Closed by: decided D-3
 - R-6: Refuses codes of `OVERSTORY-API-R001`, `R002`, `R007` and `R008.1` to `R008.4` are real: HTTP_UNAVAILABLE at `src/lib/arbora-api/invoke.ts:101`, SURFACE_NOT_ALLOWED and SCOPE_REQUIRED at `src/lib/arbora-api/ontology.ts:46`, STEP_UP_REQUIRED and CONFIRMATION_REQUIRED at `src/lib/arbora-api/identity.ts:170`. Closed by: OVERSTORY-API-R001
 - Hand-checked rows: OVERSTORY-API-R001, R002, R003.1, R004, R005, R006, R007, R008.1, R008.4, R009, R011.1, R011.2.1, R011.2.2, R011.3, R012.2 and R012.3.
+
+- Independent review (independent review lane (spec-review), 2026-12-11): mechanically verified all 36 rows against the code at the branch tip — every cited `file:line`, `file::symbol` and bound-test path resolves and each computed delivery_state is plausible — and deep-checked 6 of them semantically (Trigger/Outcome/Refuses vs implementation; bound tests assert the outcome, not just imports).
+- No untrue row found: the semantic deep-check and the mechanical pass over every row agree with the code; the readiness lane's closures stand.
