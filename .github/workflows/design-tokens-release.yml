@@ -1,0 +1,34 @@
+name: Release design tokens
+
+# A pushed design-tokens-v* tag publishes the design-token package through the
+# shared npm lane (OVERSTORY-DESIGN-R015.6). The lane reads the tag as
+# <tag-prefix>-v<version>, so the tag of version 0.1.0 is design-tokens-v0.1.0
+# and it checks the tag against the package manifest version before publishing.
+# The package's own prepack step compiles the typed module at pack time; the
+# dist directory is build output and is never committed. The lane runs every
+# gate first, so a tag on a red commit publishes nothing. The token publishes
+# the first release only; every later release publishes by trusted publishing
+# with provenance from the lane's GitHub-hosted publish job
+# (PIPE-RELEASE-R033.2 to R033.4).
+on:
+  push:
+    tags:
+      - 'design-tokens-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    permissions:
+      contents: read
+      id-token: write
+    uses: Knuckles-Team/pipelines/.github/workflows/npm_pipeline.yml@main
+    with:
+      node-version: '22'
+      package-manager: pnpm
+      working-directory: packages/design-tokens
+      tag-prefix: design-tokens
+      publish: true
+    secrets:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
