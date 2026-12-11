@@ -307,14 +307,3 @@ reports/
 
 # Spec status is computed at read time (pipelines-hook spec-status --write), never committed.
 specs/*/status.json
-
-# The @arbora/design-tokens package commits its compiled module
-# (dist/tokens.js + dist/tokens.d.ts, emitted by `pnpm tokens:compile`) so the
-# published package and git-tree consumers ship compiled JavaScript alongside
-# the generated source. This re-inclusion must sit after every `dist` rule
-# above (gitignore keeps the last matching pattern) and names exactly this one
-# nested directory. Fleet check_gitignore_convergence.py only anchors
-# tracked-build-output detection at the repository root, so this nested package
-# output stays legal while the root `dist`/`dist-*/` rules keep protecting the
-# real build scratch.
-!packages/design-tokens/dist/

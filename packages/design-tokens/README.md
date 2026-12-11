@@ -1,4 +1,4 @@
-# @arbora/design-tokens
+# @knuckles-team/arbora-design-tokens
 
 One canonical source of design tokens for every Arbora front end. The token
 file is the single place a value is edited; the CSS custom properties, the
@@ -13,7 +13,7 @@ artifact diverges from the source.
 | `tokens.json`          | Canonical source (DTCG 2025.10 format): `$type` and `$value` per token, dark-theme overrides under `$extensions.dark`       |
 | `tokens.css`           | Generated standalone CSS: the light `:root` block plus the `.dark` overrides                                                |
 | `tokens.ts`            | Generated typed module source: `designTokens`, `DesignToken` and `cssCustomProperties`                                     |
-| `dist/`                | Compiled module shipped with the package: `tokens.js` and `tokens.d.ts`, emitted from `tokens.ts` by `pnpm tokens:compile`  |
+| `dist/`                | Compiled module produced at pack time: `tokens.js` and `tokens.d.ts`, emitted from `tokens.ts` by the package's own `prepack` step (`tokens:compile`). Build output: gitignored, never committed |
 | `tokens.terminal.json` | Generated colour subset: every literal colour with its nearest entry in the standard 256-colour terminal palette, per theme |
 
 Regeneration and verification happen in the overstory repository:
@@ -26,12 +26,12 @@ pnpm tokens:compile  # emit dist/tokens.js + dist/tokens.d.ts from tokens.ts
 
 ## Exports
 
-| Import                           | Contents                                                                                                                          |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `@arbora/design-tokens`          | The typed module: compiled `dist/tokens.js` with its `dist/tokens.d.ts` declarations. The generated TypeScript source `tokens.ts` ships alongside it. |
-| `@arbora/design-tokens/css`      | Standalone CSS custom properties for the light and dark themes.                                                                   |
-| `@arbora/design-tokens/json`     | The canonical token JSON, for any toolchain.                                                                                      |
-| `@arbora/design-tokens/terminal` | The colour subset with per-theme 256-colour fallbacks.                                                                            |
+| Import                                       | Contents                                                                                                                          |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `@knuckles-team/arbora-design-tokens`          | The typed module: compiled `dist/tokens.js` with its `dist/tokens.d.ts` declarations. The generated TypeScript source `tokens.ts` ships alongside it. |
+| `@knuckles-team/arbora-design-tokens/css`      | Standalone CSS custom properties for the light and dark themes.                                                                   |
+| `@knuckles-team/arbora-design-tokens/json`     | The canonical token JSON, for any toolchain.                                                                                      |
+| `@knuckles-team/arbora-design-tokens/terminal` | The colour subset with per-theme 256-colour fallbacks.                                                                            |
 
 ## Consumer targets
 
@@ -55,3 +55,20 @@ under their own names, and any group or token name that collides with the core
 is rejected before anything is written. The drift check compares the core
 artifacts only, so extension files stay consumer-side and the core package
 remains the shared baseline.
+
+## Publishing
+
+The package publishes under the organization npm scope through the pipelines
+`npm_pipeline.yml` reusable workflow. A pushed `design-tokens-v<version>` tag
+(e.g. `design-tokens-v0.1.0`) publishes the tagged version from a
+GitHub-hosted job with provenance; no other ref publishes. The compiled module
+is not committed: the package's own `prepack` step runs `tokens:compile` at
+pack time, so every packed or published tarball carries freshly compiled
+`dist/tokens.js` and `dist/tokens.d.ts`. Install the locked dependencies of
+the package directory first when packing by hand:
+
+```bash
+cd packages/design-tokens
+pnpm install --frozen-lockfile
+npm pack --json
+```

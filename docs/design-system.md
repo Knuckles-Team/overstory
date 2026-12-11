@@ -11,8 +11,9 @@ contrast, screenshot or assistive-technology review.
 Every token value documented on this page lives once in `packages/design-tokens/tokens.json`, a
 DTCG-format file owned by this repository. The `:root` and `.dark` blocks in `src/index.css`
 sit between the `design-tokens:begin` and `design-tokens:end` markers and are generated from
-that file, together with the artifacts of the `@arbora/design-tokens` package: `tokens.css`,
-`tokens.ts` and `tokens.terminal.json`.
+that file, together with the artifacts of the `@knuckles-team/arbora-design-tokens` package:
+`tokens.css`, `tokens.ts` and `tokens.terminal.json`. The package publishes under the
+organization npm scope; its compiled module is pack-time build output and is never committed.
 
 Edit the token file, never the generated blocks:
 
