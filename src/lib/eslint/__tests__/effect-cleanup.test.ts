@@ -29,6 +29,7 @@ function lintWith(config: Linter.Config, ruleId: string, code: string): Linter.L
 // HTML rendering safety: the raw-HTML injection point is refused at error.
 // ---------------------------------------------------------------------------
 
+// spec: OVERSTORY-LINT-R001
 // spec: OVERSTORY-LINT-R001.1
 describe('react/no-danger (HTML rendering safety)', () => {
   const config: Linter.Config = {

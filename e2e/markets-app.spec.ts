@@ -188,6 +188,7 @@ test.describe('Markets app', () => {
     await page.screenshot({ path: info.outputPath('markets-chart.png'), fullPage: true })
   })
 
+  // spec: OVERSTORY-R001
   // spec: OVERSTORY-R001.2.4, OVERSTORY-R001.2.5
   test('markets_responsive_wiring', async ({ page }, info) => {
     for (const [width, height] of [
