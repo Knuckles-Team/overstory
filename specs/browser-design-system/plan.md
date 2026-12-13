@@ -489,7 +489,7 @@ No scanner gaming, no suppression and no duplicate implementation: a row reuses 
 
 ## Production caller chain
 
-Entry point: the browser loads `src/main.tsx:9`, which installs the style nonce (`src/main.tsx:7`) and mounts `App`; `App` wraps each route in `WorkspaceFrame` (src/App.tsx:375), which renders the map, the wallpaper (src/components/workspace/WorkspaceFrame.tsx:133) and the route content from the `src/components/ui/` primitives. The server sends the policy through `SecurityHeadersMiddleware` (agent/overstory/server.py:762). Obsolete paths to delete: none.
+Entry point: the browser loads `src/main.tsx:13`, which installs the style nonce (`src/main.tsx:7`) and mounts `App`; `App` wraps each route in `WorkspaceFrame` (src/App.tsx:375), which renders the map, the wallpaper (src/components/workspace/WorkspaceFrame.tsx:133) and the route content from the `src/components/ui/` primitives. The server sends the policy through `SecurityHeadersMiddleware` (agent/overstory/server.py:762). Obsolete paths to delete: none.
 
 ## Cross-repo seams
 
