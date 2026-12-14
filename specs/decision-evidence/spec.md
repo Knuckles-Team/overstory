@@ -52,6 +52,15 @@ A reader follows a goal or phase to its open tasks in order. An operator changes
 1. **Given** a goal, **When** the reader opens it, **Then** the view lists the open tasks in the order that arbora returns.
 2. **Given** a request for `evolving`, **When** the operator submits it, **Then** the view shows the pending approval.
 
+### User Story 5 - Review disagreements (Priority: P2)
+
+A reviewer reads the tenant's unresolved disagreements and settles them through arbora.
+
+**Acceptance Scenarios**:
+
+1. **Given** unresolved disagreement records, **When** the reviewer opens the review route, **Then** the view pages them in the order arbora returns.
+2. **Given** an open record, **When** the reviewer resolves it, **Then** the view shows the returned status and the queue without it.
+
 ### Edge Cases
 
 - A denied read, an empty collection, a stale response and a network failure show distinct states.
@@ -66,12 +75,14 @@ A reader follows a goal or phase to its open tasks in order. An operator changes
 - **FR-004**: The proposal view must show typed proposals and land them only as pull requests. Rows: `OVERSTORY-DECIDE-R009`, `OVERSTORY-DECIDE-R009.1`, `OVERSTORY-DECIDE-R009.2`, `OVERSTORY-DECIDE-R009.3`.
 - **FR-005**: The artifact view must show next task and plans from served operations. Rows: `OVERSTORY-DECIDE-R010`, `OVERSTORY-DECIDE-R010.1`, `OVERSTORY-DECIDE-R010.2`.
 - **FR-006**: The project view must change the mode only through arbora with operator approval. Rows: `OVERSTORY-DECIDE-R011`.
+- **FR-007**: The disagreement view must page unresolved records and resolve them only through arbora. Rows: `OVERSTORY-DECIDE-R012`, `OVERSTORY-DECIDE-R012.1`, `OVERSTORY-DECIDE-R012.2`, `OVERSTORY-DECIDE-R012.3`.
 
 ## Success Criteria
 
 - **SC-001**: A two-tenant browser run shows no content of the other tenant. Rows: `OVERSTORY-DECIDE-R007`.
 - **SC-002**: A reviewer decides a proposal and sees the pull request link. Rows: `OVERSTORY-DECIDE-R009.3`.
 - **SC-003**: A reader follows a goal to its open tasks in served order. Rows: `OVERSTORY-DECIDE-R010.2`.
+- **SC-004**: A reviewer resolves a disagreement and sees the queue update from the served answer. Rows: `OVERSTORY-DECIDE-R012.3`.
 
 ## Assumptions
 

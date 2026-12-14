@@ -21,5 +21,9 @@ Each task line reads `- [x] T001 [P] [US1] <ID>-R012.4 description`. The task nu
 - [x] T014 [US4] OVERSTORY-DECIDE-R010.1 Render the answers of the served operations.
 - [ ] T015 [P] [US4] OVERSTORY-DECIDE-R010.2 Hot-path proof: follow a goal to its open tasks.
 - [x] T016 [US4] OVERSTORY-DECIDE-R011 Project mode control.
+- [ ] T017 [US5] OVERSTORY-DECIDE-R012 Disagreement review view (rollup).
+- [ ] T018 [US5] OVERSTORY-DECIDE-R012.1 Render the disagreement records as served.
+- [ ] T019 [US5] OVERSTORY-DECIDE-R012.2 Resolution goes through the resolve operation.
+- [ ] T020 [US5] OVERSTORY-DECIDE-R012.3 Hot-path proof: resolve a disagreement end to end.
 
 The why-not helper `getWhyNotOnDemand` resolves `timeout` or `refused` without changing the rendered record (`OVERSTORY-DECIDE-R004`). Fixture coverage is in `src/components/decisions/__tests__/DecisionDetailPanel.test.tsx`. The decisions route (`/decisions`) mounts `DecisionsView` on `arboraDecisionsTransport`.
