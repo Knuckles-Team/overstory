@@ -493,4 +493,4 @@ Entry point: the browser loads `src/main.tsx:13`, which installs the style nonce
 
 ## Cross-repo seams
 
-None. Every row is owned and served inside this repository.
+- Design-token package npm release lane: `OVERSTORY-DESIGN-R015.6` consumes the pipelines publish lane `PIPE-RELEASE-R033`; the wire shape, lane inputs and refusal codes are named in [contracts/npm-release-lane.md](contracts/npm-release-lane.md).
