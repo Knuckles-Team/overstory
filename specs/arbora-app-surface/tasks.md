@@ -475,3 +475,6 @@ R005.4.1 local source work: delete obsolete request-mode controls and state; add
 - [ ] T298 [US1] OVERSTORY-APPS-R054 Host-log view: metadata, gap marker and access-denied clearing, bound to the host-log browser test.
 - [ ] T299 [US1] OVERSTORY-APPS-R030.10.10 Cross-repo: MEDULLA-DURABLE-KERNEL-R876
 - [ ] T300 [US1] OVERSTORY-APPS-R030.11.7 Cross-repo: MEDULLA-ORCH-VOCAB-R817
+- [ ] T301 [US1] OVERSTORY-APPS-R055.1 Deliver the gallery served read: the zod projection of the memory.list reply, the GalleryItem type and fetchGalleryItems in src/lib/arbora-api/gallery.ts, bound to src/lib/arbora-api/__tests__/gallery.test.ts::served_entries_project_and_refusals_stay_labelled.
+- [ ] T302 [US1] OVERSTORY-APPS-R055.2 Deliver the grid-snap contract implementation: assignGridSnap, the placement types and GridSnapError in src/lib/grid-snap.ts, bound to src/lib/__tests__/grid-snap.test.ts::bijection_determinism_neighbours_and_refusals.
+- [ ] T303 [US1] OVERSTORY-APPS-R055.3 Deliver the gallery view and its wiring: EmbeddingGalleryView.tsx with zoom, hover detail and open on click, the knowledge.embedding-gallery route in src/lib/nav-registry.ts, bound to src/components/views/__tests__/EmbeddingGalleryView.test.tsx::route_grid_zoom_hover_and_open.
