@@ -864,6 +864,70 @@
     "evidence": "source"
   },
   {
+    "id": "route:knowledge.embedding-gallery",
+    "kind": "route",
+    "parent": "section:knowledge",
+    "component": "@/components/views/EmbeddingGalleryView",
+    "role": "reader",
+    "manual": "Open /embedding-gallery",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": "memory.list",
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R055.3",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.embedding-gallery.zoom-in",
+    "kind": "control",
+    "parent": "route:knowledge.embedding-gallery",
+    "component": "@/components/views/EmbeddingGalleryView",
+    "role": "reader",
+    "manual": "button \"Zoom in\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R055.3",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.embedding-gallery.zoom-out",
+    "kind": "control",
+    "parent": "route:knowledge.embedding-gallery",
+    "component": "@/components/views/EmbeddingGalleryView",
+    "role": "reader",
+    "manual": "button \"Zoom out\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R055.3",
+    "evidence": "source"
+  },
+  {
+    "id": "control:knowledge.embedding-gallery.refresh",
+    "kind": "control",
+    "parent": "route:knowledge.embedding-gallery",
+    "component": "@/components/views/EmbeddingGalleryView",
+    "role": "reader",
+    "manual": "button \"Refresh\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R055.3",
+    "evidence": "source"
+  },
+  {
     "id": "route:knowledge.graph",
     "kind": "route",
     "parent": "section:knowledge",
