@@ -1,0 +1,37 @@
+{
+  "topic": "Overstory repository onboarding video",
+  "voice": "af_heart",
+  "speed": 165,
+  "sentences": [
+    {
+      "beat": "hook",
+      "source": "README.md",
+      "text": "Overstory is the browser workspace for Arbora."
+    },
+    {
+      "beat": "what",
+      "source": "README.md",
+      "text": "It applies one role-aware navigation and server authorization model across the complete workspace."
+    },
+    {
+      "beat": "start",
+      "source": "README.md",
+      "text": "Generate a local profile and start Arbora with Overstory enabled."
+    },
+    {
+      "beat": "start",
+      "source": "README.md",
+      "text": "Arbora serves MCP on port 8000 and the web UI co-service on port 8080."
+    },
+    {
+      "beat": "connect",
+      "source": "README.md",
+      "text": "Gallery images retain their original capture provenance."
+    },
+    {
+      "beat": "callback",
+      "source": "README.md",
+      "text": "One workspace. Every surface. Governed once."
+    }
+  ]
+}
