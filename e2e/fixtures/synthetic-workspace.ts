@@ -31,6 +31,27 @@ export async function useSyntheticWorkspace(page: Page, options: { theme?: strin
       })
     if (path === '/api/v1/ops/fleet.status') return result({ children: { catalog: { state: 'up' } } })
     if (path === '/api/v1/ops/fleet.catalog.list') return result({ items: [], next_cursor: null })
+    // The embedding gallery reads its items through the served memory.list operation
+    // (OVERSTORY-APPS-R055.1); the matrix opens the route at every viewport, so the
+    // fixture answers with placed entries and one unplaced entry.
+    if (path === '/api/v1/ops/memory.list')
+      return result({
+        entries: [
+          {
+            key: 'entry-alpha',
+            value: { kind: 'memory', title: 'Alpha memory', text: 'A placed gallery item.', embedding: [0.12, -0.4, 0.77] },
+          },
+          {
+            key: 'entry-beta',
+            value: { kind: 'document', title: 'Beta document', text: 'Another placed gallery item.', embedding: [-0.31, 0.55, 0.02] },
+          },
+          {
+            key: 'entry-gamma',
+            value: { kind: 'media', title: 'Gamma media', text: 'A third placed gallery item.', embedding: [0.66, 0.08, -0.19] },
+          },
+          { key: 'entry-delta', value: { kind: 'memory', title: 'Delta memory', text: 'An item without an embedding.' } },
+        ],
+      })
     if (path.startsWith('/api/configure'))
       return route.fulfill({
         json: {
