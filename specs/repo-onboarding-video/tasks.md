@@ -5,3 +5,4 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T001 [P] [US1] OVERSTORY-VIDEO-R001.1 Commit the narration source: docs/video/script.json and docs/video/scene.json, grounded in the repository's own documents.
 - [ ] T002 [US1] OVERSTORY-VIDEO-R001.1 Bind the contract test and scan all three committed video files as public surfaces.
 - [ ] T003 [US1] OVERSTORY-VIDEO-R001.2 Publish the video as a release asset of the dedicated immutable `video-<version>` release, record the scene content digest in docs/video/digest.json and link the video from README.md by release asset URL.
+- [ ] T004 [US1] OVERSTORY-VIDEO-R002 Ship the repository development skill in the overstory skills package.
