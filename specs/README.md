@@ -70,3 +70,4 @@ bootstrap skill, together with the [SDD full lifecycle](https://github.com/Knuck
 - [`OVERSTORY-LINT`](lint/spec.md) — frontend lint rule families: raw-HTML injection refused, effect cleanup required, named exports enforced.
 
 - [OVERSTORY-RELEASE — Release](release/spec.md)
+- [`OVERSTORY-IDE`](workspace-ide/spec.md) — native IDE page that hosts the editor package; the embedded editor frame and its compatibility rows are retired.
