@@ -26,6 +26,12 @@ const snapshot: CitySnapshot = {
   seed: 42,
   reducedMotion: false,
   scenario: null,
+  characters: [],
+  buildings: [],
+  recentEvents: [],
+  scenarioState: null,
+  tick: 7,
+  burningBuildingIds: [],
 }
 
 const perf: PerfSample = {
@@ -96,7 +102,17 @@ describe('the city WebMCP tools (R005)', () => {
       await expect(byName.get(name)!.execute({ ...input, extra: 1 }, { signal }), name).rejects.toThrow()
     }
 
-    const { speed: _speed, ...rest } = snapshot
+    // The bulk context of the engine snapshot stays out of the WebMCP output budget.
+    const {
+      speed: _speed,
+      characters: _characters,
+      buildings: _buildings,
+      recentEvents: _recentEvents,
+      scenarioState: _scenarioState,
+      tick: _tick,
+      burningBuildingIds: _burning,
+      ...rest
+    } = snapshot
     await expect(byName.get('get-context')!.execute({}, { signal })).resolves.toEqual({
       ...rest,
       speedPercent: 150,
