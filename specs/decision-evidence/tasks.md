@@ -23,3 +23,10 @@ Each task line reads `- [x] T001 [P] [US1] <ID>-R012.4 description`. The task nu
 - [x] T016 [US4] OVERSTORY-DECIDE-R011 Project mode control.
 
 The why-not helper `getWhyNotOnDemand` resolves `timeout` or `refused` without changing the rendered record (`OVERSTORY-DECIDE-R004`). Fixture coverage is in `src/components/decisions/__tests__/DecisionDetailPanel.test.tsx`. The decisions route (`/decisions`) mounts `DecisionsView` on `arboraDecisionsTransport`.
+
+## Network design view
+
+- [ ] T017 [US1] OVERSTORY-DECIDE-R012 Network design view (rollup)
+- [ ] T018 [US1] OVERSTORY-DECIDE-R012.1 The view shows the candidates and the reason each was dropped
+- [ ] T019 [US1] OVERSTORY-DECIDE-R012.2 The view shows the basis of each claim and whether an independent check ran
+- [ ] T020 [US1] OVERSTORY-DECIDE-R012.3 A person approves a deployment only through arbora

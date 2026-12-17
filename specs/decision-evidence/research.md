@@ -53,6 +53,7 @@
 - D-1: A refusal code needs an underscore. Rows that fail with a local notice or a one-word state use `Refuses: none.` and name the state in the Outcome.
 - D-2: The row text for `OVERSTORY-DECIDE-R007` states that the guard helpers exist and that wiring them into each query remains. The test of the helpers binds the row.
 - D-3: The receipt fields that the engine serves are the fields to show. The row keeps its field list as the target, and the card shows only served fields.
+- D-12: The view prints the phrase and the level that the engine returns. It holds no wording table, so no view can claim more than the record.
 
 ## Alternatives
 
