@@ -91,9 +91,9 @@ then use the shared platform map to move between components:
 
 ## Architecture
 
-[![Runtime architecture: people use Overstory, Tuig, Axil, and Arbora-hosted messaging. MCP, REST, and A2A clients enter through Arbora; source systems flow through Scion SDK into Medulla.](https://raw.githubusercontent.com/Knuckles-Team/medulla/main/docs/assets/runtime-architecture.svg)](https://knuckles-team.github.io/architecture/#webui)
+[![Runtime architecture: people use Overstory, Tuig, Axil, and Arbora-hosted messaging. MCP, REST, and A2A clients enter through Arbora; source systems flow through Scion SDK into Medulla.](https://raw.githubusercontent.com/Knuckles-Team/medulla/main/docs/assets/runtime-architecture.svg)](https://knuckles-team.github.io/architecture/#node=webui)
 
-[Explore the live architecture](https://knuckles-team.github.io/architecture/#webui)
+[Explore the live architecture](https://knuckles-team.github.io/architecture/#node=webui)
 
 People also enter through Tuig and Axil or Arbora-hosted
 messaging. Tuig retains central A2A/REST and experimental headless local ACP;

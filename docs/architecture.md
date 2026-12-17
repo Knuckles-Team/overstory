@@ -3,9 +3,9 @@
 Overstory is the browser and same-origin presentation boundary for Arbora.
 It renders runtime capabilities; it does not duplicate their authorities.
 
-[![Runtime architecture: Overstory reaches Arbora, which serves Meristem, Medulla, and connector services.](https://raw.githubusercontent.com/Knuckles-Team/medulla/main/docs/assets/runtime-architecture.svg)](https://knuckles-team.github.io/architecture/#webui)
+[![Runtime architecture: Overstory reaches Arbora, which serves Meristem, Medulla, and connector services.](https://raw.githubusercontent.com/Knuckles-Team/medulla/main/docs/assets/runtime-architecture.svg)](https://knuckles-team.github.io/architecture/#node=webui)
 
-[Explore the live architecture](https://knuckles-team.github.io/architecture/#webui)
+[Explore the live architecture](https://knuckles-team.github.io/architecture/#node=webui)
 
 ## Runtime composition
 
