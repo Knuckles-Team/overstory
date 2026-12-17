@@ -68,3 +68,5 @@ bootstrap skill, together with the [SDD full lifecycle](https://github.com/Knuck
 - [`OVERSTORY-DASH`](agent-dashboards/spec.md) — user and agent built dashboards with WebMCP tools, arbora queries and arbora saves.
 - [OVERSTORY-VIDEO — Repo onboarding video](repo-onboarding-video/spec.md)
 - [`OVERSTORY-LINT`](lint/spec.md) — frontend lint rule families: raw-HTML injection refused, effect cleanup required, named exports enforced.
+
+- [OVERSTORY-RELEASE — Release](release/spec.md)

@@ -8,6 +8,7 @@ with enhanced workspace management, real-time observability via Logfire,
 and a high-performance React-based frontend.
 """
 
+import importlib.metadata
 import json
 import logging
 import os
@@ -79,7 +80,12 @@ if _LOGFIRE_ENABLED:
     )
     logfire.instrument_pydantic_ai()
 
-__version__ = '3.1.2'
+try:
+    __version__ = importlib.metadata.version('overstory')
+except (
+    importlib.metadata.PackageNotFoundError
+):  # a source checkout that was never installed
+    __version__ = 'unknown'
 
 print(f'Overstory v{__version__}', file=sys.stderr)
 

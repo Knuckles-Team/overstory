@@ -39,7 +39,7 @@ tests = "the Python backend test suite: characterization tests plus dashboard/he
 
 [files]
 "AGENTS.md" = "agent-facing repo guide"
-"CHANGELOG.md" = "release changelog, updated by the bump2version release flow"
+"CHANGELOG.md" = "release changelog, one section per published version"
 "CLAUDE.md" = "Claude Code project instructions"
 "CONTRIBUTING.md" = "contributor quick start: bootstrap, checks, branch and pull-request flow"
 "LICENSE" = "license text"

@@ -200,8 +200,8 @@ and test gates are release requirements. Treat a clean baseline as an invariant.
   editor state, and experiments outside the repository.
 - Never stage with `git add -A` or `git add .`. Review the full diff, stage an
   explicit path allowlist, then review `git diff --cached` before committing.
-- Never hand-edit version strings. Use `bump-my-version bump patch|minor|major`
-  so `pyproject.toml`, `package.json`, README, and module versions move together.
+- Never hand-edit version strings. Use `autoversioner bump patch|minor|major`
+  so `pyproject.toml`, `uv.lock` and `package.json` move together.
 - After a Python dependency change, run `uv lock` and commit `uv.lock` with the
   declaration. After a JavaScript dependency change, use `pnpm` and commit
   `pnpm-lock.yaml` with `package.json`.

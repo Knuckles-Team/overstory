@@ -122,7 +122,6 @@ gitignore
 gitattributes
 gitmodules
 pre-commit-config
-bumpversion
 cfg
 ini
 editorconfig

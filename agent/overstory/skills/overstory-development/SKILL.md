@@ -207,7 +207,7 @@ skips `mkdocs build --strict` unless it also touches `docs/` or `mkdocs.yml`.
   credential in browser state.
 - Never stage with `git add -A` or `git add .`; stage an explicit path
   allowlist and review `git diff --cached` before committing.
-- Never hand-edit version strings — use `bump-my-version bump patch|minor|major`.
+- Never hand-edit version strings — use `autoversioner bump patch|minor|major`.
 - After a dependency change, regenerate and commit the lockfile with the
   declaration (`uv lock` + `uv.lock`, or `pnpm install` + `pnpm-lock.yaml`).
 - Shared multi-worktree repository on a maintainer workstation: never edit

@@ -93,7 +93,6 @@ ALLOWED_DOTFILES: frozenset[str] = frozenset(
         # would have bricked every commit in the repo. Caught by the known-bad
         # proof, not by review.
         ".repo-layout.toml",
-        ".bumpversion.cfg",  # release version bump config (bump2version)
         ".python-version",  # the environment interpreter (3.14) uv, bootstrap and CI use
         # WD4-TOOL-02: dependency-cruiser's own conventional config filename
         # (run via `pnpm dlx dependency-cruiser`, never installed into

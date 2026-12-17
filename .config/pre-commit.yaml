@@ -239,14 +239,6 @@ repos:
     language: system
     pass_filenames: false
     always_run: true
-  - id: check-bumpversion
-    name: validate bumpversion config
-    entry: |-
-      bash -c 'if [ -f ".bumpversion.cfg" ]; then bump2version patch --dry-run --allow-dirty; fi'
-    language: python
-    additional_dependencies: [bump2version==1.0.1]
-    pass_filenames: false
-    always_run: true
 - repo: local
   hooks:
   - id: check-root-hygiene
