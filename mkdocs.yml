@@ -1,3 +1,5 @@
+INHERIT: .pipeline-theme/templates/mkdocs-theme/base.mkdocs.yml
+
 site_name: Overstory
 site_description: The browser workspace for governed agents, workflows, and knowledge in Arbora.
 site_url: https://knuckles-team.github.io/overstory/
@@ -6,45 +8,6 @@ repo_url: https://github.com/Knuckles-Team/overstory
 edit_uri: edit/main/docs/
 docs_dir: docs
 copyright: Copyright &copy; Knuckles-Team — MIT licensed
-
-theme:
-  name: material
-  custom_dir: .config/mkdocs-overrides
-  logo: assets/graph-mark.svg
-  favicon: assets/favicon.svg
-  icon:
-    repo: fontawesome/brands/github
-  features:
-    - navigation.tabs
-    - navigation.tabs.sticky
-    - navigation.sections
-    - navigation.top
-    - navigation.tracking
-    - navigation.instant
-    - navigation.instant.progress
-    - navigation.footer
-    - toc.follow
-    - search.suggest
-    - search.highlight
-    - search.share
-    - content.code.copy
-    - content.code.annotate
-    - content.tabs.link
-  palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: indigo
-      accent: indigo
-      toggle:
-        icon: material/weather-sunny
-        name: Switch to dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: indigo
-      accent: indigo
-      toggle:
-        icon: material/weather-night
-        name: Switch to light mode
 
 plugins:
   - search
@@ -65,33 +28,9 @@ markdown_extensions:
   - pymdownx.inlinehilite
   - pymdownx.snippets
 
-extra_css:
-  - stylesheets/extra.css
-
 extra:
   ecosystem:
     current: overstory
-    sites:
-      - slug: overstory
-        name: Overstory
-        role: operator experience
-        url: https://knuckles-team.github.io/overstory/
-      - slug: arbora
-        name: Arbora
-        role: public runtime gateway
-        url: https://knuckles-team.github.io/arbora/
-      - slug: meristem
-        name: Meristem
-        role: agent control plane
-        url: https://knuckles-team.github.io/meristem/
-      - slug: medulla
-        name: Medulla
-        role: durable multimodal knowledge and reasoning engine
-        url: https://knuckles-team.github.io/medulla/
-      - slug: scion-sdk
-        name: Scion SDK
-        role: governed source integration boundary
-        url: https://knuckles-team.github.io/scion-sdk/
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/Knuckles-Team/overstory
