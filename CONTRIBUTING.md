@@ -51,4 +51,4 @@ Each step names its skill and the files it writes, in the
 Read the [constitution](https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md),
 the [spec standard](https://github.com/Knuckles-Team/pipelines/blob/main/reference/spec-standard.md) and the
 [spec templates](.specify/templates), and pick an open row in
-[Canopy](https://knuckles-team.github.io/.github/architecture/). Commit with a `Spec: <ROW-ID>` trailer and a bound test.
+[Canopy](https://knuckles-team.github.io/architecture/). Commit with a `Spec: <ROW-ID>` trailer and a bound test.
