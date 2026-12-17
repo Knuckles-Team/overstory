@@ -50,8 +50,8 @@ The conversation-first workspace uses synthetic demo data, not a live account.
 Open **Settings** for theme, surface and privacy choices.
 See the [workspace gallery and screenshot refresh guide](docs/screenshots.md).
 
-**Narrated overview:** [watch the video (about a minute)](https://github.com/Knuckles-Team/overstory/releases/download/video-0.1.0/final.mp4) ·
-[poster frame](https://github.com/Knuckles-Team/overstory/releases/download/video-0.1.0/poster.png)
+<!-- video:start -->
+<!-- video:end -->
 
 ## Overview
 
