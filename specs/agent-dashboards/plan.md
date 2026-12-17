@@ -51,6 +51,14 @@ No unknowns. The caller chain, shape and test of every row come from the current
 
 The design keeps queries and storage in arbora and the document, rendering and tools in the browser. The sections below keep the existing design notes.
 
+- **Owner.** overstory (dashboard documents and rendering); arbora owns the operations the panels read.
+- **Cohesion.** one panel type, one served read.
+- **Dependency direction.** arbora serves the running-agents read; overstory renders it; no reverse edge.
+- **Interface depth.** one panel type beside the R002 and R003 types; the answer type is the served read's.
+- **Special cases.** an empty fleet renders the honest empty state; a refused read renders the refused state.
+- **State.** none; the panel holds no state of its own.
+- **Environment.** the served read's availability; the refresh timer.
+
 ### OVERSTORY-DASH architecture
 
 ### Reuse inventory
@@ -67,8 +75,8 @@ Dashboard { schema_version: 1, id, title, revision, params[], panels[] }
 Panel { id, title, viz: table|line|bar|kpi, query { kind: uql, text }, layout { x, y, w, h }, options }
 ```
 
-The document is the catalog asset of MEDULLA-TYPED-PACKS-R108. Arbora saves it under that asset type.
-The catalog page (OVERSTORY-DASH-R016) reads MEDULLA-TYPED-PACKS-R106 and R108 assets through the arbora catalog operations.
+The document is the catalog asset of the engine's typed-pack asset vocabulary (the requirements name the asset rows). Arbora saves it under that asset type.
+The catalog page (OVERSTORY-DASH-R016) reads the typed-pack assets through the arbora catalog operations.
 
 ### Interfaces
 
@@ -125,4 +133,4 @@ Entry point: the browser opens `/data-dashboards`; `ROUTES` (src/lib/nav-registr
 
 ## Cross-repo seams
 
-None. Arbora owns the dashboard operations (ARBORA-OPS-R861) and the catalog operations; overstory consumes them through the shared client in src/lib/arbora-api.
+- The fleet panel read (OVERSTORY-DASH-R017): the fleet panel consumes the served running-agents read through the shared client — contracts/fleet-panel-read.md. Arbora owns the dashboard and catalog operations; overstory consumes them through the shared client in src/lib/arbora-api.

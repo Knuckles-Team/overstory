@@ -18,3 +18,4 @@ Producer first.
 - [x] T014 OVERSTORY-DASH-R014 Accessible and themed panels. Touches `src/components/dashboards/ChartSvg.tsx`.
 - [x] T015 OVERSTORY-DASH-R015 Dashboards route wiring. Touches `src/lib/nav-registry.ts`.
 - [x] T016 OVERSTORY-DASH-R016 Catalog browse and search page. Touches `src/components/dashboards/CatalogPage.tsx`.
+- [ ] T017 [US1] OVERSTORY-DASH-R017 Deliver the fleet panel type: one panel listing every running agent from the served running-agents read; honest empty and refused states.
