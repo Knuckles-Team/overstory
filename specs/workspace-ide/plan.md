@@ -4,7 +4,7 @@ Governing spec: [spec.md](spec.md). Rows: [requirements.md](requirements.md).
 
 ## Summary
 
-The `/ide` page calls `mountIde` from `@knuckles-team/arbora-ide/ide` with a source whose transport sends each `workspace.*` operation through `callServed` and opens each stream as a same-origin WebSocket at the arbora channel endpoint. The page keeps the trust and elevation notices, feeds page-context from the editor context event and mounts the labelled demo workspace in the sandbox. The cutover deletes the embedded frame, its origin setting, the context polling and the bridge store. The private deployment of the old embedded server is retired by the same cutover: the separately deployed browser editor service has no consumer after it, and no environment keeps a frame origin for it.
+The `/ide` page calls `mountIde` from `@knuckles-team/arbora-ide/ide` with a source whose transport sends each `workspace.*` operation through `callServed` and opens each stream as a same-origin WebSocket at the arbora channel endpoint, after `workspace.channel.open` returns the ticket that the upgrade presents as its subprotocol. The page keeps the trust and elevation notices, feeds page-context from the editor context event and mounts the labelled demo workspace in the sandbox. The cutover deletes the embedded frame, its origin setting, the context polling and the bridge store. The private deployment of the old embedded server is retired by the same cutover: the separately deployed browser editor service has no consumer after it, and no environment keeps a frame origin for it.
 
 ## Technical Context
 
@@ -61,7 +61,7 @@ The unknowns and their resolutions are in [research.md](research.md): the editor
 - **Interface depth.** `ArboraTransport` hides the served call path and the channel relay. `IdeHandle` hides the editor. The page has two call sites of the package: `mountIde` and the source constructors.
 - **Special cases.** One: the sandbox mounts the demo source. No other branch picks a source.
 - **State.** The page holds the handle and the chosen workspace identifier. The connection lifecycle belongs to the package source. Workspace trust is kept by the host and the engine, never in the browser.
-- **Environment.** `VITE_IDE_SANDBOX` is the only build flag. `VITE_IDE_ORIGIN` is deleted. The channel path is `/api/v1/workspace/{id}/channel/{kind}`. Secrets stay out of every response, log, trace and error of this spec: the transport adds no credential to a message, the relay logs the workspace identifier, the kind and the frame count only, and no row returns a secret path or file content in an error.
+- **Environment.** `VITE_IDE_SANDBOX` is the only build flag. `VITE_IDE_ORIGIN` is deleted. The channel path is `/api/v1/workspaces/{id}/channel/{kind}`. Secrets stay out of every response, log, trace and error of this spec: the transport adds no credential to a message, the relay logs the workspace identifier, the kind and the frame count only, and no row returns a secret path or file content in an error.
 
 ## Phase 2: Task approach
 
@@ -71,7 +71,7 @@ The package dependency and the transport first, then the page and the host embed
 
 #### 2026-12-17: the remote editor compatibility rows retire
 
-The two remote editor compatibility rows of the application surface spec, each with six children, described compatibility of the embedded frame with extensions and keyboard shortcuts. They are deleted from `specs/arbora-app-surface`. The browser no longer embeds a second editor, and the compatibility manifest is replaced by `workspace.capabilities.get` (`ARBORA-OPS-R995.6`). Exact aliases in `.config/spec-aliases.toml` map each deleted ID to the row here: both parents to `R001`, the model rows and the wiring rows to `R001.1`, the behaviour rows to `R001.3`, the refusal rows to `R001.4`, the evidence rows to `R001.6` and the served acceptance rows to `R001.8`. The allowed-route sentence of `OVERSTORY-API-R012.11` still lists the editor-context route. The cutover of `R001.2` removes it, and the owner of that row updates the sentence in the same change.
+The two remote editor compatibility rows of the application surface spec, each with six children, described compatibility of the embedded frame with extensions and keyboard shortcuts. They are deleted from `specs/arbora-app-surface`. The browser no longer embeds a second editor, and the compatibility manifest is replaced by `workspace.capabilities.get` (`ARBORA-OPS-R995.6`). Exact aliases in `.config/spec-aliases.toml` map each deleted ID to the row here: both parents to `R001`, the model rows and the wiring rows to `R001.1`, the behaviour rows to `R001.3`, the refusal rows to `R001.4`, the evidence rows to `R001.6` and the served acceptance rows to `R001.8`. The allowed-route sentence of `OVERSTORY-API-R012.11` no longer lists the editor-context route. The same change that adds this family edits that row.
 
 ## Complexity Tracking
 
@@ -83,7 +83,7 @@ Gates: `pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm build`, `pytest
 
 ## Production caller chain
 
-`/ide` -> `src/lib/nav-registry.ts` route `workspace.ide` -> `IdePage` -> `mountIde` (`@knuckles-team/arbora-ide/ide`) -> `createIdeTransport` -> `callServed` (`src/lib/arbora-api/served.ts`) -> `invoke` -> arbora `workspace.*`. Streams: `openChannel` -> same-origin WebSocket -> `agent/overstory/workspace_channel.py` -> arbora `GET /api/v1/workspace/{id}/channel/{kind}` -> the workspace host. Assistant: handle `context` event -> `usePageContextPublisher` (`src/lib/page-context.tsx`). Obsolete paths deleted by `R001.2`: the frame in `src/components/views/WorkspaceIDEView.tsx` (the `IDE_ORIGIN` constant, the `EDITOR_CONTEXT_POLL_MS` timer), `api.getEditorContext` in `src/lib/api.ts` and `/api/enhanced/editor-context` in `agent/overstory/api_extensions.py`.
+`/ide` -> `src/lib/nav-registry.ts` route `workspace.ide` -> `IdePage` -> `mountIde` (`@knuckles-team/arbora-ide/ide`) -> `createIdeTransport` -> `callServed` (`src/lib/arbora-api/served.ts`) -> `invoke` -> arbora `workspace.*`. Streams: `openChannel` -> same-origin WebSocket -> `agent/overstory/workspace_channel.py` -> arbora `GET /api/v1/workspaces/{id}/channel/{kind}` -> the workspace host. Assistant: handle `context` event -> `usePageContextPublisher` (`src/lib/page-context.tsx`). Obsolete paths deleted by `R001.2`: the frame in `src/components/views/WorkspaceIDEView.tsx` (the `IDE_ORIGIN` constant, the `EDITOR_CONTEXT_POLL_MS` timer), `api.getEditorContext` in `src/lib/api.ts` and `/api/enhanced/editor-context` in `agent/overstory/api_extensions.py`.
 
 ## Cross-repo seams
 

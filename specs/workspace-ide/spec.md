@@ -83,7 +83,7 @@ A maintainer finds one editor path. The old frame, its origin and the retired ro
 
 - The package `@knuckles-team/arbora-ide` publishes the entry points `./ide`, `./source` and `./embed` (`IDE-PACKAGE-R001.1`) before `R001.1` lands.
 - Arbora serves the `workspace.*` operations and the channel endpoint (`ARBORA-OPS-R995.1`, `R995.2`) before `R001.8` runs.
-- The host proxy that carries `/api/v1` relays a WebSocket upgrade without reading frames.
+- The host relay (`R001.1`) forwards a WebSocket upgrade and its frames unchanged, and adds no credential.
 
 ## Why a new spec
 
