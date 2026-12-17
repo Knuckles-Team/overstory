@@ -8,5 +8,5 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T004 [US2] OVERSTORY-IDE-R001.5 Map the handle `context` event to a page-context contribution and open the review view from the assistant action.
 - [ ] T005 [US1] OVERSTORY-IDE-R001.6 Add `WorkspacePicker` and `WorkspaceStatus` over `workspace.list` and `workspace.open`.
 - [ ] T006 [US3] OVERSTORY-IDE-R001.7 Add `isIdeSandbox` and the demo source choice; refuse anonymous visits without the flag.
-- [ ] T007 [US4] OVERSTORY-IDE-R001.2 Delete the frame view, its origin setting, the polling, the bridge store, the compatibility panel, the host routes, the census entries and the frame-policy origin; add the cutover test.
+- [ ] T007 [US4] OVERSTORY-IDE-R001.2 Delete the frame view, its origin setting, the polling and the bridge store. Delete the compatibility panel, the host routes, the census entries and the frame-policy origin. Add the cutover test.
 - [ ] T008 [US1] OVERSTORY-IDE-R001.8 Write the served browser journey with the five refusals against a real workspace host.
