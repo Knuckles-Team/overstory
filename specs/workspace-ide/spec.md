@@ -1,13 +1,13 @@
 # OVERSTORY-IDE — Native IDE
 
-Owner: overstory. Cross-repo IDs: `IDE-PACKAGE-R001.2`, `IDE-PACKAGE-R003.1`, `IDE-PACKAGE-R003.2`, `IDE-PACKAGE-R003.3`, `IDE-PACKAGE-R003.4`, `ARBORA-OPS-R995.1`, `ARBORA-OPS-R995.2`, `ARBORA-OPS-R995.3`, `ARBORA-OPS-R995.4`, `ARBORA-OPS-R995.5`, `ARBORA-OPS-R995.6`.
+Owner: overstory. Cross-repo IDs: `IDE-PACKAGE-R001.2`, `IDE-PACKAGE-R003.1`, `IDE-PACKAGE-R003.2`, `IDE-PACKAGE-R003.3`, `IDE-PACKAGE-R003.4`, `ARBORA-OPS-R996.1`, `ARBORA-OPS-R996.2`, `ARBORA-OPS-R996.3`, `ARBORA-OPS-R996.4`, `ARBORA-OPS-R996.5`, `ARBORA-OPS-R996.6`.
 Public provenance: this specification. All required detail is below.
 
 ## Delivery mapping
 
 Component: Native IDE
 Part: webui.ide — Native IDE
-Depends-on: IDE-PACKAGE-R001.2, ARBORA-OPS-R995.1, ARBORA-OPS-R995.5
+Depends-on: IDE-PACKAGE-R001.2, ARBORA-OPS-R996.1, ARBORA-OPS-R996.5
 
 ## Outcome
 
@@ -82,7 +82,7 @@ A maintainer finds one editor path. The old frame, its origin and the retired ro
 ## Assumptions
 
 - The package `@knuckles-team/arbora-ide` publishes the entry points `./ide`, `./source` and `./embed` (`IDE-PACKAGE-R001.1`) before `R001.1` lands.
-- Arbora serves the `workspace.*` operations and the channel endpoint (`ARBORA-OPS-R995.1`, `R995.2`) before `R001.8` runs.
+- Arbora serves the `workspace.*` operations and the channel endpoint (`ARBORA-OPS-R996.1`, `R996.2`) before `R001.8` runs.
 - The host relay (`R001.1`) forwards a WebSocket upgrade and its frames unchanged, and adds no credential.
 
 ## Why a new spec

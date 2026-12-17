@@ -2,12 +2,12 @@
 
 Seam between arbora's served workspace operations and the overstory `/ide` page.
 
-Provider: arbora ARBORA-OPS-R995.1
-Provider: arbora ARBORA-OPS-R995.5
-Provider: arbora ARBORA-OPS-R995.6
-Provider: arbora ARBORA-OPS-R995.2
-Provider: arbora ARBORA-OPS-R995.3
-Provider: arbora ARBORA-OPS-R995.4
+Provider: arbora ARBORA-OPS-R996.1
+Provider: arbora ARBORA-OPS-R996.5
+Provider: arbora ARBORA-OPS-R996.6
+Provider: arbora ARBORA-OPS-R996.2
+Provider: arbora ARBORA-OPS-R996.3
+Provider: arbora ARBORA-OPS-R996.4
 
 Consumer: overstory OVERSTORY-IDE-R001.1
 Consumer: overstory OVERSTORY-IDE-R001.5
@@ -45,4 +45,4 @@ The typed registry entries in `arbora/api/ops/workspace.py` and the closed recor
 
 ## Test vectors
 
-`e2e/ide-served.spec.ts` in overstory, and the hot-path proof of `ARBORA-OPS-R995.10` in arbora.
+`e2e/ide-served.spec.ts` in overstory, and the hot-path proof of `ARBORA-OPS-R996.10` in arbora.
