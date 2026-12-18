@@ -159,6 +159,38 @@ describe('canonical design-token source (OVERSTORY-DESIGN-R015)', () => {
     expect(dark).toEqual(packageDark)
   })
 
+  // spec: OVERSTORY-DESIGN-R015.7
+  it('token_source_carries_the_biome_families_and_the_feature_motion_scale', () => {
+    const model = readModel()
+    const literal = literalColors(model)
+    const hues = ['glacier', 'lagoon', 'jungle', 'mango', 'dragon', 'passion', 'berry']
+    const tones = ['solid', 'on', 'ink', 'vivid', 'soft', 'soft-ink']
+    const luminance = (hex: string): number => {
+      const channel = (index: number): number => {
+        const value = Number.parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255
+        return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+      }
+      return 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2)
+    }
+    const ratio = (a: string, b: string): number => {
+      const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+      return ((high ?? 0) + 0.05) / ((low ?? 0) + 0.05)
+    }
+    for (const hue of hues) {
+      for (const tone of tones) expect(literal.get(`${hue}-${tone}`)?.dark, `${hue}-${tone} dark`).toBeDefined()
+      for (const theme of ['light', 'dark'] as const) {
+        const read = (name: string): string => literal.get(`${hue}-${name}`)?.[theme] ?? ''
+        expect(ratio(read('on'), read('solid')), `${hue} on solid ${theme}`).toBeGreaterThanOrEqual(4.5)
+        expect(ratio(read('soft-ink'), read('soft')), `${hue} soft ${theme}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+    for (let index = 1; index <= 7; index += 1) expect(literal.has(`series-${index}`)).toBe(true)
+    for (const name of ['dur-instant', 'dur-base', 'dur-slow', 'dur-draw', 'dur-scene', 'motion-feature', 'motion-stagger']) {
+      expect(model.motion?.[name], name).toBeDefined()
+    }
+    for (const name of ['ease-out', 'ease-in-out', 'ease-spring', 'ease-draw']) expect(model.motion?.[name]?.$type).toBe('cubicBezier')
+  })
+
   // spec: OVERSTORY-DESIGN-R015.2
   it('generated_artifacts_match_the_source_and_drift_fails', () => {
     const clean = runGenerator(['check'])

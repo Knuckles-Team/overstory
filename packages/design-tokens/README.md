@@ -33,6 +33,18 @@ pnpm tokens:compile  # emit dist/tokens.js + dist/tokens.d.ts from tokens.ts
 | `@knuckles-team/arbora-design-tokens/json`     | The canonical token JSON, for any toolchain.                                                                                      |
 | `@knuckles-team/arbora-design-tokens/terminal` | The colour subset with per-theme 256-colour fallbacks.                                                                            |
 
+## Biome palette and feature motion
+
+Besides the core theme, the source carries seven accent hue families (`glacier`, `lagoon`,
+`jungle`, `mango`, `dragon`, `passion`, `berry`). Each has six tones: `-solid` (a fill), `-on`
+(text on that fill), `-ink` (coloured text on a surface), `-vivid` (decoration only), `-soft`
+(a tinted background) and `-soft-ink` (text on it); the `-on` and `-soft-ink` pairs meet 4.5:1
+in both themes. `surf-0` to `surf-4`, `line`, `line-strong` and `ink-1` to `ink-3` are the
+surface and ink ramps, and `series-1` to `series-7` are the data-visualisation colours. The
+motion group adds the feature scale: `dur-instant`, `dur-base`, `dur-slow`, `dur-draw`,
+`dur-scene`, `motion-feature`, `motion-stagger` (50 ms) and the `ease-out`, `ease-in-out`,
+`ease-spring` and `ease-draw` curves. All of it is additive: no existing token changed.
+
 ## Consumer targets
 
 Each front-end target consumes a documented subset of the token groups:

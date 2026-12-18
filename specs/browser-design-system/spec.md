@@ -164,7 +164,7 @@ Existing source receipts do not prove these new requirements.
 
 ## Canonical design-token source (OVERSTORY-DESIGN-R015)
 
-OVERSTORY-DESIGN-R015 rolls up six child rows. The browser token set lives once in
+OVERSTORY-DESIGN-R015 rolls up seven child rows. The browser token set lives once in
 `packages/design-tokens/tokens.json`, a DTCG-format file; the `src/index.css` theme blocks,
 the package CSS, the typed module and the terminal colour map are generated from it, and the
 drift check fails the build, the pre-commit hooks and CI when any artifact diverges. The
@@ -174,7 +174,9 @@ the typed module, the last as compiled JavaScript and type declarations the pack
 output and is never committed. The package publishes under the organization npm scope through
 the shared npm lane: a `design-tokens-v<version>` tag publishes the tagged version from a
 GitHub-hosted job with provenance. Its README documents the per-target subsets and the
-`--extend` namespaces an app uses for domain tokens.
+`--extend` namespaces an app uses for domain tokens. The source also carries the biome
+palette (seven accent hue families with status, category and series roles) and the
+feature-motion scale every surface reuses.
 
 **Acceptance scenarios**
 
