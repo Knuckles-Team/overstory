@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MountOptions } from '@knuckles-team/arbora-ide/ide'
 import type { ServedReply } from '@/lib/arbora-api/served'
 import type { IdeSocket } from '../channel'
+import { channelPath } from '../channel'
 import { createIdeTransport, type IdeRefusal } from '../transport'
 
 const callServed = vi.fn<(op: string, params: Record<string, unknown>) => Promise<ServedReply<unknown>>>()
@@ -173,6 +174,8 @@ describe('the IDE transport', () => {
     expect(socket.protocols).toEqual(['arbora.channel.ticket-0001'])
     expect(socket.url).toBe('/api/v1/workspaces/w%201/channel/watch')
     expect(socket.url).not.toContain('ticket-0001')
+    // A terminal id rides on the upgrade URL for the relay to forward.
+    expect(channelPath('w 1', 'terminal', 't-1')).toBe('/api/v1/workspaces/w%201/channel/terminal?terminal_id=t-1')
     socket.fire('open')
     const handle = await pending
 

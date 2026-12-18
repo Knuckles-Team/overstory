@@ -122,7 +122,7 @@ describe('the trust and elevation machine', () => {
         expect(trustReduce(state, trustEventOf(event)), `${from} --${event}`).toEqual({
           ok: false,
           state,
-          code: 'TRUST_STATE_ILLEGAL',
+          code: 'TRUST_FLOW_STATE_ILLEGAL',
         })
       }
     }
@@ -148,6 +148,20 @@ describe('the trust and elevation machine', () => {
       kind: 'ElevationNeeded',
       code: 'STEP_UP_REQUIRED',
       planRef: 'plan-abcdefgh',
+    })
+  })
+})
+
+describe('the refusal codes', () => {
+  // spec: OVERSTORY-IDE-R001.1
+  it('the_illegal_transition_codes_are_the_registered_ones', () => {
+    expect(pageReduce({ kind: 'Checking' }, { type: 'Opened' })).toMatchObject({
+      ok: false,
+      code: 'PAGE_STATE_ILLEGAL',
+    })
+    expect(trustReduce({ kind: 'Quiet' }, { type: 'Granted' })).toMatchObject({
+      ok: false,
+      code: 'TRUST_FLOW_STATE_ILLEGAL',
     })
   })
 })

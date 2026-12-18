@@ -9,7 +9,7 @@
  * The generator script lives outside the TypeScript project, so the checks drive its CLI and
  * read the artifacts instead of importing it.
  */
-import { spawnSync } from 'node:child_process'
+import { execFile, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -71,6 +71,16 @@ function readThemeBlock(css: string, selector: string): Record<string, string> {
 
 function runGenerator(args: string[], script = GENERATOR, cwd = ROOT) {
   return spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf-8' })
+}
+
+/** The same run without blocking, so independent runs overlap instead of queueing behind a loaded host. */
+function runGeneratorAsync(args: string[], script = GENERATOR, cwd = ROOT) {
+  return new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve) => {
+    execFile(process.execPath, [script, ...args], { cwd, encoding: 'utf-8' }, (error, stdout, stderr) => {
+      const code = (error as (Error & { code?: number }) | null)?.code
+      resolve({ status: error ? (typeof code === 'number' ? code : 1) : 0, stdout, stderr })
+    })
+  })
 }
 
 function markerRegion(source: string): string {
@@ -160,10 +170,9 @@ describe('canonical design-token source (OVERSTORY-DESIGN-R015)', () => {
   })
 
   // spec: OVERSTORY-DESIGN-R015.2
-  it('generated_artifacts_match_the_source_and_drift_fails', () => {
-    const clean = runGenerator(['check'])
-    expect(clean.status).toBe(0)
-    expect(clean.stdout).toContain('artifacts match the token source')
+  it('generated_artifacts_match_the_source_and_drift_fails', async () => {
+    // The check against the repository overlaps with everything below: they share no files.
+    const cleanRun = runGeneratorAsync(['check'])
 
     const tmp = mkdtempSync(join(tmpdir(), 'overstory-design-tokens-'))
     try {
@@ -174,7 +183,7 @@ describe('canonical design-token source (OVERSTORY-DESIGN-R015)', () => {
       copyFileSync(GENERATOR, fixtureScript)
       const fixturePackage = join(tmp, 'packages', 'design-tokens')
       copyFileSync(SOURCE_PATH, join(fixturePackage, 'tokens.json'))
-      const generated = runGenerator(
+      const generated = await runGeneratorAsync(
         ['generate', '--tokens-file', SOURCE_PATH, '--out', fixturePackage],
         fixtureScript,
         tmp,
@@ -185,6 +194,9 @@ describe('canonical design-token source (OVERSTORY-DESIGN-R015)', () => {
       writeFileSync(fixtureIndex, `/* fixture */\n${region}\n`)
       const fixtureCheck = () => runGenerator(['check'], fixtureScript, tmp)
       expect(fixtureCheck().status).toBe(0)
+      const clean = await cleanRun
+      expect(clean.status).toBe(0)
+      expect(clean.stdout).toContain('artifacts match the token source')
 
       const cssFile = join(fixturePackage, 'tokens.css')
       const originalCss = readFileSync(cssFile, 'utf-8')
@@ -212,12 +224,12 @@ describe('canonical design-token source (OVERSTORY-DESIGN-R015)', () => {
 
       const outA = join(tmp, 'out-a')
       const outB = join(tmp, 'out-b')
-      expect(runGenerator(['generate', '--tokens-file', SOURCE_PATH, '--out', outA], fixtureScript, tmp).status).toBe(
-        0,
-      )
-      expect(runGenerator(['generate', '--tokens-file', SOURCE_PATH, '--out', outB], fixtureScript, tmp).status).toBe(
-        0,
-      )
+      const [runA, runB] = await Promise.all([
+        runGeneratorAsync(['generate', '--tokens-file', SOURCE_PATH, '--out', outA], fixtureScript, tmp),
+        runGeneratorAsync(['generate', '--tokens-file', SOURCE_PATH, '--out', outB], fixtureScript, tmp),
+      ])
+      expect(runA.status).toBe(0)
+      expect(runB.status).toBe(0)
       for (const file of ['tokens.css', 'tokens.ts', 'tokens.terminal.json']) {
         expect(readFileSync(join(outB, file), 'utf-8')).toEqual(readFileSync(join(outA, file), 'utf-8'))
       }
@@ -225,7 +237,11 @@ describe('canonical design-token source (OVERSTORY-DESIGN-R015)', () => {
       const badSource = join(tmp, 'bad-source.json')
       writeFileSync(badSource, JSON.stringify({ color: { bad: { $value: '#04bd88' } } }))
       const badOut = join(tmp, 'bad-out')
-      const rejected = runGenerator(['generate', '--tokens-file', badSource, '--out', badOut], fixtureScript, tmp)
+      const rejected = await runGeneratorAsync(
+        ['generate', '--tokens-file', badSource, '--out', badOut],
+        fixtureScript,
+        tmp,
+      )
       expect(rejected.status).toBe(1)
       expect(rejected.stderr).toContain('$type')
       expect(existsSync(badOut)).toBe(false)

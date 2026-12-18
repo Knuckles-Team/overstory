@@ -71,10 +71,12 @@ def fake_arbora() -> Iterator[FakeArbora]:
             0,
             subprotocols=[TICKET, 'arbora.channel.ticket0002'],  # type: ignore[list-item]
             process_request=fake.process_request,
+            close_timeout=1,
         ) as server:
             fake.port = next(iter(server.sockets)).getsockname()[1]
             ready.set()
             await stop[0]
+            server.close(close_connections=True)
 
     thread = threading.Thread(
         target=lambda: loop.run_until_complete(run()), daemon=True
@@ -85,7 +87,8 @@ def fake_arbora() -> Iterator[FakeArbora]:
         yield fake
     finally:
         loop.call_soon_threadsafe(lambda: stop[0].set_result(None))
-        thread.join(10)
+        thread.join(60)
+        assert not thread.is_alive()
         loop.close()
 
 
@@ -97,6 +100,29 @@ def host_client(fake: FakeArbora, *, port: int | None = None) -> TestClient:
 
 
 URL = '/api/v1/workspaces/w1/channel/terminal'
+
+
+@pytest.mark.spec('OVERSTORY-IDE-R001.1')
+def test_the_open_parameters_reach_arbora_unchanged_and_a_hostile_query_is_refused() -> (
+    None
+):
+    with fake_arbora() as fake:
+        client = host_client(fake)
+        with client.websocket_connect(
+            f'{URL}?terminal_id=t-1&cols=80', subprotocols=[TICKET]
+        ) as websocket:
+            assert websocket.receive_text() == 'welcome'
+        assert fake.paths == [
+            '/api/v1/workspaces/w1/channel/terminal?terminal_id=t-1&cols=80'
+        ]
+    with fake_arbora() as fake:
+        client = host_client(fake)
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect(
+                f'{URL}?x=%0d%0a<script>', subprotocols=[TICKET]
+            ):
+                pass
+        assert fake.contacts == 0
 
 
 @pytest.mark.spec('OVERSTORY-IDE-R001.1')

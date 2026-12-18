@@ -149,9 +149,9 @@ export const TRUST_EDGES: readonly (readonly [TrustState['kind'], TrustEvent['ty
   ...TRUST_STATES.filter((k) => k !== 'Quiet').map((k) => [k, 'Cleared', 'Quiet'] as const),
 ]
 
-/** The one transition function of the trust flow. An illegal pair keeps the state and refuses `TRUST_STATE_ILLEGAL`. */
-export function trustReduce(state: TrustState, event: TrustEvent): Reduced<TrustState, 'TRUST_STATE_ILLEGAL'> {
-  const illegal = { ok: false, state, code: 'TRUST_STATE_ILLEGAL' } as const
+/** The one transition function of the trust flow. An illegal pair keeps the state and refuses `TRUST_FLOW_STATE_ILLEGAL`. */
+export function trustReduce(state: TrustState, event: TrustEvent): Reduced<TrustState, 'TRUST_FLOW_STATE_ILLEGAL'> {
+  const illegal = { ok: false, state, code: 'TRUST_FLOW_STATE_ILLEGAL' } as const
   switch (event.type) {
     case 'WorkspaceUntrusted':
       return state.kind === 'Quiet' ? { ok: true, state: { kind: 'Prompting' } } : illegal

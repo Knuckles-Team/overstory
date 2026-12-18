@@ -6,7 +6,7 @@ called the served operation ``workspace.channel.open``, which returned a one-use
 ticket bound to the principal, the workspace and the kind. The browser presents
 that ticket as the WebSocket subprotocol ``arbora.channel.<id>``, never in the
 URL. This host relays the upgrade to arbora and forwards each frame unchanged in
-both directions.
+both directions. The query string (the open parameters, such as a terminal id) is forwarded to arbora unchanged.
 
 The relay adds no credential and holds no admission rule: the ticket is the only
 admission, and arbora refuses a used, expired or mismatched one. The relay logs
@@ -42,10 +42,14 @@ _PATH = re.compile(
     rf'^/api/v1/workspaces/{_WORKSPACE_ID}/channel/(?:{"|".join(sorted(CHANNEL_KINDS))})$'
 )
 _WORKSPACE_ID_RE = re.compile(f'^{_WORKSPACE_ID}$')
+#: The open parameters (a terminal id, for example) travel as the query string. One bounded, URL-safe string.
+_QUERY = re.compile(r'^[A-Za-z0-9_.:=&~-]{0,512}$')
 _TICKET_SUBPROTOCOL = re.compile(r'^arbora\.channel\.[A-Za-z0-9_-]{8,128}$')
 #: Arbora bounds one frame at 1 MiB by default and 8 MiB at most.
 _MAX_FRAME_BYTES = 8 * 1024 * 1024 + 1024
 _CONNECT_TIMEOUT_S = 10.0
+#: Closing upstream never waits long on a peer that does not answer the close.
+_CLOSE_TIMEOUT_S = 2.0
 #: Close codes the browser may receive. Anything else becomes a normal close.
 _APPLICATION_CLOSE_CODES = range(4000, 5000)
 _REFUSED = 4403
@@ -57,13 +61,14 @@ def is_workspace_channel_path(path: str) -> bool:
     return _PATH.fullmatch(path) is not None
 
 
-def _upstream_url(base: str, workspace_id: str, kind: str) -> str:
+def _upstream_url(base: str, workspace_id: str, kind: str, query: str = '') -> str:
     root = base.rstrip('/')
     if root.startswith('https://'):
         root = 'wss://' + root.removeprefix('https://')
     elif root.startswith('http://'):
         root = 'ws://' + root.removeprefix('http://')
-    return f'{root}/workspaces/{quote(workspace_id, safe="")}/channel/{kind}'
+    url = f'{root}/workspaces/{quote(workspace_id, safe="")}/channel/{kind}'
+    return f'{url}?{query}' if query else url
 
 
 def _ticket(websocket: WebSocket) -> str | None:
@@ -126,14 +131,16 @@ def build_workspace_channel_router(
             kind not in CHANNEL_KINDS
             or not _WORKSPACE_ID_RE.fullmatch(workspace_id)
             or ticket is None
+            or not _QUERY.fullmatch(websocket.url.query)
         ):
             await websocket.close(code=_REFUSED)
             return
         try:
             async with connect(
-                _upstream_url(base_of(), workspace_id, kind),
+                _upstream_url(base_of(), workspace_id, kind, websocket.url.query),
                 subprotocols=[ticket],  # type: ignore[list-item]
                 open_timeout=_CONNECT_TIMEOUT_S,
+                close_timeout=_CLOSE_TIMEOUT_S,
                 max_size=_MAX_FRAME_BYTES,
                 compression=None,
                 proxy=None,
@@ -155,13 +162,13 @@ def build_workspace_channel_router(
                 finally:
                     for task in tasks:
                         task.cancel()
+                    logger.info(
+                        'workspace channel closed kind=%s workspace=%s frames=%d',
+                        kind,
+                        workspace_id,
+                        frames[0],
+                    )
                     await asyncio.gather(*tasks, return_exceptions=True)
-                logger.info(
-                    'workspace channel closed kind=%s workspace=%s frames=%d',
-                    kind,
-                    workspace_id,
-                    frames[0],
-                )
                 if websocket.application_state is WebSocketState.CONNECTED:
                     await websocket.close(code=_client_close_code(upstream.close_code))
         except (InvalidHandshake, OSError, TimeoutError):

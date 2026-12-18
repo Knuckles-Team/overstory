@@ -29,8 +29,9 @@ export type SocketFactory = (url: string, protocols: string[]) => IdeSocket
 export const CHANNEL_SUBPROTOCOL_PREFIX = 'arbora.channel.'
 
 /** The same-origin relay path of one channel. The ticket is never part of it. */
-export function channelPath(workspaceId: string, kind: ChannelKind): string {
-  return `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/channel/${kind}`
+export function channelPath(workspaceId: string, kind: ChannelKind, terminalId?: string): string {
+  const path = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/channel/${kind}`
+  return terminalId ? `${path}?terminal_id=${encodeURIComponent(terminalId)}` : path
 }
 
 export function defaultSocketFactory(url: string, protocols: string[]): IdeSocket {
@@ -58,6 +59,8 @@ export const upgradeRefused = (): IdeTransportError =>
 export interface ChannelHandleOptions {
   workspaceId: string
   kind: ChannelKind
+  /** An open parameter that rides on the upgrade URL, which the relay forwards unchanged. */
+  terminalId?: string
   info: ChannelOpen
   socketFactory: SocketFactory
   /** Ask for a new ticket after a drop (`workspace.channel.open` with the session and the last sequence). */
@@ -85,7 +88,7 @@ function connect(
   info: ChannelOpen,
   hooks: { frame(frame: Frame): void; drop(): void },
 ): Promise<IdeSocket> {
-  const socket = options.socketFactory(channelPath(options.workspaceId, options.kind), [
+  const socket = options.socketFactory(channelPath(options.workspaceId, options.kind, options.terminalId), [
     `${CHANNEL_SUBPROTOCOL_PREFIX}${info.channel_id}`,
   ])
   socket.binaryType = 'arraybuffer'

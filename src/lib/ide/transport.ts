@@ -91,6 +91,7 @@ export function createIdeTransport(options: IdeTransportOptions = {}): ArboraTra
       return createChannelHandle({
         workspaceId,
         kind,
+        ...(typeof params.terminal_id === 'string' ? { terminalId: params.terminal_id } : {}),
         info,
         socketFactory,
         readmit: (fromSeq) => admit(kind, { ...params, session_id: info.session_id, last_seq: fromSeq - 1 }),
