@@ -159,6 +159,11 @@ export default defineConfig(() => ({
     outDir: 'agent/overstory/dist.tmp',
     emptyOutDir: true,
     assetsDir: 'assets',
+    // OVERSTORY-RELEASE-R001.2: the bundler links CommonJS imports (react) in an order that changes between
+    // runs, so the same tree gave different helper arguments and symbol names, hence different chunk hashes
+    // and different import specifiers in every chunk that names them. A strict execution order fixes the
+    // link order, so a release rebuilds from its commit with identical bytes.
+    rolldownOptions: { output: { strictExecutionOrder: true } },
   },
   server: {
     port: 9000,
