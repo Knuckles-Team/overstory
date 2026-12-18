@@ -28,12 +28,18 @@ function response(body: unknown, status = 200): Response {
   } as Response
 }
 
+/** Fill one field with a single paste: a keystroke per character re-renders the whole App about a hundred times. */
+async function fillField(user: ReturnType<typeof userEvent.setup>, name: string, value: string): Promise<void> {
+  await user.click(screen.getByRole('textbox', { name }))
+  await user.paste(value)
+}
+
 async function fillForm(): Promise<void> {
   const user = userEvent.setup()
-  await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Test Operator')
-  await user.type(screen.getByRole('textbox', { name: 'Email' }), 'operator@example.test')
-  await user.type(screen.getByRole('textbox', { name: 'Subject' }), 'A bounded question')
-  await user.type(screen.getByRole('textbox', { name: 'Message' }), 'Please confirm this synthetic submission.')
+  await fillField(user, 'Name', 'Test Operator')
+  await fillField(user, 'Email', 'operator@example.test')
+  await fillField(user, 'Subject', 'A bounded question')
+  await fillField(user, 'Message', 'Please confirm this synthetic submission.')
 }
 
 afterEach(() => {
