@@ -265,7 +265,7 @@ describe('the IDE transport', () => {
     expect(options.shell?.capabilities.keyRow).toBe(false)
     expect(options.source.isDemo).toBe(false)
     // The page hands its style nonce to the editor, which the strict style policy needs.
-    expect((options as { cspNonce?: string }).cspNonce).toBe('nonce-abc')
+    expect(options.cspNonce).toBe('nonce-abc')
     // Leaving the page disposes the handle once.
     expect(editor.dispose).not.toHaveBeenCalled()
     view.unmount()

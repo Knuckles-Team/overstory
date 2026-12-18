@@ -132,7 +132,7 @@ export function IdePage() {
       layout: 'auto',
       ...mountEmbedding(caps),
       // The editor puts its style elements under this nonce, so the strict style policy holds.
-      ...{ cspNonce: cspNonce() },
+      cspNonce: cspNonce(),
       ...(sandbox || !workspaceId ? {} : { workspaceId }),
     })
     handleRef.current = handle
