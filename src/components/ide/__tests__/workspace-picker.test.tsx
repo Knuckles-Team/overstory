@@ -1,4 +1,7 @@
 // spec: OVERSTORY-DESIGN-R004.1.2
+import { useReducer } from 'react'
+import { pageReduce, type PageEvent, type PageState } from '@/lib/ide/machines'
+import { refusalText } from '@/lib/ide/refusal-text'
 import { screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders as render } from '@/__tests__/fixtures'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -38,6 +41,19 @@ function serve(
     if (!answer) return Promise.resolve({ kind: 'unavailable', code: 'UNAVAILABLE' })
     return Promise.resolve(typeof answer === 'function' ? answer(params) : answer)
   })
+}
+
+/** The picker under the page machine: a refusal shows in the page's words, as the page shows it. */
+function PickerPage({ onOpened }: { onOpened: (workspace: PickedWorkspace | null) => void }) {
+  const [state, dispatch] = useReducer((current: PageState, event: PageEvent) => pageReduce(current, event).state, {
+    kind: 'Listing',
+  } as PageState)
+  return (
+    <>
+      <WorkspacePicker principal="ada" onOpened={onOpened} onEvent={dispatch} />
+      {state.kind === 'Refused' && <p role="alert">{refusalText(state.code)}</p>}
+    </>
+  )
 }
 
 describe('the workspace picker and status line', () => {
@@ -86,7 +102,7 @@ describe('the workspace picker and status line', () => {
         'workspace.list': { kind: 'ready', result: { schema_version: 1, workspaces: [RECORD] } },
         'workspace.open': { kind, code },
       })
-      const view = render(<WorkspacePicker principal="ada" onOpened={(w) => opened.push(w)} />)
+      const view = render(<PickerPage onOpened={(w) => opened.push(w)} />)
       expect((await screen.findByRole('alert')).textContent).toMatch(new RegExp(`^${code}:`))
       // The last answer is no record at all, never a stale one.
       await waitFor(() => {
@@ -96,7 +112,7 @@ describe('the workspace picker and status line', () => {
     }
     // An unserved list shows the unavailable text.
     serve({})
-    render(<WorkspacePicker principal="ada" onOpened={() => undefined} />)
+    render(<PickerPage onOpened={() => undefined} />)
     expect((await screen.findByRole('alert')).textContent).toMatch(/^UNAVAILABLE:/)
   })
 
@@ -111,7 +127,7 @@ describe('the workspace picker and status line', () => {
       },
       'workspace.open': (params) => ({ kind: 'ready', result: { ...RECORD, id: String(params.workspace_id) } }),
     })
-    render(<WorkspacePicker principal="ada" onOpened={opened} />)
+    render(<WorkspacePicker principal="ada" onOpened={opened} onEvent={() => undefined} />)
     await waitFor(() => {
       expect(opened).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'w1' }))
     })
@@ -126,14 +142,14 @@ describe('the workspace picker and status line', () => {
       throw new DOMException('Access is denied for this document.', 'SecurityError')
     })
     serve({ 'workspace.list': { kind: 'ready', result: { schema_version: 1, workspaces: [RECORD] } } })
-    render(<WorkspacePicker principal="ada" onOpened={() => undefined} />)
+    render(<WorkspacePicker principal="ada" onOpened={() => undefined} onEvent={() => undefined} />)
     expect((await screen.findByRole('status')).textContent).toMatch(/choice won.t persist/)
   })
 
   // spec: OVERSTORY-DESIGN-R004.1.2
   it('stays_quiet_when_storage_works', async () => {
     serve({ 'workspace.list': { kind: 'ready', result: { schema_version: 1, workspaces: [RECORD] } } })
-    render(<WorkspacePicker principal="ada" onOpened={() => undefined} />)
+    render(<WorkspacePicker principal="ada" onOpened={() => undefined} onEvent={() => undefined} />)
     await waitFor(() => {
       expect(callServed).toHaveBeenCalled()
     })

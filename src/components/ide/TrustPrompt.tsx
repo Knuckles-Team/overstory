@@ -1,9 +1,10 @@
 // spec: OVERSTORY-IDE-R001.4
-import { useState } from 'react'
+import { useEffect, useReducer, useRef, type Dispatch } from 'react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { callServed } from '@/lib/arbora-api/served'
+import { TRUST_INITIAL, trustReduce, type TrustEvent, type TrustState } from '@/lib/ide/machines'
 import { refusalText } from '@/lib/ide/refusal-text'
 
 export interface TrustTarget {
@@ -12,36 +13,38 @@ export interface TrustTarget {
   location: string
 }
 
+/** The trust machine as a hook: one reducer, state the page can read, an illegal event keeps the state. */
+export function useTrustFlow(): readonly [TrustState, Dispatch<TrustEvent>] {
+  return useReducer((state: TrustState, event: TrustEvent) => trustReduce(state, event).state, TRUST_INITIAL)
+}
+
 /**
  * The one trust prompt of an untrusted workspace. It names the repository and the location and says what trust allows.
- * The operator grants or declines through `workspace.trust.set`; the host enforces the result and this page only shows it.
+ * Its state is the trust machine's: a grant calls `workspace.trust.set` once, and a decline sends nothing because an
+ * untrusted workspace stays untrusted. The host enforces the result and this page only shows it.
  */
 export function TrustPrompt({
   workspace,
-  onDecided,
+  state,
+  dispatch,
 }: {
   workspace: TrustTarget
-  onDecided: (trusted: boolean) => void
+  state: TrustState
+  dispatch: Dispatch<TrustEvent>
 }) {
-  const [busy, setBusy] = useState(false)
-  const [refusal, setRefusal] = useState<string | null>(null)
+  const inFlight = useRef(false)
+  const granting = state.kind === 'Deciding'
 
-  async function decide(grant: boolean) {
-    setBusy(true)
-    setRefusal(null)
-    const reply = await callServed(
-      'workspace.trust.set',
-      { workspace_id: workspace.id, event: grant ? 'Grant' : 'Revoke' },
-      z.unknown(),
+  useEffect(() => {
+    if (!granting || inFlight.current) return
+    inFlight.current = true
+    void callServed('workspace.trust.set', { workspace_id: workspace.id, event: 'Grant' }, z.unknown()).then(
+      (reply) => {
+        inFlight.current = false
+        dispatch(reply.kind === 'ready' ? { type: 'Granted' } : { type: 'GrantRefused', code: reply.code })
+      },
     )
-    setBusy(false)
-    // A decline that finds the workspace already untrusted is the answer the operator asked for.
-    if (reply.kind === 'ready' || (!grant && reply.kind === 'error' && reply.code === 'WORKSPACE_STATE_ILLEGAL')) {
-      onDecided(grant)
-      return
-    }
-    setRefusal(refusalText(reply.code))
-  }
+  }, [granting, workspace.id, dispatch])
 
   return (
     <Card role="region" aria-label="Workspace trust">
@@ -56,9 +59,9 @@ export function TrustPrompt({
       <CardContent className="flex flex-wrap items-center gap-2 pb-3">
         <Button
           size="sm"
-          disabled={busy}
+          disabled={granting}
           onClick={() => {
-            void decide(true)
+            dispatch({ type: 'Grant' })
           }}
         >
           Trust this workspace
@@ -66,16 +69,21 @@ export function TrustPrompt({
         <Button
           size="sm"
           variant="outline"
-          disabled={busy}
+          disabled={granting}
           onClick={() => {
-            void decide(false)
+            dispatch({ type: 'Decline' })
           }}
         >
           Keep it untrusted
         </Button>
-        {refusal && (
+        {state.kind === 'Failed' && (
           <p role="alert" className="text-sm text-destructive">
-            {refusal}
+            {refusalText(state.code)}
+          </p>
+        )}
+        {state.kind === 'Declined' && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Kept untrusted. Files stay editable and nothing else runs.
           </p>
         )}
       </CardContent>

@@ -1,15 +1,29 @@
+import { useEffect } from 'react'
 import { screen, waitFor } from '@testing-library/react'
 import { renderWithProviders as render } from '@/__tests__/fixtures'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ServedReply } from '@/lib/arbora-api/served'
 import type { IdeRefusal } from '@/lib/ide/transport'
 import { ElevationNotice, needsElevationNotice } from '../ElevationNotice'
-import { TrustPrompt } from '../TrustPrompt'
+import { TrustPrompt, useTrustFlow } from '../TrustPrompt'
 
 const callServed = vi.fn<(op: string, params: Record<string, unknown>) => Promise<ServedReply<unknown>>>()
 vi.mock('@/lib/arbora-api/served', () => ({
   callServed: (op: string, params: Record<string, unknown>) => callServed(op, params),
 }))
+
+function Harness() {
+  const [state, dispatch] = useTrustFlow()
+  useEffect(() => {
+    dispatch({ type: 'WorkspaceUntrusted' })
+  }, [dispatch])
+  return (
+    <>
+      <span data-testid="trust-state">{state.kind}</span>
+      <TrustPrompt workspace={WORKSPACE} state={state} dispatch={dispatch} />
+    </>
+  )
+}
 
 const WORKSPACE = { id: 'w1', repository: 'acme/widgets', location: 'remote' }
 
@@ -24,33 +38,41 @@ describe('trust and elevation', () => {
     vi.stubGlobal('WebSocket', socket)
 
     // An untrusted workspace shows the prompt: the repository, the location and what trust allows.
-    const decided = vi.fn()
-    const { user, unmount } = render(<TrustPrompt workspace={WORKSPACE} onDecided={decided} />)
+    const { user, unmount } = render(<Harness />)
     expect(screen.getByRole('region', { name: 'Workspace trust' }).textContent).toMatch(
       /acme\/widgets.*remote.*terminals, tasks and port forwards/,
     )
+    expect(screen.getByTestId('trust-state').textContent).toBe('Prompting')
 
-    // The refusal text names its code and the prompt does not retry.
+    // The refusal text names its code, the state is Failed and the prompt does not retry by itself.
     callServed.mockResolvedValueOnce({ kind: 'denied', code: 'WORKSPACE_FORBIDDEN' })
     await user.click(screen.getByRole('button', { name: 'Trust this workspace' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(/^WORKSPACE_FORBIDDEN:/)
+    expect(screen.getByTestId('trust-state').textContent).toBe('Failed')
     expect(callServed).toHaveBeenCalledTimes(1)
-    expect(decided).not.toHaveBeenCalled()
 
-    // A grant goes through workspace.trust.set.
+    // A grant goes through workspace.trust.set once and ends Trusted.
     callServed.mockResolvedValueOnce({ kind: 'ready', result: {} })
     await user.click(screen.getByRole('button', { name: 'Trust this workspace' }))
     await waitFor(() => {
-      expect(decided).toHaveBeenCalledWith(true)
+      expect(screen.getByTestId('trust-state').textContent).toBe('Trusted')
     })
     expect(callServed).toHaveBeenLastCalledWith('workspace.trust.set', { workspace_id: 'w1', event: 'Grant' })
-    // Declining a workspace that is already untrusted is the answer asked for.
-    callServed.mockResolvedValueOnce({ kind: 'error', code: 'WORKSPACE_STATE_ILLEGAL' })
-    await user.click(screen.getByRole('button', { name: 'Keep it untrusted' }))
-    await waitFor(() => {
-      expect(decided).toHaveBeenLastCalledWith(false)
-    })
+    expect(callServed).toHaveBeenCalledTimes(2)
     unmount()
+
+    // Declining sends nothing and keeps the workspace untrusted.
+    const declined = render(<Harness />)
+    await declined.user.click(screen.getByRole('button', { name: 'Keep it untrusted' }))
+    expect(screen.getByTestId('trust-state').textContent).toBe('Declined')
+    expect(callServed).toHaveBeenCalledTimes(2)
+    // A grant after a decline is legal; an elevation refusal is shown whatever the state.
+    callServed.mockResolvedValueOnce({ kind: 'ready', result: {} })
+    await declined.user.click(screen.getByRole('button', { name: 'Trust this workspace' }))
+    await waitFor(() => {
+      expect(screen.getByTestId('trust-state').textContent).toBe('Trusted')
+    })
+    declined.unmount()
 
     // A pending reply shows the console link for the exact plan.
     const pending: IdeRefusal = {

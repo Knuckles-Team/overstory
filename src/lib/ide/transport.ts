@@ -12,6 +12,8 @@ import {
   type ChannelHandle,
   type ChannelKind,
   type ChannelOpen,
+  type PlanPreview,
+  isPlanOperation,
 } from '@knuckles-team/arbora-ide/source'
 import operations from '@knuckles-team/arbora-ide/source/operations.json'
 import { callServed, type ServedReply } from '@/lib/arbora-api/served'
@@ -39,6 +41,14 @@ function reject(code: 'UNAVAILABLE' | 'REFUSED', detail: { code: string }) {
   return new IdeTransportError(code, detail)
 }
 
+/** The plan preview of a plan-confirmed operation's first call, when arbora sent all three parts. */
+function previewOf(op: string, params: Record<string, unknown>, reply: ServedReply<unknown>): PlanPreview | null {
+  if (reply.kind !== 'pending' || reply.code !== 'CONFIRMATION_REQUIRED') return null
+  if (!isPlanOperation(op) || params.execute === true) return null
+  if (reply.planRef === null || reply.summary === null || reply.expiresAt === null) return null
+  return { plan_ref: reply.planRef, summary: reply.summary, expires_at: reply.expiresAt }
+}
+
 function toResult(op: string, reply: ServedReply<unknown>, options: IdeTransportOptions): unknown {
   if (reply.kind === 'ready') return reply.result
   const refusal: IdeRefusal = {
@@ -58,7 +68,9 @@ export function createIdeTransport(options: IdeTransportOptions = {}): ArboraTra
 
   async function invoke(op: string, params: Record<string, unknown>): Promise<unknown> {
     if (!ALLOWED_OPERATIONS.has(op)) throw reject('REFUSED', { code: 'OP_NOT_ALLOWED' })
-    return toResult(op, await callServed(op, params, z.unknown()), options)
+    const reply = await callServed(op, params, z.unknown())
+    // The editor's own confirm flow answers a preview, so it is a result and not a refusal.
+    return previewOf(op, params, reply) ?? toResult(op, reply, options)
   }
 
   async function admit(kind: ChannelKind, params: Record<string, unknown>): Promise<ChannelOpen> {

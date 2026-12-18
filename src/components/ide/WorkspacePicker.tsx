@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { PickedWorkspaceSchema, type PickedWorkspace } from '@/lib/ide/workspace-record'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { callServed } from '@/lib/arbora-api/served'
-import { refusalText } from '@/lib/ide/refusal-text'
+import type { PageEvent } from '@/lib/ide/machines'
 import { createSafeStorage } from '@/lib/safe-storage'
 
 const PickedListSchema = z.looseObject({ workspaces: z.array(PickedWorkspaceSchema) })
@@ -20,15 +20,17 @@ const STORAGE_PREFIX = 'overstory.ide.workspace.'
 export function WorkspacePicker({
   principal,
   onOpened,
+  onEvent,
 }: {
   principal: string
   onOpened: (workspace: PickedWorkspace | null) => void
+  /** The page machine's events: the list answered or was refused, a choice was made, a workspace opened or was refused. */
+  onEvent: (event: PageEvent) => void
 }) {
   const storage = useMemo(() => createSafeStorage(() => window.sessionStorage), [])
   const key = `${STORAGE_PREFIX}${principal}`
   const [workspaces, setWorkspaces] = useState<PickedWorkspace[] | null>(null)
   const [choice, setChoice] = useState<string | null>(() => storage.getItem(key))
-  const [refusal, setRefusal] = useState<string | null>(null)
 
   useEffect(() => {
     let current = true
@@ -36,38 +38,39 @@ export function WorkspacePicker({
       if (!current) return
       if (reply.kind === 'ready') {
         setWorkspaces(reply.result.workspaces)
-        setRefusal(null)
+        onEvent({ type: 'Listed' })
       } else {
         setWorkspaces(null)
-        setRefusal(refusalText(reply.code))
         onOpened(null)
+        onEvent({ type: 'ListRefused', code: reply.code })
       }
     })
     return () => {
       current = false
     }
-  }, [onOpened])
+  }, [onOpened, onEvent])
 
   // A switch during a load keeps the newest choice: a reply for an older choice is dropped.
   useEffect(() => {
     if (!choice || workspaces === null) return
     let current = true
     onOpened(null)
+    onEvent({ type: 'Chosen' })
     void callServed('workspace.open', { workspace_id: choice }, PickedWorkspaceSchema).then((reply) => {
       if (!current) return
       if (reply.kind === 'ready') {
-        setRefusal(null)
         onOpened(reply.result)
+        onEvent({ type: 'Opened' })
       } else {
         // A refused workspace never leaves a stale record on the page.
-        setRefusal(refusalText(reply.code))
         onOpened(null)
+        onEvent({ type: 'OpenRefused', code: reply.code })
       }
     })
     return () => {
       current = false
     }
-  }, [choice, workspaces, onOpened])
+  }, [choice, workspaces, onOpened, onEvent])
 
   function choose(id: string) {
     storage.setItem(key, id)
@@ -95,11 +98,6 @@ export function WorkspacePicker({
           ))}
         </SelectContent>
       </Select>
-      {refusal && (
-        <p role="alert" className="text-sm text-destructive">
-          {refusal}
-        </p>
-      )}
       {!storage.persistent && (
         <p role="status" className="text-xs text-muted-foreground">
           Browser storage is blocked here, so your workspace choice won&apos;t persist after you reload.

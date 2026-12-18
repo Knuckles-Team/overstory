@@ -12,6 +12,7 @@ vi.mock('@/lib/arbora-api/served', () => ({
   callServed: (op: string, params: Record<string, unknown>) => callServed(op, params),
 }))
 
+vi.mock('@/lib/csp-nonce', () => ({ cspNonce: () => 'nonce-abc' }))
 vi.mock('@/lib/page-context', () => ({ usePageContextPublisher: vi.fn() }))
 vi.mock('@/lib/auth', () => ({ useIdentity: () => ({ identity: { userKey: 'ada' }, loading: false }) }))
 const editor = vi.hoisted(() => ({
@@ -112,6 +113,8 @@ describe('the IDE transport', () => {
       code: 'STEP_UP_REQUIRED',
       planRef: 'plan-abcdefgh',
       consoleUrl: '/console/confirm/plan-abcdefgh',
+      summary: null,
+      expiresAt: null,
     })
     await expect(transport.invoke('workspace.tasks.run', {})).rejects.toMatchObject({
       detail: { code: 'STEP_UP_REQUIRED' },
@@ -119,6 +122,36 @@ describe('the IDE transport', () => {
     // The page learns the plan, so it can link the exact confirmation and never start a process itself.
     expect(refusals.map((r) => r.kind)).toEqual(['unavailable', 'denied', 'error', 'pending'])
     expect(refusals[3]).toMatchObject({ planRef: 'plan-abcdefgh', consoleUrl: '/console/confirm/plan-abcdefgh' })
+  })
+
+  // spec: OVERSTORY-IDE-R001.1
+  it('a_plan_operation_first_call_resolves_the_preview_and_the_confirmed_call_executes', async () => {
+    const transport = createIdeTransport({ socketFactory: factory })
+    const pending = {
+      kind: 'pending' as const,
+      code: 'CONFIRMATION_REQUIRED',
+      planRef: 'plan-abcdefgh',
+      consoleUrl: '/console/confirm/plan-abcdefgh',
+      summary: 'Delete src/a.ts',
+      expiresAt: '2030-01-01T00:00:00Z',
+    }
+    callServed.mockResolvedValueOnce(pending)
+    await expect(
+      transport.invoke('workspace.files.delete', { workspace_id: 'w1', path: 'src/a.ts' }),
+    ).resolves.toEqual({
+      plan_ref: 'plan-abcdefgh',
+      summary: 'Delete src/a.ts',
+      expires_at: '2030-01-01T00:00:00Z',
+    })
+    // A confirmed call that is still pending is a refusal, and so is a preview missing its summary.
+    callServed.mockResolvedValueOnce(pending)
+    await expect(
+      transport.invoke('workspace.files.delete', { workspace_id: 'w1', path: 'src/a.ts', execute: true }),
+    ).rejects.toMatchObject({ code: 'REFUSED', detail: { code: 'CONFIRMATION_REQUIRED' } })
+    callServed.mockResolvedValueOnce({ ...pending, summary: null })
+    await expect(transport.invoke('workspace.files.delete', { workspace_id: 'w1' })).rejects.toMatchObject({
+      detail: { code: 'CONFIRMATION_REQUIRED' },
+    })
   })
 
   // spec: OVERSTORY-IDE-R001.1
@@ -143,13 +176,19 @@ describe('the IDE transport', () => {
     socket.fire('open')
     const handle = await pending
 
-    // A frame is one message; its sequence follows last_seq.
+    // A frame is one JSON text message with its own sequence; heartbeats and malformed messages are dropped.
     const frames: { seq: number; data: unknown }[] = []
     handle.onFrame((f) => frames.push(f))
-    socket.fire('message', { data: 'a' })
+    socket.fire('message', { data: JSON.stringify({ seq: 1, payload: 'a' }) })
+    socket.fire('message', { data: JSON.stringify({ heartbeat: true }) })
+    socket.fire('message', { data: 'not json' })
+    socket.fire('message', { data: JSON.stringify({ seq: 'x', payload: 'a' }) })
     socket.fire('message', { data: new ArrayBuffer(2) })
-    expect(frames.map((f) => f.seq)).toEqual([1, 2])
-    expect(frames[1].data).toBeInstanceOf(Uint8Array)
+    socket.fire('message', { data: JSON.stringify({ seq: 2, payload: { type: 'change', path: 'a.ts' } }) })
+    expect(frames).toEqual([
+      { seq: 1, data: 'a' },
+      { seq: 2, data: '{"type":"change","path":"a.ts"}' },
+    ])
     handle.send('ping')
     expect(socket.sent).toEqual(['ping'])
 
@@ -172,7 +211,7 @@ describe('the IDE transport', () => {
     await reopening
     const replayed: number[] = []
     handle.onFrame((f) => replayed.push(f.seq))
-    FakeSocket.all[1].fire('message', { data: 'x' })
+    FakeSocket.all[1].fire('message', { data: JSON.stringify({ seq: 3, payload: 'x' }) })
     expect(replayed).toEqual([3])
   })
 
@@ -225,6 +264,8 @@ describe('the IDE transport', () => {
     expect(options.platform?.allowedOrigins).toBeUndefined()
     expect(options.shell?.capabilities.keyRow).toBe(false)
     expect(options.source.isDemo).toBe(false)
+    // The page hands its style nonce to the editor, which the strict style policy needs.
+    expect((options as { cspNonce?: string }).cspNonce).toBe('nonce-abc')
     // Leaving the page disposes the handle once.
     expect(editor.dispose).not.toHaveBeenCalled()
     view.unmount()
@@ -254,5 +295,36 @@ describe('the IDE transport', () => {
       true,
     )
     expect(editor.mounts).toHaveLength(0)
+  })
+
+  // spec: OVERSTORY-IDE-R001.4
+  it('declining_trust_sends_nothing_and_a_grant_sends_one_request_and_trusts_the_page', async () => {
+    const record = {
+      id: 'w1',
+      repository: 'acme/widgets',
+      branch: 'main',
+      location: 'local',
+      state: 'Ready',
+      trust: 'Untrusted',
+    }
+    callServed.mockImplementation((op) => {
+      if (op === 'workspace.list') return Promise.resolve({ kind: 'ready', result: { workspaces: [record] } })
+      if (op === 'workspace.open') return Promise.resolve({ kind: 'ready', result: record })
+      if (op === 'workspace.capabilities.get') return Promise.resolve({ kind: 'unavailable', code: 'UNAVAILABLE' })
+      return Promise.resolve({ kind: 'ready', result: { schema_version: 1, drafts: [] } })
+    })
+    window.sessionStorage.setItem('overstory.ide.workspace.ada', 'w1')
+    const { IdePage } = await import('@/components/ide/IdePage')
+    const view = render(createElement(IdePage))
+    const trustCalls = () => callServed.mock.calls.filter(([op]) => op === 'workspace.trust.set')
+    await screen.findByRole('region', { name: 'Workspace trust' })
+    await view.user.click(screen.getByRole('button', { name: 'Keep it untrusted' }))
+    expect(await screen.findByText(/Kept untrusted/)).toBeTruthy()
+    expect(trustCalls()).toHaveLength(0)
+    await view.user.click(screen.getByRole('button', { name: 'Trust this workspace' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'Workspace trust' })).toBeNull()
+    })
+    expect(trustCalls()).toEqual([['workspace.trust.set', { workspace_id: 'w1', event: 'Grant' }]])
   })
 })

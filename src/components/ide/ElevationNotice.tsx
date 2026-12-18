@@ -13,7 +13,7 @@ const ELEVATION_CODES = new Set([
   'STEP_UP_REQUIRED',
 ])
 
-export function needsElevationNotice(refusal: IdeRefusal | null): refusal is IdeRefusal {
+export function needsElevationNotice(refusal: IdeRefusal | null): boolean {
   return refusal !== null && (refusal.kind === 'pending' || ELEVATION_CODES.has(refusal.code))
 }
 

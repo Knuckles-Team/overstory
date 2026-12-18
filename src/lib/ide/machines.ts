@@ -62,6 +62,8 @@ export const PAGE_EDGES: readonly (readonly [PageState['kind'], PageEvent['type'
   ['Opening', 'OpenRefused', 'Refused'],
   ['Reading', 'CapabilitiesRead', 'Mounted'],
   ['Reading', 'CapabilitiesDenied', 'Refused'],
+  ['Opening', 'Chosen', 'Opening'],
+  ['Reading', 'Chosen', 'Opening'],
   ['Mounted', 'Chosen', 'Opening'],
   ['Refused', 'Chosen', 'Opening'],
   ...PAGE_STATES.filter((k) => k !== 'Disposed').map((k) => [k, 'Left', 'Disposed'] as const),
@@ -81,7 +83,7 @@ export function pageReduce(state: PageState, event: PageEvent): Reduced<PageStat
     case 'ListRefused':
       return state.kind === 'Listing' ? { ok: true, state: { kind: 'Refused', code: event.code } } : illegal
     case 'Chosen':
-      return ['Choosing', 'Mounted', 'Refused'].includes(state.kind)
+      return ['Choosing', 'Opening', 'Reading', 'Mounted', 'Refused'].includes(state.kind)
         ? { ok: true, state: { kind: 'Opening' } }
         : illegal
     case 'Opened':
@@ -102,18 +104,21 @@ export function pageReduce(state: PageState, event: PageEvent): Reduced<PageStat
 export type TrustState =
   | { kind: 'Quiet' }
   | { kind: 'Prompting' }
-  | { kind: 'Deciding'; grant: boolean }
+  /** A grant is in flight. A decline sends nothing, so there is no deciding state for it. */
+  | { kind: 'Deciding' }
   | { kind: 'Trusted' }
   | { kind: 'Declined' }
   | { kind: 'Failed'; code: string }
-  /** A terminal, task or port forward needs elevation. `planRef` links the existing confirm view, or is null. */
+  /** A terminal, task or port forward needs elevation. `planRef` names the plan to confirm, or is null. */
   | { kind: 'ElevationNeeded'; code: string; planRef: string | null }
 
 export type TrustEvent =
   | { type: 'WorkspaceUntrusted' }
-  | { type: 'Decide'; grant: boolean }
-  | { type: 'Decided' }
-  | { type: 'DecisionRefused'; code: string }
+  | { type: 'Grant' }
+  /** The operator keeps the workspace untrusted: nothing is sent, the workspace stays Untrusted. */
+  | { type: 'Decline' }
+  | { type: 'Granted' }
+  | { type: 'GrantRefused'; code: string }
   | { type: 'ElevationRefused'; code: string; planRef: string | null }
   | { type: 'Cleared' }
 
@@ -130,38 +135,40 @@ export const TRUST_STATES = [
 
 export const TRUST_EDGES: readonly (readonly [TrustState['kind'], TrustEvent['type'], TrustState['kind']])[] = [
   ['Quiet', 'WorkspaceUntrusted', 'Prompting'],
-  ['Prompting', 'Decide', 'Deciding'],
-  ['Failed', 'Decide', 'Deciding'],
-  ['Deciding', 'Decided', 'Trusted'],
-  ['Deciding', 'DecisionRefused', 'Failed'],
-  ['Quiet', 'ElevationRefused', 'ElevationNeeded'],
-  ['Trusted', 'ElevationRefused', 'ElevationNeeded'],
-  ['Prompting', 'ElevationRefused', 'ElevationNeeded'],
-  ['Declined', 'ElevationRefused', 'ElevationNeeded'],
-  ['ElevationNeeded', 'ElevationRefused', 'ElevationNeeded'],
+  ['Prompting', 'Grant', 'Deciding'],
+  ['Failed', 'Grant', 'Deciding'],
+  ['Declined', 'Grant', 'Deciding'],
+  ['ElevationNeeded', 'Grant', 'Deciding'],
+  ['Prompting', 'Decline', 'Declined'],
+  ['Failed', 'Decline', 'Declined'],
+  ['ElevationNeeded', 'Decline', 'Declined'],
+  ['Deciding', 'Granted', 'Trusted'],
+  ['Deciding', 'GrantRefused', 'Failed'],
+  // An elevation refusal is legal from every state: the operator always learns that approval is needed.
+  ...TRUST_STATES.map((k) => [k, 'ElevationRefused', 'ElevationNeeded'] as const),
   ...TRUST_STATES.filter((k) => k !== 'Quiet').map((k) => [k, 'Cleared', 'Quiet'] as const),
 ]
 
-/** The one transition function of the trust flow. A decline that the host accepts ends in `Declined`, a grant in `Trusted`. */
+/** The one transition function of the trust flow. An illegal pair keeps the state and refuses `TRUST_STATE_ILLEGAL`. */
 export function trustReduce(state: TrustState, event: TrustEvent): Reduced<TrustState, 'TRUST_STATE_ILLEGAL'> {
   const illegal = { ok: false, state, code: 'TRUST_STATE_ILLEGAL' } as const
   switch (event.type) {
     case 'WorkspaceUntrusted':
       return state.kind === 'Quiet' ? { ok: true, state: { kind: 'Prompting' } } : illegal
-    case 'Decide':
-      return state.kind === 'Prompting' || state.kind === 'Failed'
-        ? { ok: true, state: { kind: 'Deciding', grant: event.grant } }
+    case 'Grant':
+      return ['Prompting', 'Failed', 'Declined', 'ElevationNeeded'].includes(state.kind)
+        ? { ok: true, state: { kind: 'Deciding' } }
         : illegal
-    case 'Decided':
-      return state.kind === 'Deciding'
-        ? { ok: true, state: state.grant ? { kind: 'Trusted' } : { kind: 'Declined' } }
+    case 'Decline':
+      return ['Prompting', 'Failed', 'ElevationNeeded'].includes(state.kind)
+        ? { ok: true, state: { kind: 'Declined' } }
         : illegal
-    case 'DecisionRefused':
+    case 'Granted':
+      return state.kind === 'Deciding' ? { ok: true, state: { kind: 'Trusted' } } : illegal
+    case 'GrantRefused':
       return state.kind === 'Deciding' ? { ok: true, state: { kind: 'Failed', code: event.code } } : illegal
     case 'ElevationRefused':
-      return ['Quiet', 'Prompting', 'Trusted', 'Declined', 'ElevationNeeded'].includes(state.kind)
-        ? { ok: true, state: { kind: 'ElevationNeeded', code: event.code, planRef: event.planRef } }
-        : illegal
+      return { ok: true, state: { kind: 'ElevationNeeded', code: event.code, planRef: event.planRef } }
     case 'Cleared':
       return state.kind === 'Quiet' ? illegal : { ok: true, state: { kind: 'Quiet' } }
   }

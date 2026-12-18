@@ -7,11 +7,12 @@
  * upgrade (`agent/overstory/workspace_channel.py`) and forwards each frame
  * unchanged.
  *
- * Wire shape of a frame: one WebSocket message is one frame. A text message is
- * a string frame and a binary message is a byte frame. A frame carries no
- * envelope. Its sequence number is `ChannelOpen.last_seq` plus its position on
- * the socket, so a resume that reports the last delivered sequence replays from
- * the next one.
+ * Wire shape of a frame (the ChannelFrame form of the contract): one WebSocket
+ * text message is one frame, JSON `{"seq": n, "payload": ...}`, or
+ * `{"heartbeat": true}` which is dropped here. A string payload reaches the
+ * source as it is; any other payload reaches it as its JSON text. A resume
+ * re-calls `workspace.channel.open` with the session and the last delivered
+ * sequence, then connects with the new ticket.
  */
 import type { ChannelHandle, ChannelKind, ChannelOpen, Frame, FrameData } from '@knuckles-team/arbora-ide/source'
 
@@ -63,18 +64,25 @@ export interface ChannelHandleOptions {
   readmit(fromSeq: number): Promise<ChannelOpen>
 }
 
-function decode(data: unknown): FrameData | null {
-  if (typeof data === 'string') return data
-  if (data instanceof ArrayBuffer) return new Uint8Array(data)
-  if (ArrayBuffer.isView(data)) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
-  return null
+/** Read one frame message. Heartbeats and anything that is not a frame yield null. */
+export function decodeFrame(data: unknown): Frame | null {
+  if (typeof data !== 'string') return null
+  let value: unknown
+  try {
+    value = JSON.parse(data)
+  } catch {
+    return null
+  }
+  if (typeof value !== 'object' || value === null) return null
+  const { seq, payload } = value as { seq?: unknown; payload?: unknown }
+  if (typeof seq !== 'number' || !Number.isSafeInteger(seq) || seq < 0 || payload === undefined) return null
+  return { seq, data: typeof payload === 'string' ? payload : JSON.stringify(payload) }
 }
 
 /** Open the socket of one admitted channel and resolve when the upgrade completed. */
 function connect(
   options: ChannelHandleOptions,
   info: ChannelOpen,
-  baseSeq: number,
   hooks: { frame(frame: Frame): void; drop(): void },
 ): Promise<IdeSocket> {
   const socket = options.socketFactory(channelPath(options.workspaceId, options.kind), [
@@ -83,16 +91,13 @@ function connect(
   socket.binaryType = 'arraybuffer'
   return new Promise<IdeSocket>((resolve, reject) => {
     let opened = false
-    let seq = baseSeq
     socket.addEventListener('open', () => {
       opened = true
       resolve(socket)
     })
     socket.addEventListener('message', (event) => {
-      const data = decode(event.data)
-      if (data === null) return
-      seq += 1
-      hooks.frame({ seq, data })
+      const frame = decodeFrame(event.data)
+      if (frame !== null) hooks.frame(frame)
     })
     const ended = () => {
       if (opened) hooks.drop()
@@ -128,7 +133,7 @@ export async function createChannelHandle(options: ChannelHandleOptions): Promis
       previous?.close()
       const info = await options.readmit(fromSeq)
       handle.info = info
-      socket = await attach(info, fromSeq - 1)
+      socket = await attach(info)
     },
     close() {
       closed = true
@@ -138,8 +143,8 @@ export async function createChannelHandle(options: ChannelHandleOptions): Promis
       dropListeners.clear()
     },
   }
-  const attach = (info: ChannelOpen, baseSeq: number) =>
-    connect(options, info, baseSeq, {
+  const attach = (info: ChannelOpen) =>
+    connect(options, info, {
       frame: (frame) => {
         for (const listener of [...frameListeners]) listener(frame)
       },
@@ -148,6 +153,6 @@ export async function createChannelHandle(options: ChannelHandleOptions): Promis
         for (const listener of [...dropListeners]) listener()
       },
     })
-  socket = await attach(options.info, options.info.last_seq)
+  socket = await attach(options.info)
   return handle
 }

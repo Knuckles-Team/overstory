@@ -13,7 +13,15 @@ export type ServedReply<T> =
   | { kind: 'unavailable'; code: string }
   | { kind: 'denied'; code: string }
   /** Arbora returned a preview or step-up plan that a person confirms in the console. */
-  | { kind: 'pending'; code: string; planRef: string | null; consoleUrl: string | null }
+  | {
+      kind: 'pending'
+      code: string
+      planRef: string | null
+      consoleUrl: string | null
+      /** The plan preview text and its expiry, when arbora sent them (a plan-confirmed operation's first call). */
+      summary: string | null
+      expiresAt: string | null
+    }
   | { kind: 'error'; code: string }
 
 /** The code of a reply that never produced a valid answer: network failure or wrong shape. */
@@ -24,10 +32,19 @@ const UNAVAILABLE_CODES = new Set(['UNAVAILABLE', 'HTTP_UNAVAILABLE', 'UNKNOWN_O
 const DENIED_CODES = new Set(['UNAUTHENTICATED', 'SUBJECT_ACCESS_DENIED', 'PRINCIPAL_NOT_ALLOWED', 'SCOPE_REQUIRED'])
 
 /** The confirm URL only when it names exactly the plan arbora returned. */
-function consoleUrlFor(details: Record<string, unknown>): { planRef: string | null; consoleUrl: string | null } {
+function consoleUrlFor(details: Record<string, unknown>): {
+  planRef: string | null
+  consoleUrl: string | null
+  summary: string | null
+  expiresAt: string | null
+} {
   const planRef = typeof details.plan_ref === 'string' && PLAN_REF.test(details.plan_ref) ? details.plan_ref : null
   const consoleUrl = planRef && details.console_url === `/console/confirm/${planRef}` ? details.console_url : null
-  return { planRef, consoleUrl }
+  const summary =
+    planRef && typeof details.summary === 'string' && details.summary.length <= 2000 ? details.summary : null
+  const expiresAt =
+    planRef && typeof details.expires_at === 'string' && details.expires_at.length <= 64 ? details.expires_at : null
+  return { planRef, consoleUrl, summary, expiresAt }
 }
 
 export function classifyServedError(error: ArboraApiError): ServedReply<never> {

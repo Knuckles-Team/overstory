@@ -30,8 +30,6 @@ const pageEventOf = (type: PageEvent['type']): PageEvent => {
 }
 const trustStateOf = (kind: TrustState['kind']): TrustState => {
   switch (kind) {
-    case 'Deciding':
-      return { kind, grant: true }
     case 'Failed':
       return { kind, code: 'X' }
     case 'ElevationNeeded':
@@ -42,9 +40,7 @@ const trustStateOf = (kind: TrustState['kind']): TrustState => {
 }
 const trustEventOf = (type: TrustEvent['type']): TrustEvent => {
   switch (type) {
-    case 'Decide':
-      return { type, grant: true }
-    case 'DecisionRefused':
+    case 'GrantRefused':
       return { type, code: 'WORKSPACE_FORBIDDEN' }
     case 'ElevationRefused':
       return { type, code: 'TERMINAL_ELEVATION_REQUIRED', planRef: 'plan-abcdefgh' }
@@ -115,9 +111,10 @@ describe('the trust and elevation machine', () => {
       const state = trustStateOf(from)
       for (const event of [
         'WorkspaceUntrusted',
-        'Decide',
-        'Decided',
-        'DecisionRefused',
+        'Grant',
+        'Decline',
+        'Granted',
+        'GrantRefused',
         'ElevationRefused',
         'Cleared',
       ] as const) {
@@ -132,14 +129,16 @@ describe('the trust and elevation machine', () => {
   })
 
   // spec: OVERSTORY-IDE-R001.4
-  it('a_grant_ends_Trusted_a_decline_ends_Declined_and_a_refusal_keeps_its_code_and_plan', () => {
-    const deciding = (grant: boolean) => trustReduce({ kind: 'Prompting' }, { type: 'Decide', grant }).state
-    expect(trustReduce(deciding(true), { type: 'Decided' }).state).toEqual({ kind: 'Trusted' })
-    expect(trustReduce(deciding(false), { type: 'Decided' }).state).toEqual({ kind: 'Declined' })
-    expect(trustReduce(deciding(true), { type: 'DecisionRefused', code: 'WORKSPACE_FORBIDDEN' }).state).toEqual({
+  it('a_grant_ends_Trusted_a_decline_sends_nothing_and_a_refusal_keeps_its_code_and_plan', () => {
+    const granting = trustReduce({ kind: 'Prompting' }, { type: 'Grant' }).state
+    expect(granting).toEqual({ kind: 'Deciding' })
+    expect(trustReduce(granting, { type: 'Granted' }).state).toEqual({ kind: 'Trusted' })
+    expect(trustReduce(granting, { type: 'GrantRefused', code: 'WORKSPACE_FORBIDDEN' }).state).toEqual({
       kind: 'Failed',
       code: 'WORKSPACE_FORBIDDEN',
     })
+    // A decline goes straight to Declined: there is no in-flight state, so no request exists to send.
+    expect(trustReduce({ kind: 'Prompting' }, { type: 'Decline' }).state).toEqual({ kind: 'Declined' })
     expect(
       trustReduce(
         { kind: 'Trusted' },

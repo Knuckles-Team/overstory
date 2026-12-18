@@ -19,6 +19,7 @@ import type { WorkspaceCapabilities, WorkspaceSource } from '@knuckles-team/arbo
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { callServed } from '@/lib/arbora-api/served'
+import { cspNonce } from '@/lib/csp-nonce'
 import { useIdentity } from '@/lib/auth'
 import {
   bindHostEnvironment,
@@ -27,6 +28,7 @@ import {
   mountEmbedding,
 } from '@/lib/ide/host-embedding'
 import { contributionFor, EMPTY_IDE_CONTEXT, nextContextState, type IdeContextEvent } from '@/lib/ide/page-context'
+import { PAGE_INITIAL, pageReduce, type PageEvent, type PageState } from '@/lib/ide/machines'
 import { refusalText } from '@/lib/ide/refusal-text'
 import { isIdeSandbox } from '@/lib/ide/sandbox'
 import { browserShell } from '@/lib/ide/shell'
@@ -34,17 +36,16 @@ import { createIdeTransport, type IdeRefusal } from '@/lib/ide/transport'
 import type { PickedWorkspace } from '@/lib/ide/workspace-record'
 import { usePageContextPublisher } from '@/lib/page-context'
 import { ElevationNotice, needsElevationNotice } from './ElevationNotice'
-import { TrustPrompt } from './TrustPrompt'
+import { TrustPrompt, useTrustFlow } from './TrustPrompt'
 import { WorkspacePicker } from './WorkspacePicker'
 import { WorkspaceFacts, WorkspaceStatus } from './WorkspaceStatus'
 
 /** The operations whose refusal belongs to the assistant context, not to the elevation notice. */
 const CONTEXT_OPERATIONS = new Set(['workspace.context.set', 'workspace.context.get'])
 
-type CapabilityState =
-  | { status: 'loading' }
-  | { status: 'ready'; capabilities: WorkspaceCapabilities | null }
-  | { status: 'refused'; text: string }
+function pageStep(state: PageState, event: PageEvent): PageState {
+  return pageReduce(state, event).state
+}
 
 function contextReducer(state: typeof EMPTY_IDE_CONTEXT, event: IdeContextEvent) {
   return nextContextState(state, event)
@@ -55,8 +56,10 @@ export function IdePage() {
   const { identity } = useIdentity()
   const contract = useMemo(() => checkHostContract(), [])
   const [workspace, setWorkspace] = useState<PickedWorkspace | null>(null)
-  const [capabilities, setCapabilities] = useState<CapabilityState>({ status: 'loading' })
-  const [refusal, setRefusal] = useState<IdeRefusal | null>(null)
+  const [caps, setCaps] = useState<WorkspaceCapabilities | null>(null)
+  const [page, dispatchPage] = useReducer(pageStep, PAGE_INITIAL)
+  const [trust, dispatchTrust] = useTrustFlow()
+  const [notice, setNotice] = useState<string | null>(null)
   const [reviewing, setReviewing] = useState<{ draftId: string; hunks: number } | null>(null)
   const [context, applyContext] = useReducer(contextReducer, EMPTY_IDE_CONTEXT)
   const container = useRef<HTMLDivElement>(null)
@@ -64,34 +67,51 @@ export function IdePage() {
 
   usePageContextPublisher(useMemo(() => contributionFor(context), [context]))
 
-  const opened = useCallback((record: PickedWorkspace | null) => {
-    setWorkspace(record)
-    setRefusal(null)
-    setReviewing(null)
-    setCapabilities({ status: 'loading' })
-  }, [])
+  // The host handshake: the contract major decides whether anything mounts at all.
+  useEffect(() => {
+    if (!contract.ok) dispatchPage({ type: 'ContractChecked', ok: false })
+    else dispatchPage(sandbox ? { type: 'SandboxEntered' } : { type: 'ContractChecked', ok: true })
+  }, [contract.ok, sandbox])
+
+  const opened = useCallback(
+    (record: PickedWorkspace | null) => {
+      setWorkspace(record)
+      setCaps(null)
+      setNotice(null)
+      setReviewing(null)
+      dispatchTrust({ type: 'Cleared' })
+      if (record?.trust === 'Untrusted') dispatchTrust({ type: 'WorkspaceUntrusted' })
+    },
+    [dispatchTrust],
+  )
 
   // Read the served capabilities of the opened workspace: keybinding profiles and reserved chords.
   const workspaceId = workspace?.id
+  const reading = page.kind === 'Reading'
   useEffect(() => {
-    if (sandbox || !workspaceId) return
+    if (!reading || !workspaceId) return
     let current = true
     void callServed('workspace.capabilities.get', { workspace_id: workspaceId }, WorkspaceCapabilitiesSchema).then(
       (reply) => {
         if (!current) return
-        if (reply.kind === 'ready') setCapabilities({ status: 'ready', capabilities: reply.result })
+        if (reply.kind === 'ready') setCaps(reply.result)
         // A denied read mounts no editor; a missing answer keeps the default profile.
-        else if (reply.kind === 'denied') setCapabilities({ status: 'refused', text: refusalText(reply.code) })
-        else setCapabilities({ status: 'ready', capabilities: null })
+        dispatchPage(
+          reply.kind === 'denied' ? { type: 'CapabilitiesDenied', code: reply.code } : { type: 'CapabilitiesRead' },
+        )
       },
     )
     return () => {
       current = false
     }
-  }, [sandbox, workspaceId])
+  }, [reading, workspaceId])
 
-  const caps = capabilities.status === 'ready' ? capabilities.capabilities : null
-  const mountable = contract.ok && (sandbox || (workspaceId !== undefined && capabilities.status === 'ready'))
+  const mountable = page.kind === 'Mounted'
+
+  // A grant that the host accepted makes the workspace trusted on the page too.
+  useEffect(() => {
+    if (trust.kind === 'Trusted') setWorkspace((current) => (current ? { ...current, trust: 'Trusted' } : current))
+  }, [trust.kind])
 
   useEffect(() => {
     const target = container.current
@@ -99,7 +119,9 @@ export function IdePage() {
     const transport = createIdeTransport({
       onRefusal: (reply) => {
         if (CONTEXT_OPERATIONS.has(reply.op)) applyContext({ type: 'refused', code: reply.code })
-        else setRefusal(reply)
+        else if (needsElevationNotice(reply))
+          dispatchTrust({ type: 'ElevationRefused', code: reply.code, planRef: reply.planRef })
+        else setNotice(refusalText(reply.code))
       },
     })
     // The sandbox mounts the in-memory demo source and never builds a live one.
@@ -109,6 +131,8 @@ export function IdePage() {
       shell: browserShell(),
       layout: 'auto',
       ...mountEmbedding(caps),
+      // The editor puts its style elements under this nonce, so the strict style policy holds.
+      ...{ cspNonce: cspNonce() },
       ...(sandbox || !workspaceId ? {} : { workspaceId }),
     })
     handleRef.current = handle
@@ -127,14 +151,26 @@ export function IdePage() {
       handleRef.current = null
       handle.dispose()
     }
-  }, [mountable, sandbox, workspaceId, caps])
+  }, [mountable, sandbox, workspaceId, caps, dispatchTrust])
 
   const openDraft = useCallback((draftId: string) => {
     handleRef.current?.dispatch({ type: 'review.open', draft: draftId })
   }, [])
 
-  const untrusted = workspace?.trust === 'Untrusted' && !sandbox
-  const elevation = needsElevationNotice(refusal) ? refusal : null
+  const promptShown =
+    !sandbox &&
+    workspace?.trust === 'Untrusted' &&
+    ['Prompting', 'Deciding', 'Failed', 'Declined', 'ElevationNeeded'].includes(trust.kind)
+  const elevation: IdeRefusal | null =
+    trust.kind === 'ElevationNeeded'
+      ? {
+          op: '',
+          kind: trust.planRef ? 'pending' : 'denied',
+          code: trust.code,
+          planRef: trust.planRef,
+          consoleUrl: trust.planRef ? `/console/confirm/${trust.planRef}` : null,
+        }
+      : null
 
   return (
     <div className="flex flex-col gap-3">
@@ -146,7 +182,7 @@ export function IdePage() {
               <span>A read-only in-memory workspace. No terminal, task or port is offered.</span>
             </div>
           ) : (
-            <WorkspacePicker principal={identity.userKey} onOpened={opened} />
+            <WorkspacePicker principal={identity.userKey} onOpened={opened} onEvent={dispatchPage} />
           )}
         </CardHeader>
       </Card>
@@ -158,32 +194,31 @@ export function IdePage() {
         />
       )}
 
-      {!contract.ok && (
+      {page.kind === 'Unsupported' && (
         <p role="alert" className="text-sm text-destructive">
           {contractUnsupportedText(contract)}
         </p>
       )}
-      {capabilities.status === 'refused' && (
+      {page.kind === 'Refused' && (
         <p role="alert" className="text-sm text-destructive">
-          {capabilities.text}
+          {refusalText(page.code)}
         </p>
       )}
-      {workspace && untrusted && (
+      {workspace && promptShown && (
         <TrustPrompt
           workspace={{
             id: workspace.id,
             repository: workspace.repository ?? workspace.id,
             location: workspace.location ?? 'unknown',
           }}
-          onDecided={(trusted) => {
-            setWorkspace({ ...workspace, trust: trusted ? 'Trusted' : 'Untrusted' })
-          }}
+          state={trust}
+          dispatch={dispatchTrust}
         />
       )}
       {elevation && <ElevationNotice refusal={elevation} />}
-      {refusal && !elevation && (
+      {notice && !elevation && (
         <p role="status" className="text-sm text-muted-foreground">
-          {refusalText(refusal.code)}
+          {notice}
         </p>
       )}
       {context.note && (

@@ -24,6 +24,10 @@ Consumer: overstory OVERSTORY-IDE-R001.3
 - `workspace.capabilities.get` replaces the retired compatibility manifest. It carries keybinding profiles, reserved shortcuts, protocol versions, host features and limits.
 - `workspace.changeset.list` returns the caller's own pending drafts as summaries with no path and no line text.
 - The channel endpoint is `GET /api/v1/workspaces/{id}/channel/{kind}`, upgraded to a WebSocket. Admission happens through `workspace.channel.open`, which returns a one-use `channel_id` ticket valid 30 s. The upgrade presents the ticket as the subprotocol `arbora.channel.<channel_id>`. The host relays the upgrade and forwards each frame unchanged. It adds no credential.
+- A frame is the ChannelFrame wire form: one WebSocket text message holding JSON `{"seq": n, "payload": ...}`, or `{"heartbeat": true}` which the page drops. A string payload reaches the source as it is; any other payload reaches it as its JSON text. After a drop the page calls `workspace.channel.open` again with the `session_id` and the last delivered `seq` as `last_seq`, then connects with the new ticket as the subprotocol `arbora.channel.<channel_id>`.
+- The first call of a plan-confirmed operation answers a `pending` reply with `plan_ref`, `summary` and `expires_at` (the plan preview). The page hands them to the editor as its preview, and the editor resends the call with `plan_ref` and `execute: true` after the person approves. A `pending` reply without all three parts is a refusal.
+- The page hands its per-response style nonce to the editor as the mount option `cspNonce`, so the editor's style elements pass the strict style policy.
+- Declining trust sends nothing: an untrusted workspace stays `Untrusted`. Only a grant calls `workspace.trust.set` (event `Grant`).
 - A terminal, task or port forward needs `workspace:exec`, workspace trust and, for a foreign workspace, an elevation lease. A missing lease answers a `pending` reply that names the plan.
 - An anonymous caller reaches no workspace operation.
 
