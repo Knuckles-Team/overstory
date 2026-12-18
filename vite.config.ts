@@ -166,6 +166,8 @@ export default defineConfig(() => ({
       '/api': {
         target: `http://localhost:${BACKEND_DEV_SERVER_PORT}/`,
         changeOrigin: true,
+        // The IDE channel relay upgrades at /api/v1/workspaces/{id}/channel/{kind}.
+        ws: true,
       },
       '/acp': {
         target: `http://localhost:${BACKEND_DEV_SERVER_PORT}/`,

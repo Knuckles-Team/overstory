@@ -76,6 +76,7 @@ const sources: LeafSources = {
   knownSpecIds: new Set([
     ...requirementIds('specs/arbora-app-surface/requirements.md', 'OVERSTORY-APPS'),
     ...requirementIds('specs/arbora-api-consumer/requirements.md', 'OVERSTORY-API'),
+    ...requirementIds('specs/workspace-ide/requirements.md', 'OVERSTORY-IDE'),
   ]),
 }
 const census = readJson('src/lib/arbora-api/leaf-census.json')

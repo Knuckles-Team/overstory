@@ -37,6 +37,8 @@ dependencies = [ "medulla>=3.0.0",
     "sse-starlette>=3.7.1",
     "starlette>=1.10.0",
     "uvicorn>=0.55.0",
+    # The channel relay (`overstory.workspace_channel`) is a WebSocket client of arbora; uvicorn serves the browser side with it.
+    "websockets>=15.0",
     "watchfiles>=1.3.0",
     "logfire[fastapi,starlette]>=6.1.0",
     # `overstory.host.decode_jwt` verifies bearer JWTs as an OpenID Connect relying party.

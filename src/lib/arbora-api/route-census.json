@@ -45,24 +45,6 @@
     "migration_state": "pending-arbora-operation"
   },
   {
-    "route": "POST /api/enhanced/editor-context",
-    "disposition": "session-protocol",
-    "owning_operation": null,
-    "caller": "src/components/views/WorkspaceIDEView.tsx; agent/overstory bridge extension",
-    "scope": "served editor-context protocol; preserve bridge and WorkspaceIDEView callers until a browser-safe context operation replaces the host store",
-    "effect_class": "write",
-    "migration_state": "host-session-protocol"
-  },
-  {
-    "route": "GET /api/enhanced/editor-context",
-    "disposition": "session-protocol",
-    "owning_operation": null,
-    "caller": "src/components/views/WorkspaceIDEView.tsx; agent/overstory bridge extension",
-    "scope": "served editor-context protocol; preserve bridge and WorkspaceIDEView callers until a browser-safe context operation replaces the host store",
-    "effect_class": "read",
-    "migration_state": "host-session-protocol"
-  },
-  {
     "route": "GET /api/enhanced/config-files",
     "disposition": "retire",
     "owning_operation": null,

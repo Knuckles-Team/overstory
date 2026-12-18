@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest'
+import {
+  PAGE_EDGES,
+  PAGE_INITIAL,
+  PAGE_STATES,
+  TRUST_EDGES,
+  TRUST_INITIAL,
+  TRUST_STATES,
+  pageReduce,
+  trustReduce,
+  type PageEvent,
+  type PageState,
+  type TrustEvent,
+  type TrustState,
+} from '../machines'
+
+const pageStateOf = (kind: PageState['kind']): PageState =>
+  kind === 'Refused' ? { kind, code: 'X' } : ({ kind } as PageState)
+const pageEventOf = (type: PageEvent['type']): PageEvent => {
+  switch (type) {
+    case 'ContractChecked':
+      return { type, ok: true }
+    case 'ListRefused':
+    case 'OpenRefused':
+    case 'CapabilitiesDenied':
+      return { type, code: 'WORKSPACE_FORBIDDEN' }
+    default:
+      return { type } as PageEvent
+  }
+}
+const trustStateOf = (kind: TrustState['kind']): TrustState => {
+  switch (kind) {
+    case 'Deciding':
+      return { kind, grant: true }
+    case 'Failed':
+      return { kind, code: 'X' }
+    case 'ElevationNeeded':
+      return { kind, code: 'X', planRef: null }
+    default:
+      return { kind } as TrustState
+  }
+}
+const trustEventOf = (type: TrustEvent['type']): TrustEvent => {
+  switch (type) {
+    case 'Decide':
+      return { type, grant: true }
+    case 'DecisionRefused':
+      return { type, code: 'WORKSPACE_FORBIDDEN' }
+    case 'ElevationRefused':
+      return { type, code: 'TERMINAL_ELEVATION_REQUIRED', planRef: 'plan-abcdefgh' }
+    default:
+      return { type } as TrustEvent
+  }
+}
+
+describe('the page machine', () => {
+  // spec: OVERSTORY-IDE-R001.1
+  it('every_page_transition_is_taken_and_every_other_pair_is_refused', () => {
+    expect(PAGE_INITIAL.kind).toBe('Checking')
+    const legal = new Set(PAGE_EDGES.map(([from, event]) => `${from}/${event}`))
+    for (const [from, event, to] of PAGE_EDGES) {
+      const result = pageReduce(pageStateOf(from), pageEventOf(event))
+      expect(result.ok, `${from} --${event}--> ${to}`).toBe(true)
+      expect(result.state.kind).toBe(to)
+    }
+    for (const from of PAGE_STATES) {
+      const state = pageStateOf(from)
+      for (const event of [
+        'ContractChecked',
+        'SandboxEntered',
+        'Listed',
+        'ListRefused',
+        'Chosen',
+        'Opened',
+        'OpenRefused',
+        'CapabilitiesRead',
+        'CapabilitiesDenied',
+        'Left',
+      ] as const) {
+        if (legal.has(`${from}/${event}`)) continue
+        const result = pageReduce(state, pageEventOf(event))
+        expect(result, `${from} --${event}`).toEqual({ ok: false, state, code: 'PAGE_STATE_ILLEGAL' })
+      }
+    }
+  })
+
+  // spec: OVERSTORY-IDE-R001.3
+  it('a_contract_mismatch_ends_in_Unsupported_and_mounts_nothing', () => {
+    expect(pageReduce({ kind: 'Checking' }, { type: 'ContractChecked', ok: false }).state).toEqual({
+      kind: 'Unsupported',
+    })
+    expect(pageReduce({ kind: 'Unsupported' }, { type: 'Chosen' }).ok).toBe(false)
+  })
+
+  // spec: OVERSTORY-IDE-R001.1
+  it('the_state_is_data_that_survives_serialisation', () => {
+    const state = pageReduce({ kind: 'Opening' }, { type: 'OpenRefused', code: 'WORKSPACE_NOT_FOUND' }).state
+    expect(pageReduce(JSON.parse(JSON.stringify(state)) as PageState, { type: 'Chosen' }).state).toEqual({
+      kind: 'Opening',
+    })
+  })
+})
+
+describe('the trust and elevation machine', () => {
+  // spec: OVERSTORY-IDE-R001.4
+  it('every_trust_transition_is_taken_and_every_other_pair_is_refused', () => {
+    expect(TRUST_INITIAL.kind).toBe('Quiet')
+    const legal = new Set(TRUST_EDGES.map(([from, event]) => `${from}/${event}`))
+    for (const [from, event, to] of TRUST_EDGES) {
+      const result = trustReduce(trustStateOf(from), trustEventOf(event))
+      expect(result.ok, `${from} --${event}--> ${to}`).toBe(true)
+      expect(result.state.kind).toBe(to)
+    }
+    for (const from of TRUST_STATES) {
+      const state = trustStateOf(from)
+      for (const event of [
+        'WorkspaceUntrusted',
+        'Decide',
+        'Decided',
+        'DecisionRefused',
+        'ElevationRefused',
+        'Cleared',
+      ] as const) {
+        if (legal.has(`${from}/${event}`)) continue
+        expect(trustReduce(state, trustEventOf(event)), `${from} --${event}`).toEqual({
+          ok: false,
+          state,
+          code: 'TRUST_STATE_ILLEGAL',
+        })
+      }
+    }
+  })
+
+  // spec: OVERSTORY-IDE-R001.4
+  it('a_grant_ends_Trusted_a_decline_ends_Declined_and_a_refusal_keeps_its_code_and_plan', () => {
+    const deciding = (grant: boolean) => trustReduce({ kind: 'Prompting' }, { type: 'Decide', grant }).state
+    expect(trustReduce(deciding(true), { type: 'Decided' }).state).toEqual({ kind: 'Trusted' })
+    expect(trustReduce(deciding(false), { type: 'Decided' }).state).toEqual({ kind: 'Declined' })
+    expect(trustReduce(deciding(true), { type: 'DecisionRefused', code: 'WORKSPACE_FORBIDDEN' }).state).toEqual({
+      kind: 'Failed',
+      code: 'WORKSPACE_FORBIDDEN',
+    })
+    expect(
+      trustReduce(
+        { kind: 'Trusted' },
+        { type: 'ElevationRefused', code: 'STEP_UP_REQUIRED', planRef: 'plan-abcdefgh' },
+      ).state,
+    ).toEqual({
+      kind: 'ElevationNeeded',
+      code: 'STEP_UP_REQUIRED',
+      planRef: 'plan-abcdefgh',
+    })
+  })
+})

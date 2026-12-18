@@ -52,6 +52,7 @@ from .observability import (
     new_error_id,
 )
 from .public_shell import PublicShell, public_shell_of
+from .workspace_channel import build_workspace_channel_router, is_workspace_channel_path
 
 logger = logging.getLogger(__name__)
 
@@ -1282,6 +1283,10 @@ class WebUIAuthorizationMiddleware:
         if WebUIAuthorizationMiddleware._is_admin_route(path):
             return 'kg:admin'
         if path in _WEBSOCKET_READ_ONLY_PATHS:
+            return 'kg:read'
+        # The workspace channel relay: arbora's one-use ticket is the admission, so the host only
+        # asks for a signed-in session with a read scope (OVERSTORY-IDE-R001.1).
+        if is_workspace_channel_path(path):
             return 'kg:read'
         return 'kg:write'
 
@@ -2822,6 +2827,7 @@ def create_agent_web_app(
     app.include_router(chats_router, prefix='/api')
     app.include_router(build_contact_router(contact_delivery), prefix='/api')
     app.include_router(build_browser_control_router(browser_control))
+    app.include_router(build_workspace_channel_router())
     # Hosted application surfaces (EH-429): `/api/apps` plus each app's routes.
     app.include_router(build_apps_router(default_apps()))
 

@@ -17,7 +17,7 @@ describe('route census architecture lint', () => {
     const routes = extractDomainRoutes(source)
     const entries = lintRouteCensus(source, census)
 
-    expect(routes).toHaveLength(166)
+    expect(routes).toHaveLength(164)
     expect(entries).toHaveLength(routes.length)
   })
 

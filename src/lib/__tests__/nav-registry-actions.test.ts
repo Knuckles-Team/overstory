@@ -12,6 +12,7 @@ const NO_ACTION_REASON: Record<string, string> = {
   'control-plane.project-mode': 'Change mode stays disabled until a different mode is selected',
   'observability.host-logs': 'Refresh stays disabled until the log source is polling',
   'apps.city': 'capability-gated app',
+  'workspace.ide': 'the workspace picker stays disabled until the workspace list is served',
 }
 
 describe('route actions', () => {

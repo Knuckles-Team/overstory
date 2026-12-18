@@ -21,6 +21,7 @@ import {
 import { WebMcpControl } from '@/components/webmcp/WebMcpControl'
 import type { Identity } from '@/lib/auth'
 import { isAnonymousCitySandboxRoute } from '@/lib/city-sandbox'
+import { isAnonymousIdeSandboxRoute } from '@/lib/ide/sandbox'
 import { usePageContextEnvelope } from '@/lib/page-context'
 import {
   createUnavailableWebMcpRegistration,
@@ -188,7 +189,7 @@ export function WebMcpProvider({
   const publicContext = useMemo(() => publicContextOrNull(pageContext), [pageContext])
   const identityKey = identityFingerprint(identity)
   const contextKey = contextFingerprint(pageContext)
-  const sandbox = isAnonymousCitySandboxRoute(publicContext?.view)
+  const sandbox = isAnonymousCitySandboxRoute(publicContext?.view) || isAnonymousIdeSandboxRoute(publicContext?.view)
   const enabled = Boolean(adapter && publicContext) && (sandbox || (!identityLoading && !identity.needsSignIn))
   const registrationKey = `${enabled ? 'enabled' : 'disabled'}:${identityKey}:${contextKey}`
   const registry = useMemo(

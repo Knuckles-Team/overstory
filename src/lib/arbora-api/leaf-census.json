@@ -179,7 +179,7 @@
     "id": "route:workspace.ide",
     "kind": "route",
     "parent": "section:workspace",
-    "component": "@/components/views/WorkspaceIDEView",
+    "component": "@/components/ide/IdePage",
     "role": "user",
     "manual": "Open /ide",
     "webmcp": {
@@ -188,23 +188,7 @@
     },
     "operation": null,
     "disposition": "ui-local",
-    "spec_id": "OVERSTORY-APPS-R049.1",
-    "evidence": "source"
-  },
-  {
-    "id": "control:workspace.ide.reload-the-ide-frame",
-    "kind": "control",
-    "parent": "route:workspace.ide",
-    "component": "@/components/views/WorkspaceIDEView",
-    "role": "user",
-    "manual": "button \"Reload the IDE frame\"",
-    "webmcp": {
-      "status": "not-registered",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "ui-local",
-    "spec_id": "OVERSTORY-APPS-R047",
+    "spec_id": "OVERSTORY-IDE-R001.1",
     "evidence": "source"
   },
   {
@@ -3406,38 +3390,6 @@
     "disposition": "retire",
     "spec_id": "OVERSTORY-API-R003.1",
     "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/editor-context",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/WorkspaceIDEView.tsx; agent/overstory bridge extension",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/editor-context",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "session-protocol",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "source"
-  },
-  {
-    "id": "backend:GET /api/enhanced/editor-context",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/WorkspaceIDEView.tsx; agent/overstory bridge extension",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/editor-context",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "session-protocol",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "source"
   },
   {
     "id": "backend:GET /api/enhanced/config-files",

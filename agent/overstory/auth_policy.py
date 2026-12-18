@@ -83,7 +83,6 @@ class AnonymousReadPolicy:
             '/api/download',
             '/api/config',
             '/api/config-files',
-            '/api/editor-context',
             '/api/browser',
             '/api/mcp',
             '/api/identity',

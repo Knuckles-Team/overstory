@@ -11,7 +11,7 @@ Each destination retains its role/capability restriction, compatible URL and dee
 | `chat.console` | `/chat` | reader | full | `App.tsx persistent/public surface` |
 | `workspace.files` | `/files` | admin | adapted | `@/components/views/FilesView` |
 | `workspace.dashboards` | `/data-dashboards` | reader | adapted | `@/components/dashboards/DashboardsView` |
-| `workspace.ide` | `/ide` | user | unsupported | `@/components/ide/IdePage` (planned; replaces `WorkspaceIDEView`, `OVERSTORY-IDE-R001.1`) |
+| `workspace.ide` | `/ide` | user | unsupported | `@/components/ide/IdePage` (`OVERSTORY-IDE-R001.1`) |
 | `control-plane.sessions` | `/sessions` | user | adapted | `@/components/views/SessionsView` |
 | `control-plane.fleet` | `/fleet` | admin | adapted | `@/components/views/FleetView` |
 | `control-plane.goals` | `/goals` | admin | adapted | `@/components/views/GoalsView` |

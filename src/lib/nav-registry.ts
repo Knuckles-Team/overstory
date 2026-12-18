@@ -13,6 +13,7 @@
 import { createElement, lazy, type ComponentType, type LazyExoticComponent } from 'react'
 import ChatPanel from '@/components/ChatPanel'
 import { APP_ROUTES } from '@/apps'
+import { isIdeSandbox } from '@/lib/ide/sandbox'
 import {
   Activity,
   AppWindow,
@@ -280,12 +281,14 @@ export const ROUTES: readonly RouteDef[] = [
     path: '/ide',
     label: 'IDE',
     section: 'workspace',
-    blurb: 'Edit your workspace in VS Code while the agent sees your open file and selection.',
+    blurb: 'Edit your workspace here while the assistant sees your open file and selection.',
     icon: Code2,
     minRole: 'user',
     mobile: 'adapted',
-    actions: [{ id: 'workspace.ide.reload-the-ide-frame', role: 'button', name: 'Reload the IDE frame' }],
-    element: lazy(() => import('@/components/views/WorkspaceIDEView')),
+    // A build-time, local-only posture: the anonymous sandbox mounts the in-memory demo workspace.
+    ...(isIdeSandbox() ? { page: { visibility: 'public' as const, indexable: false } } : {}),
+    actions: [],
+    element: lazy(() => import('@/components/ide/IdePage').then((module) => ({ default: module.IdePage }))),
   },
   // -------------------------------------------------------- Control Plane
   {
