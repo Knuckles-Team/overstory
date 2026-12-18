@@ -1,6 +1,6 @@
 # OVERSTORY-DECIDE — Decision evidence and calibration
 
-Owner: overstory. Cross-repo IDs: ARBORA-OPS-R896.1, ARBORA-OPS-R896.2, ARBORA-OPS-R896.5, MEDULLA-SDLC-R012.8, MEDULLA-SDLC-R014.6, MEDULLA-SDLC-R017.2.
+Owner: overstory. Cross-repo IDs: ARBORA-OPS-R995, MEDULLA-CQ-NETWORK-R001.1, MEDULLA-CQ-NETWORK-R001.2, MEDULLA-CQ-NETWORK-R001.3, ARBORA-OPS-R896.1, ARBORA-OPS-R896.2, ARBORA-OPS-R896.5, MEDULLA-SDLC-R012.8, MEDULLA-SDLC-R014.6, MEDULLA-SDLC-R017.2.
 Public provenance: the rows of this spec and the linked owner specs hold all required detail.
 
 ## Delivery mapping
@@ -52,6 +52,15 @@ A reader follows a goal or phase to its open tasks in order. An operator changes
 1. **Given** a goal, **When** the reader opens it, **Then** the view lists the open tasks in the order that arbora returns.
 2. **Given** a request for `evolving`, **When** the operator submits it, **Then** the view shows the pending approval.
 
+### User Story 5 - Read a network design record (Priority: P2)
+
+A person reads which network fits a device, why the others were dropped, and what is proved about the chosen one.
+
+**Acceptance Scenarios**:
+
+1. **Given** a design record in any state, **When** the person asks the three questions, **Then** the view shows the chosen network or the excluding limits, a reason for every dropped candidate and the phrase of every claim as the engine sent it.
+2. **Given** a machine with no record, **When** the person asks, **Then** the view shows one fixed no-record text.
+
 ### Edge Cases
 
 - A denied read, an empty collection, a stale response and a network failure show distinct states.
@@ -66,12 +75,14 @@ A reader follows a goal or phase to its open tasks in order. An operator changes
 - **FR-004**: The proposal view must show typed proposals and land them only as pull requests. Rows: `OVERSTORY-DECIDE-R009`, `OVERSTORY-DECIDE-R009.1`, `OVERSTORY-DECIDE-R009.2`, `OVERSTORY-DECIDE-R009.3`.
 - **FR-005**: The artifact view must show next task and plans from served operations. Rows: `OVERSTORY-DECIDE-R010`, `OVERSTORY-DECIDE-R010.1`, `OVERSTORY-DECIDE-R010.2`.
 - **FR-006**: The project view must change the mode only through arbora with operator approval. Rows: `OVERSTORY-DECIDE-R011`.
+- **FR-007**: The design record view must show which network fits a device, why, and what is proved about it, from the served questions only. Rows: `OVERSTORY-DECIDE-R012`, `OVERSTORY-DECIDE-R012.1`, `OVERSTORY-DECIDE-R012.2`, `OVERSTORY-DECIDE-R012.3`.
 
 ## Success Criteria
 
 - **SC-001**: A two-tenant browser run shows no content of the other tenant. Rows: `OVERSTORY-DECIDE-R007`.
 - **SC-002**: A reviewer decides a proposal and sees the pull request link. Rows: `OVERSTORY-DECIDE-R009.3`.
 - **SC-003**: A reader follows a goal to its open tasks in served order. Rows: `OVERSTORY-DECIDE-R010.2`.
+- **SC-004**: Every dropped network shows its reason and every claim shows the phrase the engine sent. Rows: `OVERSTORY-DECIDE-R012.2`, `OVERSTORY-DECIDE-R012.3`.
 
 ## Assumptions
 
@@ -96,6 +107,8 @@ Owned: the decision explorer, the evaluation dashboard, the proposal view, the a
 | FR-004 | `OVERSTORY-DECIDE-R009.3` | plan.md#development-views | T-009 |  |
 | FR-005 | `OVERSTORY-DECIDE-R010.2` | plan.md#development-views | T-011 |  |
 | FR-006 | `OVERSTORY-DECIDE-R011` | plan.md#development-views | T-012 |  |
+| FR-007 | `OVERSTORY-DECIDE-R012.1` | plan.md#design-record-view | T-016 |  |
 | SC-001 | `OVERSTORY-DECIDE-R007` | plan.md#failure-privacy-and-migration | T-005 |  |
 | SC-002 | `OVERSTORY-DECIDE-R009.3` | plan.md#development-views | T-009 |  |
 | SC-003 | `OVERSTORY-DECIDE-R010.2` | plan.md#development-views | T-011 |  |
+| SC-004 | `OVERSTORY-DECIDE-R012.3` | plan.md#design-record-view | T-018 |  |

@@ -32,6 +32,8 @@ src/lib/api.ts                                existing
 src/components/views/ProposalReview.tsx       new
 src/components/views/ArtifactGraph.tsx        new
 src/components/views/ProjectMode.tsx          new
+src/components/views/DesignRecord.tsx         new
+src/components/views/design-record-schemas.ts new
 ```
 
 ## Phase 0: Research
@@ -74,6 +76,10 @@ The seven design answers:
 
 The proposal view lists typed proposals through `ARBORA-OPS-R896.5`. An accept action asks arbora to open a pull request. The view shows the link and the gate state. It holds no other write path. The artifact view renders the answers of `ARBORA-OPS-R896.1` in the served order. The project view shows the mode and submits changes through `ARBORA-OPS-R896.2`. A change to `evolving` shows the pending operator approval. The control never approves itself.
 
+### Design record view
+
+The design record view asks three served questions of arbora for one machine id and renders the answers as received. Its fixtures replay the served answers of the engine's `tests/network/test_network_cq_served.py` for a Ranked, a Final and a Refused record.
+
 ## Phase 2: Task approach
 
 Tasks follow the rows. Each rollup has a component row before its hot-path proof. Tasks for the three views may run in parallel.
@@ -96,6 +102,7 @@ The route in `src/App.tsx` renders a view in `src/components/views/`. The view c
 - `ARBORA-OPS-R896.2`: the project mode manage operation.
 - `ARBORA-OPS-R896.5`: the proposal list and decision operations.
 - `MEDULLA-SDLC-R017.2`: the proposal kinds.
+- `MEDULLA-CQ-NETWORK-R001.1` to `MEDULLA-CQ-NETWORK-R001.3` and `ARBORA-OPS-R995`: the three design record questions and the approval path the view never calls (contracts/design-record-view.md).
 
 ### Loopback arbora fixture
 
