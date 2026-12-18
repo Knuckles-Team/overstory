@@ -1359,6 +1359,16 @@ These parts still wait on a producer field or operation, and each shows `unavail
 - `OVERSTORY-APPS-R004.9.1` and `OVERSTORY-APPS-R037.1` have no named operation.
 - `OVERSTORY-APPS-R001.1` to `R001.8` (retrieval comparison, bounded chart, column vector, remote editor, code explanation reads) have no owner operation. Their transcript and bookmark clauses follow the two rows above.
 
+### Run time-travel, fork, inbox and memory timeline (OVERSTORY-APPS-R056 to OVERSTORY-APPS-R059)
+
+The four views share the Phase 1 answers above: this repository owns what a person sees, arbora owns every operation, and the views depend on `src/lib` readers that depend on `callServed`.
+
+- Revisions (R056). `src/lib/run-revisions.ts` reads the list and one state through `callServed`; the panel renders a timeline, a state tab and a diff tab. The structural diff is one pass over both trees on the main thread with a 5,000-change cap. A worker for the diff is rejected: the measured parse and walk of two 1,048,576-byte states fits the 400 ms target, and a worker adds a copy of both states.
+- Fork (R057). The patch is plain text parsed as a JSON object in `src/lib/run-fork.ts`; the preview is the producer's plan, so the dialog invents no effect. A structured tree editor for the patch is rejected: the producer validates the merge patch and the text form needs no extra model.
+- Inbox (R058). One list merges interrupts and approvals as a tagged union and follows a producer cursor every 1,000 ms. A held connection is rejected: the producer serves a cursor read today and the 2,000 ms removal target holds with the poll. The list window is the pure `windowRows` in `src/lib/virtual-window.ts`; a third-party virtual list is rejected because the rows have a fixed height and the function needs no dependency.
+- Memory timeline (R059). `src/lib/timeline-layout.ts` maps each fact interval to two horizontal extents and a closed flag; a closed interval keeps its extent and is drawn hatched. A canvas drawing library is rejected: 5,000 positioned elements in a windowed list meet the 100 ms interaction target.
+- Receipts. Each latency test writes its numbers to `test-results/perf/` as a receipt with the unit, the fixture name and the hardware class; the files are never committed.
+
 ## Phase 2: Task approach
 
 Order the work producer first: the typed client and schemas, then the views, then the served acceptance rows (R030.7, R031.7). Rows on different files run in parallel. Each task line in tasks.md names one row, and a row stays SPECIFIED until its own served run passes.
@@ -1380,15 +1390,21 @@ Repository commands: `pnpm lint`, `pnpm typecheck`, `pnpm test:coverage` (thresh
 
 No scanner gaming, no suppression and no duplicate implementation: a row reuses the helper named in its `Shape:` sentence.
 
+Rows R056 to R059 add vitest files only; each latency target is a starting default and a measurement on this platform replaces it, so a failing target is changed with its receipt in the same change and never silenced.
+
 ## Production caller chain
 
 Entry point: the browser loads `App` (src/App.tsx:463), which renders the routes of `ROUTES` (src/lib/nav-registry.ts:168). Run rows reach `ObservabilityView` (src/components/views/ObservabilityView.tsx:561) and `gatewayPost` (src/lib/gateway.ts:129). Graph edit rows reach `handleUpdateNode` (src/components/views/GraphView.tsx:715). Memory file rows reach `MemoryView` (src/components/views/MemoryView.tsx:439) and `invoke` (src/lib/arbora-api/invoke.ts:66). The host serves the packaged SPA from agent/overstory/server.py. Obsolete paths to delete: the legacy `/api/enhanced/graph/memory` routes once the Files tab lands.
+
+Run revision rows reach `RunRevisionsPanel` (`src/components/run/RunRevisionsPanel.tsx`) from `ObservabilityView`; the inbox and memory timeline rows reach `InboxView` and `MemoryTimelineView` from route entries in `src/lib/nav-registry.ts`; every call goes through `callServed` in `src/lib/arbora-api/served.ts`.
 
 ## Cross-repo seams
 
 - Served run and graph operations: `ARBORA-OPS-R008`, `ARBORA-OPS-R009` and `ARBORA-OPS-R013`; contract in [contracts/arbora-served-operations.md](contracts/arbora-served-operations.md).
 - Graph edit write authority in the engine: `MEDULLA-DURABLE-KERNEL-R084.3` and `MEDULLA-DURABLE-KERNEL-R084.4`; contract in [contracts/engine-graph-edit.md](contracts/engine-graph-edit.md).
 - Versioned memory files: `MEDULLA-DURABLE-KERNEL-R085.1` and `ARBORA-OPS-R024.4.1`; contract in [contracts/memory-files.md](contracts/memory-files.md).
+- Checkpoint list and get, fork and interrupt resume: `ARBORA-A2A-R028`, `ARBORA-A2A-R029` and `ARBORA-A2A-R030`; contract in [contracts/run-revisions-and-resume.md](contracts/run-revisions-and-resume.md).
+- Memory as of a time and contradiction review: `ARBORA-OPS-R897.9` and `ARBORA-OPS-R897.10`; contract in [contracts/memory-timeline.md](contracts/memory-timeline.md).
 
 ### Graph motion, semantics and scale
 

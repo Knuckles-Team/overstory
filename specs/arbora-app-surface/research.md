@@ -43,6 +43,14 @@ This record compares the graph viewer of a lakehouse ontology tool with the rows
 | Graph viewer | R030.10 to R030.13 |
 | Visual rule editor and visual mapping designer | No row. These are candidates for a later owner decision. |
 
+## Competitive techniques for run and memory inspection
+
+A specialist run-debugging tool keeps the state of every step, lets a person rewind to one step, edit its state and continue as a branch, and shows pending approvals in one list. A specialist memory layer keeps every fact on a valid-time and a transaction-time axis and never deletes a superseded fact. Overstory had none of these views: the run view showed the harness configuration and the termination reason only.
+
+The rows go further in four ways. The producer already retains up to 64 revisions of at most 1,048,576 bytes each, so the timeline needs no new storage. A fork shows the producer's plan of effects before it runs, so a branch never repeats an external effect unseen. The inbox generates its value form from the node's own schema and shows who may resume. The memory view draws closed intervals instead of hiding them and opens the source span of each fact in one click.
+
+Target derivation, stated as starting defaults. The timeline target of 200 ms covers one frame budget of 16.7 ms times 12 for a list of at most 64 rows. The diff target of 400 ms is a single pass over two states of 2,097,152 bytes combined at a lower bound of 5,000,000 bytes per second. The inbox first paint of 300 ms follows from a window of about 40 rows out of 1,000. The slider target of 250 ms is a 50 ms debounce, a 100 ms provider answer over a 10^5-edge neighbourhood and a 100 ms render. A measurement on this platform replaces each number.
+
 ## Grounding
 
 - Caller: `src/lib/apps/contract.ts:53` `surfaceProblems` checks each hosted app against the AppSurface shape (OVERSTORY-APPS-R040).
@@ -56,6 +64,11 @@ This record compares the graph viewer of a lakehouse ontology tool with the rows
 - Contract: `src/components/knowledge-graph/GraphCanvas.tsx:101` defines `RenderMode` with a clustered mode (OVERSTORY-APPS-R030.13.3).
 - Existing row: OVERSTORY-APPS-R038 sets the client display identity.
 - Cross-repo row: MEDULLA-DURABLE-KERNEL-R876 serves `eg.graph.GetNeighborhood`.
+- Entry point: `src/components/views/ObservabilityView.tsx:559` mounts `RunHarnessPanel` for the selected run, the seam where the revisions panel mounts (OVERSTORY-APPS-R056).
+- Caller: `src/lib/arbora-api/served.ts:43` `callServed` folds every refusal into a labelled state, reused by the four new readers (OVERSTORY-APPS-R058).
+- Contract: `src/lib/run-read.ts:20` `NOT_AVAILABLE` is the one text for an absent operation, reused by R056 to R059.
+- Entry point: `src/lib/nav-registry.ts:585` registers the gallery route, the pattern for the inbox and memory timeline routes (OVERSTORY-APPS-R059).
+- Cross-repo row: ARBORA-A2A-R028 serves the revision list and state, ARBORA-A2A-R029 the fork and ARBORA-A2A-R030 the resume.
 
 ## Assumptions
 
@@ -63,16 +76,18 @@ This record compares the graph viewer of a lakehouse ontology tool with the rows
 - A-2: The client surfaces engine error codes and defines few of its own. Status: resolved-by-fact `src/lib/graph-expand.ts:21`. Decision: most rows state `Refuses: none.`.
 - A-3: A one-word code cannot appear in a Refuses clause. Status: decided D-2. Decision: such codes stay in the Outcome and the matrix cells.
 - A-4: Rows whose code is absent state the specified behaviour from the row text. Status: decided D-3. Decision: no row status marker changes.
+- A-5: The producer reads of R056 to R059 follow the provider rows and are not yet in the pinned operation schema. Status: decided D-8. Decision: the zod schemas in the new readers state the shapes the contract lists, and the schema regeneration step pins them when the provider rows land.
+- A-6: A browser latency number depends on the machine. Status: decided D-9. Decision: each target is a starting default, the receipt records the hardware class, and a measurement on this platform replaces the number.
 
 ## Gap sweep
 
-- crud: OVERSTORY-APPS-R030.2
+- crud: OVERSTORY-APPS-R030.2, OVERSTORY-APPS-R057
 - consumers: OVERSTORY-APPS-R040
 - config: OVERSTORY-APPS-R039
 - docs: OVERSTORY-APPS-R038
-- observability: OVERSTORY-APPS-R004.1
+- observability: OVERSTORY-APPS-R004.1, OVERSTORY-APPS-R056
 - security-privacy: OVERSTORY-APPS-R041
-- performance: OVERSTORY-APPS-R030.13.1
+- performance: OVERSTORY-APPS-R030.13.1, OVERSTORY-APPS-R056, OVERSTORY-APPS-R058, OVERSTORY-APPS-R059
 - deploy: OVERSTORY-APPS-R050
 - non-goals: OVERSTORY-APPS-R049.1.3
 
@@ -95,11 +110,15 @@ This record compares the graph viewer of a lakehouse ontology tool with the rows
 
 - D-6: R004.7.6 states the specified link from a proposal to its authorized traces. The engine serves no proposal-to-trace join, so the panel shows trace digests as unavailable until it does.
 - D-7: Bound test paths that name an absent file stay as written, because status is computed. They are the e2e names for R030.10.9, R030.11.6, R030.12.6, R031.2 to R031.4, R031.7, R033.1 to R033.5 and the R005.3 tile test.
+- D-8: Operation names in R056 to R059 are the consumer's reading of the provider rows; a rename by the provider changes the schema pin and the contract, not the row ids.
+- D-9: Latency targets are starting defaults with a recorded receipt, never a gate that blocks without its receipt.
 
 ## Alternatives
 
 - Write one shared failure-mode block for each row group. Rejected: each row has its own failure reasons.
 - Add new refusal codes for the lowercase strings in the workspace rows. Rejected: the gate needs upper-snake codes and the code defines none.
+- Compute the diff and the state at a step in the browser from the event log. Rejected: the producer owns checkpoint state and the browser would hold a second, divergent copy.
+- Hide a closed fact once it is superseded. Rejected: the history of what the system believed is the point of the view.
 
 ## Review
 
