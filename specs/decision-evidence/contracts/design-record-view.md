@@ -1,11 +1,11 @@
 # Design record view
 
-Seam between overstory, arbora and medulla. Owner rows: MEDULLA-CQ-NETWORK-R001.1 to MEDULLA-CQ-NETWORK-R001.3 in medulla and ARBORA-OPS-R995 in arbora.
+Seam between overstory, arbora and medulla. Owner rows: MEDULLA-CQ-NETWORK-R001.1 to MEDULLA-CQ-NETWORK-R001.3 in medulla and ARBORA-OPS-R943 in arbora.
 
 Provider: medulla MEDULLA-CQ-NETWORK-R001.1
 Provider: medulla MEDULLA-CQ-NETWORK-R001.2
 Provider: medulla MEDULLA-CQ-NETWORK-R001.3
-Provider: arbora ARBORA-OPS-R995
+Provider: arbora ARBORA-OPS-R943
 Consumer: overstory OVERSTORY-DECIDE-R012
 Consumer: overstory OVERSTORY-DECIDE-R012.1
 Consumer: overstory OVERSTORY-DECIDE-R012.2
@@ -23,7 +23,7 @@ The view calls the arbora operation `eg.query.UnifiedQuery` three times for one 
 - Each claim with `kind`, `basis`, `phrase`, `receipt_id`, `checker_id`, `toolchain_version`, `check_level` (`receipt_only` or `independently_checked`) and `assumptions`.
 - Each measurement with metric, value, unit, sample count and device digest.
 
-The view writes nothing. An approval of a design or a deployment goes through arbora (ARBORA-OPS-R995), and this view has no control for it.
+The view writes nothing. An approval of a design or a deployment goes through arbora (ARBORA-OPS-R943), and this view has no control for it.
 
 ## Refusal codes
 
