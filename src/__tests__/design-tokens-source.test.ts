@@ -185,10 +185,19 @@ describe('canonical design-token source (OVERSTORY-DESIGN-R015)', () => {
       }
     }
     for (let index = 1; index <= 7; index += 1) expect(literal.has(`series-${index}`)).toBe(true)
-    for (const name of ['dur-instant', 'dur-base', 'dur-slow', 'dur-draw', 'dur-scene', 'motion-feature', 'motion-stagger']) {
+    for (const name of [
+      'dur-instant',
+      'dur-base',
+      'dur-slow',
+      'dur-draw',
+      'dur-scene',
+      'motion-feature',
+      'motion-stagger',
+    ]) {
       expect(model.motion?.[name], name).toBeDefined()
     }
-    for (const name of ['ease-out', 'ease-in-out', 'ease-spring', 'ease-draw']) expect(model.motion?.[name]?.$type).toBe('cubicBezier')
+    for (const name of ['ease-out', 'ease-in-out', 'ease-spring', 'ease-draw'])
+      expect(model.motion?.[name]?.$type).toBe('cubicBezier')
   })
 
   // spec: OVERSTORY-DESIGN-R015.2
