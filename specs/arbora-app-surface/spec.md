@@ -33,6 +33,10 @@ A user inspects a run's harness configuration, context use, cost and termination
 1. Given a run whose producer reports context overflow, When the user opens the run view, Then the view shows the overflow label and not a generic failure.
 2. Given an absent or refused run operation, When the user opens the run view, Then the view reads not available and shows no zero.
 3. Given an unauthorized graph edit, When the user saves a node, Then the engine refuses it, the node stays unchanged and the verdict is shown.
+4. Given a run with 64 retained revisions, When the user opens the Revisions tab and steps with the arrow keys, Then each revision's state shows and a diff of two revisions lists the changed values (OVERSTORY-APPS-R056).
+5. Given a revision and a JSON merge patch, When the user confirms the fork preview, Then a new run opens with its first event, and a patch that is not valid JSON sends no request (OVERSTORY-APPS-R057).
+6. Given a suspended run that needs a value, When the user submits the generated form, Then the run resumes, and a refused value shows inline with the item kept (OVERSTORY-APPS-R058).
+7. Given an entity with superseded facts, When the user moves the as-of sliders, Then closed intervals stay drawn and a fact opens its source span in one click (OVERSTORY-APPS-R059).
 
 ### User Story 3 - Work, explore and operate from one workspace (Priority: P2)
 
@@ -67,6 +71,10 @@ A user moves between Work, Explore and Operate contexts, reads memory files with
 | OVERSTORY-APPS-R042 | Markets consumes the contract without duplicating scanner/chart or gateway wiring in the shell | OVERSTORY-R003, OVERSTORY-APPS-R001 | First-consumer integration test |
 | OVERSTORY-APPS-R043 | Storage and consent keys are unchanged by the rebrand, so legacy browser state stays valid. Any future key change expires or migrates it with explicit renewed consent | OVERSTORY-APPS-R003 | Browser test |
 | OVERSTORY-APPS-R044 | App navigation works with keyboard, touch, reduced motion and mobile/desktop layouts and has loading, unavailable and denied states | OVERSTORY-APPS-R001 | E2E accessibility suite |
+| OVERSTORY-APPS-R056 | A run's retained checkpoint revisions, the state at a revision and the diff of two revisions are inspectable in the run view. | R004.2, ARBORA-A2A-R028 | Latency receipts and panel tests |
+| OVERSTORY-APPS-R057 | A revision forks into a new run through a preview of the patch and effects, and a patch that is not valid JSON never reaches the server. | R056, ARBORA-A2A-R029 | Dialog tests and latency receipts |
+| OVERSTORY-APPS-R058 | An inbox lists suspended runs and approvals, builds a value form from the node's schema and resumes with a value. | ARBORA-A2A-R030 | Inbox tests and latency receipts |
+| OVERSTORY-APPS-R059 | An entity's facts show on valid-time and transaction-time axes with as-of sliders, closed intervals kept, and a one-click episode span. | R055 | Timeline tests and latency receipts |
 
 Operator decision: only front-end-facing items carry the Arbora name; the repository, package and runtime identifiers stay `overstory`, an Arbora component. Public examples and setup instructions must use portable addresses and credentials supplied by a contributor, never a private service or inventory. The shell must not receive a service bearer in JavaScript.
 
@@ -138,3 +146,7 @@ successful branch. Completed-child continuation remains a separate workflow.
 ### Canonical Work task reads
 
 R049.1.3 task list/detail reads use `agents.tasks.list` and `agents.tasks.get` through the canonical browser operation transport. The bounded first page validates the `tasks` and opaque `nextCursor` envelope; it is not a full task census. Task, context and run references remain distinct provider values. Refusal, malformed responses and mismatched task identity never fall back to legacy session routes. Cancellation and technical traces are outside this read-only migration. Installed canonical browser acceptance remains pending; synthetic transport tests do not qualify it.
+
+## Run time-travel, fork, inbox and memory timeline
+
+OVERSTORY-APPS-R056 to OVERSTORY-APPS-R059 add four views that let a person rewind a run, branch it, answer what it waits for and read an entity's history. Each view reads and writes only through served arbora operations: the checkpoint, fork and resume operations of ARBORA-A2A-R028 to ARBORA-A2A-R030 and the served memory operations. A missing operation reads not available and never an empty or invented result. Closed intervals of a fact are drawn and never removed. Each row carries its measured latency targets as starting defaults and records a receipt with the number, the unit, the fixture and the hardware class.
