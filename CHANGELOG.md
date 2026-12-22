@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.2.0] - 2026-12-18
 
+### Added
+- An earth page: a globe over the served world data, with bundled public-domain imagery and no third-party tile host.
+- Knowledge pages compare retrieval quality, search bookmarks and lay gallery items out by embedding.
+- The graph view follows live changes, expands neighborhoods with animation and draws engine overlays.
+- Dashboards can be saved, shared and browsed, with map, pie, graph, scatter and line panels.
+- Host logs open from the signed-in session, and the workspace has saved views, recents, a shortcut sheet and Undo.
+- The design tokens carry the biome palette and the feature-motion scale. They also ship as the `@knuckles-team/arbora-design-tokens` package.
+
+### Changed
+- Arbora City comes from the `@knuckles-team/arbora-city` package.
+- Pages reserve their space, so no screen shifts while data loads.
+
+### Fixed
+- An identity change ends every live stream and clears the state of other tabs. Drafts stay.
+- Text contrast and accessible names meet the accessibility checks on every screen.
+- A release rebuilds from its commit with identical bytes.
+
 ## [3.1.1] - 2026-11-20
 
 ### Fixed
