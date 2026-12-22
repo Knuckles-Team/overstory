@@ -18,3 +18,8 @@ Producer first.
 - [x] T014 OVERSTORY-DASH-R014 Accessible and themed panels. Touches `src/components/dashboards/ChartSvg.tsx`.
 - [x] T015 OVERSTORY-DASH-R015 Dashboards route wiring. Touches `src/lib/nav-registry.ts`.
 - [x] T016 OVERSTORY-DASH-R016 Catalog browse and search page. Touches `src/components/dashboards/CatalogPage.tsx`.
+- [ ] T017 [US1] OVERSTORY-DASH-R017 Show the running agents.
+  - Files: new: `src/components/dashboards/FleetPanel.tsx`, new: `src/components/dashboards/__tests__/FleetPanel.test.tsx`.
+  - Outcome: The test must show three agents, use each control once, and show an empty fleet, a refusal and a gateway that does not answer.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest src/components/dashboards/__tests__/FleetPanel.test.tsx::shows every agent once and controls it by one call -q`.

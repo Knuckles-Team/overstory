@@ -49,6 +49,14 @@ No unknowns. The caller chain, shape and test of every row come from the current
 
 ## Phase 1: Design
 
+- **Owner**: overstory owns the panels and their view state; arbora owns every read and every control.
+- **Cohesion**: a new panel type is one component and one entry in the panel registry.
+- **Dependency direction**: a panel depends on the shared arbora client; the client depends on no panel.
+- **Interface depth**: a panel takes its document entry and returns a view; the query runners stay behind one function.
+- **Special cases**: an empty answer, a refusal and a missing gateway are three states of the present status message.
+- **State**: the document and the view state; a served state is read again and never kept.
+- **Environment**: none; the panels read no setting of the host.
+
 The design keeps queries and storage in arbora and the document, rendering and tools in the browser. The sections below keep the existing design notes.
 
 ### OVERSTORY-DASH architecture
@@ -125,4 +133,5 @@ Entry point: the browser opens `/data-dashboards`; `ROUTES` (src/lib/nav-registr
 
 ## Cross-repo seams
 
-None. Arbora owns the dashboard operations (ARBORA-OPS-R861) and the catalog operations; overstory consumes them through the shared client in src/lib/arbora-api.
+Arbora owns the dashboard operations (ARBORA-OPS-R861) and the catalog operations; overstory consumes them through the shared client in src/lib/arbora-api.
+- Seam: running agents: `ARBORA-CAPACITY-R755`, `ARBORA-CAPACITY-R756`. Contract: [running-agents.md](contracts/running-agents.md).
