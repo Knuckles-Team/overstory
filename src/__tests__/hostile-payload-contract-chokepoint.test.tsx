@@ -17,7 +17,7 @@ import { stubFetch, expectSurvives, HOSTILE_FIXTURES } from './hostile-payload-c
  * call site that only needed the underlying `api.ts` method to actually
  * THROW on a bad shape instead of silently resolving with one. See
  * `src/lib/api.ts`'s `getValidated`/`getFleetHealth`/`listWorkflows`/
- * `getUsageSummary`/`listSpecs`/`listPlans`/`listOntologyActions` and
+ * `getUsageSummary`/`listOntologyActions` and
  * `src/lib/admin-api.ts`'s `fetchCodeInstances` for the validated call sites.
  *
  * Landed as its own batch (queue candidate) because it depends on nothing but
