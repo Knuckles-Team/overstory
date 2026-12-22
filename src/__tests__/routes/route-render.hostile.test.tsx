@@ -42,18 +42,38 @@
  * contract can't carry; `render-route.tsx` special-cases it.
  */
 import { lazy } from 'react'
-import { describe, expect, it, beforeEach, afterEach } from 'vitest'
-import { cleanup, waitFor } from '@testing-library/react'
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
+import { cleanup, screen } from '@testing-library/react'
 import { loadCesium } from '@/apps/earth/cesiumLoader'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { ROUTES } from './route-source'
 import { HOSTILE_FIXTURES, MOBILE_FIXTURE_IDS } from './hostile-fixtures'
 import { renderRoute, setViewport, flush, clearLeakedIntervals, DESKTOP_WIDTH, MOBILE_WIDTH } from './render-route'
 import { isKnownBroken, KNOWN_BROKEN_ROUTES, type Viewport } from './baseline'
 
-// The earth page loads the whole CesiumJS engine. Load it with this file: loaded inside the first test that mounts
-// the page, it took 15 s of that test's 5 s budget on a busy runner, and a mount checked before the engine arrives
-// proves nothing about the page.
+// Load the code of every page with this file, before the first test. The first mount of a page imports its modules, and
+// some pages import more once they are mounted: the chat page its conversation, the earth page a whole engine. On a busy
+// runner that took longer than a test may last, and a mount checked before the page's code arrives proves nothing.
+// The glob takes every component, so a page cannot be forgotten; the mounts below prove it for each route.
+const components = import.meta.glob([
+  '/src/**/*.tsx',
+  '!/src/main.tsx',
+  '!/src/**/__tests__/**',
+  '!/src/**/*.test.tsx',
+])
+for (const load of Object.values(components)) await load()
 if (!(await loadCesium())) throw new Error('the CesiumJS engine did not load')
+
+setViewport(DESKTOP_WIDTH)
+HOSTILE_FIXTURES.find((fixture) => fixture.id === 'empty-array')!.installFetch()
+for (const route of ROUTES) {
+  const mounted = renderRoute(route)
+  await flush()
+  if (screen.queryByTestId('route-suspense-fallback')) throw new Error(`the code of route "${route.id}" did not load`)
+  mounted.cleanupQueryClient()
+  cleanup()
+  clearLeakedIntervals()
+}
 
 // See render-route.tsx's `clearLeakedIntervals` doc comment: several views
 // leak a polling `setInterval`; force-clearing it after every test is what
@@ -200,17 +220,20 @@ describe('route registry coverage', () => {
           },
         })),
       }
+      const didCatch = vi.spyOn(ErrorBoundary.prototype, 'componentDidCatch')
+      const caught = new Promise<void>((resolve) => {
+        didCatch.mockImplementation(() => {
+          resolve()
+        })
+      })
       const result = renderRoute(route)
       try {
-        // The lazy resolve -> re-render -> ErrorBoundary commit chain has no fixed length, so wait for the
-        // fallback itself, inside this test's budget. A census that cannot detect a throw still fails here.
-        await waitFor(
-          () => {
-            expect(result.tripped(), 'the injected throwing view never tripped the real ErrorBoundary').toBe(true)
-          },
-          { timeout: HOSTILE_MATRIX_TEST_TIMEOUT_MS - 1_000 },
-        )
+        // The boundary reports the catch itself, so nothing here depends on how long the commit takes. A census that
+        // cannot detect a throw never gets the report and fails at this test's limit.
+        await caught
+        expect(result.tripped(), 'the injected throwing view never tripped the real ErrorBoundary').toBe(true)
       } finally {
+        didCatch.mockRestore()
         result.cleanupQueryClient()
       }
     },
