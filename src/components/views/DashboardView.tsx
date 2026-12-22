@@ -107,7 +107,7 @@ function ServiceCard({
   const running = RUNNING_STATES.has(service.state.toLowerCase())
   return (
     <article
-      aria-label={`Service ${service.id}`}
+      aria-label={`Service ${service.title}`}
       className="rounded-xl border widget-card bg-card/50 backdrop-blur-md hover:bg-card/80 hover:border-primary/20"
     >
       <button
@@ -119,7 +119,7 @@ function ServiceCard({
         }}
       >
         <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
-          <span className="text-sm font-semibold">{service.id}</span>
+          <span className="text-sm font-semibold">{service.title}</span>
           <span className="text-xs text-muted-foreground">
             {service.state}
             {service.tools !== null && ` · ${String(service.tools)} tools`}
@@ -143,16 +143,22 @@ interface ServiceGroup {
   services: ServiceSummary[]
 }
 
-/** Running services first, then the others under the state arbora reports. */
+const OTHER = 'Other'
+
+/** One group per category that the connectors state; those without one come last. */
 export function groupServices(services: ServiceSummary[]): ServiceGroup[] {
   const groups = new Map<string, ServiceSummary[]>()
   for (const service of services) {
-    const name = RUNNING_STATES.has(service.state.toLowerCase()) ? 'running' : service.state
+    const name = service.category ?? OTHER
     groups.set(name, [...(groups.get(name) ?? []), service])
   }
   return [...groups]
     .map(([name, members]) => ({ name, services: members }))
-    .sort((a, b) => Number(b.name === 'running') - Number(a.name === 'running') || a.name.localeCompare(b.name))
+    .sort((a, b) => Number(a.name === OTHER) - Number(b.name === OTHER) || a.name.localeCompare(b.name))
+}
+
+function matches(service: ServiceSummary, wanted: string): boolean {
+  return [service.title, service.id, service.category ?? ''].some((text) => text.toLowerCase().includes(wanted))
 }
 
 const COLUMN_CLASSES: Record<number, string> = {
@@ -255,7 +261,7 @@ export default function DashboardView() {
 
   const services = data ?? []
   const wanted = search.trim().toLowerCase()
-  const groups = groupServices(services.filter((service) => service.id.toLowerCase().includes(wanted)))
+  const groups = groupServices(services.filter((service) => matches(service, wanted)))
 
   return (
     <div className="flex h-full flex-col overflow-hidden">

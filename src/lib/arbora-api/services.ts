@@ -10,6 +10,9 @@ export type WidgetValue = string | number | boolean
 
 export interface ServiceSummary {
   id: string
+  /** The connector's own title, or its server name when it states none. */
+  title: string
+  category: string | null
   state: string
   tools: number | null
   restarts: number | null
@@ -22,17 +25,19 @@ export interface ServiceWidget {
   fetchedAt: string
 }
 
-/** Every connector arbora runs, sorted by name. */
+/** Every connector arbora runs, sorted by title. */
 export async function listServices(signal?: AbortSignal): Promise<ServiceSummary[]> {
   const status = await operateApi.status(signal)
   return Object.entries(status.value.children)
     .map(([id, child]) => ({
       id,
+      title: child.title ?? id,
+      category: child.category ?? null,
       state: child.state,
       tools: child.mounted_tools ?? null,
       restarts: child.restart_count ?? null,
     }))
-    .sort((a, b) => a.id.localeCompare(b.id))
+    .sort((a, b) => a.title.localeCompare(b.title))
 }
 
 const widgetSchema = z

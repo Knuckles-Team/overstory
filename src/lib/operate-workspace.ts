@@ -97,6 +97,9 @@ export const FleetStatusSchema = z.object({
         mounted_tools: count.optional(),
         in_flight: count.optional(),
         queued: count.optional(),
+        // What the connector states of itself; null when it states nothing.
+        title: z.string().max(128).nullish(),
+        category: z.string().max(128).nullish(),
       }),
     ),
   }),

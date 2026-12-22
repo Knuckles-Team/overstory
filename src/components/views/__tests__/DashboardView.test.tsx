@@ -75,8 +75,8 @@ function renderDashboard() {
 
 beforeEach(() => {
   children = {
-    'uptime-mcp': { state: 'up', mounted_tools: 4, restart_count: 2 },
-    records: { state: 'up' },
+    'uptime-mcp': { state: 'up', mounted_tools: 4, restart_count: 2, title: 'Uptime', category: 'Observability' },
+    records: { state: 'up', title: null, category: null },
     archive: { state: 'stopped' },
   }
   widget = () => widgetReply([{ key: 'monitors_up', value: 12 }])
@@ -92,9 +92,10 @@ afterEach(() => vi.unstubAllGlobals())
 describe('the service dashboard reads served operations', () => {
   it('lists every service with its state and reads its figures only when it is opened', async () => {
     renderDashboard()
-    const card = await screen.findByRole('article', { name: 'Service uptime-mcp' })
+    const card = await screen.findByRole('article', { name: 'Service Uptime' })
     expect(card).toHaveTextContent('up · 4 tools · 2 restarts')
     expect(screen.getAllByRole('article')).toHaveLength(3)
+    expect(screen.getByRole('heading', { name: 'Observability' })).toBeVisible()
     expect(calls.some((call) => call.url.endsWith('ecosystem.widgets.read'))).toBe(false)
 
     fireEvent.click(within(card).getByRole('button'))
@@ -157,12 +158,20 @@ describe('the figures of one service', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('The service did not answer (INTERNAL)')
   })
 
-  it('puts running services first', () => {
-    const service = (id: string, state: string) => ({ id, state, tools: null, restarts: null })
-    const groups = groupServices([service('a', 'stopped'), service('b', 'up'), service('c', 'running')])
-    expect(groups.map((group) => [group.name, group.services.length])).toEqual([
-      ['running', 2],
-      ['stopped', 1],
+  it('groups by the stated category and puts connectors without one last', () => {
+    const service = (id: string, category: string | null) => ({
+      id,
+      title: id,
+      category,
+      state: 'up',
+      tools: null,
+      restarts: null,
+    })
+    const groups = groupServices([service('a', null), service('b', 'Security'), service('c', 'Media')])
+    expect(groups.map((group) => [group.name, group.services.map((member) => member.id)])).toEqual([
+      ['Media', ['c']],
+      ['Security', ['b']],
+      ['Other', ['a']],
     ])
   })
 })
