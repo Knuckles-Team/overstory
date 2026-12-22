@@ -35,15 +35,15 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { usePageContextPublisher, type PageContextContribution } from '@/lib/page-context'
 import { buildFileTree, matchingPaths, type FileTreeNode } from '@/lib/file-tree'
-import {
-  deleteWorkspaceFile,
-  fileFailureText,
-  listFolder,
-  readWorkspaceFile,
-  writeWorkspaceFile,
-} from '@/lib/arbora-api/files'
 
-/** One entry of the loaded folders. */
+/**
+ * Metadata about a workspace file.
+ *
+ * The backend `GET /api/enhanced/files` endpoint returns dict records with
+ * `name`, `size`, `modified_iso`, and `is_dir`. Older deployments that only
+ * return `list[str]` are still supported by the normalizer for graceful
+ * upgrades.
+ */
 interface FileEntry {
   name: string
   size?: number
@@ -51,7 +51,18 @@ interface FileEntry {
   isDir?: boolean
 }
 
-/** The editor offers text editing for these files only. */
+/**
+ * Error payload shape for `FastAPI` HTTP errors.
+ */
+interface ErrorResponse {
+  detail?: string
+}
+
+/**
+ * The backend restricts `PUT /api/enhanced/files/{filename}` to `.md` and
+ * `.json` files. We enforce the same restriction client-side so the user
+ * gets a useful error before round-tripping.
+ */
 const EDITABLE_EXTENSIONS = ['.md', '.json'] as const
 
 function isEditable(filename: string): boolean {
@@ -72,6 +83,55 @@ function formatDate(iso: string | undefined): string {
   } catch {
     return iso
   }
+}
+
+/**
+ * Normalize the backend response into `FileEntry` objects.
+ *
+ * The current backend returns dicts with `name`, `size`, `modified_iso`,
+ * and `is_dir`. Older deployments that return `list[str]` are still
+ * accepted so the UI keeps working during partial upgrades. The legacy
+ * `modified` key (without the `_iso` suffix) is also honored for
+ * deployments that used the unspec'd earlier shape.
+ */
+/** First value among the candidates that is a string, else undefined. */
+function firstString(...vals: unknown[]): string | undefined {
+  for (const v of vals) {
+    if (typeof v === 'string') return v
+  }
+  return undefined
+}
+
+function extractFileRecord(rec: Record<string, unknown>): FileEntry | null {
+  const name = firstString(rec.name, rec.filename)
+  if (!name) return null
+  return {
+    name,
+    size: typeof rec.size === 'number' ? rec.size : undefined,
+    modified: firstString(rec.modified_iso, rec.modified),
+    isDir: typeof rec.is_dir === 'boolean' ? rec.is_dir : undefined,
+  }
+}
+
+function normalizeFileEntry(item: unknown): FileEntry | null {
+  if (typeof item === 'string') return { name: item }
+  if (item && typeof item === 'object') return extractFileRecord(item as Record<string, unknown>)
+  return null
+}
+
+function normalizeFiles(raw: unknown): FileEntry[] {
+  if (!Array.isArray(raw)) return []
+  return raw.map(normalizeFileEntry).filter((f): f is FileEntry => f !== null)
+}
+
+async function extractErrorMessage(res: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await res.json()) as ErrorResponse
+    if (typeof body.detail === 'string') return body.detail
+  } catch {
+    // ignore — response wasn't JSON
+  }
+  return fallback
 }
 
 /** How many children of one directory to mount at once. A directory Collapsible's
@@ -199,11 +259,9 @@ function FileTreeRow({
             <Folder className="size-4 shrink-0 text-muted-foreground" />
           )}
           <span className="truncate text-sm font-medium">{node.segment}</span>
-          {visibleChildren.length > 0 && (
-            <Badge variant="outline" className="ml-auto shrink-0 text-[10px] font-normal">
-              {visibleChildren.length}
-            </Badge>
-          )}
+          <Badge variant="outline" className="ml-auto shrink-0 text-[10px] font-normal">
+            {visibleChildren.length}
+          </Badge>
         </button>
       </CollapsibleTrigger>
       <CollapsibleContent>
@@ -249,7 +307,6 @@ function FileTreeRow({
 
 interface FileTreeAreaProps {
   loading: boolean
-  failure: string | null
   tree: FileTreeNode[]
   visibleRoots: FileTreeNode[]
   previewFile: string | null
@@ -263,7 +320,6 @@ interface FileTreeAreaProps {
 
 function FileTreeArea({
   loading,
-  failure,
   tree,
   visibleRoots,
   previewFile,
@@ -275,12 +331,6 @@ function FileTreeArea({
   onRequestDelete,
 }: FileTreeAreaProps) {
   if (loading) return <p className="text-muted-foreground text-sm">Loading files...</p>
-  if (failure)
-    return (
-      <p className="text-muted-foreground text-sm" role="status">
-        {failure}
-      </p>
-    )
   if (tree.length === 0) return <p className="text-muted-foreground text-sm">No files found.</p>
   if (visibleRoots.length === 0) return <p className="text-muted-foreground text-sm">No files match your search.</p>
   return (
@@ -315,7 +365,6 @@ interface FileListCardProps extends FileTreeAreaProps {
 /** File list card: header actions + search + the file tree. */
 function FileListCard({
   loading,
-  failure,
   tree,
   visibleRoots,
   previewFile,
@@ -370,7 +419,6 @@ function FileListCard({
         <ScrollArea className="h-full pr-4">
           <FileTreeArea
             loading={loading}
-            failure={failure}
             tree={tree}
             visibleRoots={visibleRoots}
             previewFile={previewFile}
@@ -570,7 +618,8 @@ function NewFileDialog({
         <DialogHeader>
           <DialogTitle>New File</DialogTitle>
           <DialogDescription>
-            Create a new workspace file. Only <code>.md</code> and <code>.json</code> files can be written here.
+            Create a new workspace file. Only <code>.md</code> and <code>.json</code> files are supported by the
+            backend writer.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -656,8 +705,6 @@ function DeleteFileDialog({
 
 export default function FilesView() {
   const [files, setFiles] = useState<FileEntry[]>([])
-  const [failure, setFailure] = useState<string | null>(null)
-  const loadedFolders = useRef<Set<string>>(new Set(['']))
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [previewFile, setPreviewFile] = useState<string | null>(null)
@@ -694,7 +741,6 @@ export default function FilesView() {
   // search results from disappearing mid-typing, which matters more here than
   // letting a search-time collapse stick.
   const toggleExpand = useCallback((path: string) => {
-    if (!loadedFolders.current.has(path)) void loadFolder(path)
     setExpandedPaths((prev) => {
       const next = new Set(prev)
       if (next.has(path)) {
@@ -740,71 +786,74 @@ export default function FilesView() {
   )
   usePageContextPublisher(pageContext)
 
-  /** Replace the loaded entries of one folder with what Arbora lists now. */
-  const loadFolder = async (folder: string) => {
-    loadedFolders.current.add(folder)
-    const reply = await listFolder(folder)
-    if (reply.kind !== 'ready') {
-      loadedFolders.current.delete(folder)
-      if (folder === '') setFailure(fileFailureText(reply, 'list the files'))
-      else toast.error(fileFailureText(reply, `open ${folder}`))
-      return
-    }
-    if (folder === '') setFailure(null)
-    const parentOf = (name: string) => name.slice(0, Math.max(name.lastIndexOf('/'), 0))
-    setFiles((previous) => [...previous.filter((entry) => parentOf(entry.name) !== folder), ...reply.result])
-  }
-
-  const fetchFiles = async () => {
-    setLoading(true)
-    await Promise.all(Array.from(loadedFolders.current.add(''), loadFolder))
-    setLoading(false)
-  }
-
   useEffect(() => {
     void fetchFiles()
   }, [])
 
-  const handlePreview = async (filename: string) => {
-    const reply = await readWorkspaceFile(filename)
-    if (reply.kind !== 'ready') {
-      toast.error(fileFailureText(reply, `read ${filename}`))
-      return
+  const fetchFiles = async () => {
+    try {
+      setLoading(true)
+      const res = await fetch('/api/enhanced/files')
+      if (!res.ok) {
+        toast.error(await extractErrorMessage(res, 'Failed to load files'))
+        return
+      }
+      const data = (await res.json()) as unknown
+      setFiles(normalizeFiles(data))
+    } catch (_err) {
+      toast.error('Failed to load files')
+    } finally {
+      setLoading(false)
     }
-    const content = new TextDecoder().decode(reply.result.bytes)
-    setPreviewFile(filename)
-    setPreviewContent(content)
-    setEditBuffer(content)
-    setIsEditing(false)
   }
 
-  const handleDownload = async (filename: string) => {
-    const reply = await readWorkspaceFile(filename)
-    if (reply.kind !== 'ready') {
-      toast.error(fileFailureText(reply, `download ${filename}`))
-      return
+  const handlePreview = async (filename: string) => {
+    try {
+      const res = await fetch(`/api/enhanced/files/${filename}`)
+      if (!res.ok) {
+        toast.error(await extractErrorMessage(res, 'Failed to load file preview'))
+        return
+      }
+      const data = (await res.json()) as { content?: string }
+      setPreviewFile(filename)
+      setPreviewContent(data.content ?? '')
+      setEditBuffer(data.content ?? '')
+      setIsEditing(false)
+    } catch (_err) {
+      toast.error('Failed to load file preview')
     }
-    const url = URL.createObjectURL(new Blob([reply.result.bytes], { type: reply.result.mediaType }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename.slice(filename.lastIndexOf('/') + 1)
-    link.click()
-    URL.revokeObjectURL(url)
+  }
+
+  const handleDownload = (filename: string) => {
+    window.open(`/api/enhanced/download/${encodeURIComponent(filename)}`, '_blank', 'noopener,noreferrer')
   }
 
   const handleUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-    setUploading(true)
-    const reply = await writeWorkspaceFile(file.name, new Uint8Array(await file.arrayBuffer()))
-    setUploading(false)
-    event.target.value = ''
-    if (reply.kind !== 'ready') {
-      toast.error(fileFailureText(reply, `upload ${file.name}`))
-      return
+    const files = event.target.files
+    if (!files || files.length === 0) return
+
+    const formData = new FormData()
+    formData.append('file', files[0])
+
+    try {
+      setUploading(true)
+      const res = await fetch('/api/enhanced/upload', {
+        method: 'POST',
+        body: formData,
+      })
+      if (!res.ok) {
+        toast.error(await extractErrorMessage(res, 'Failed to upload file'))
+        return
+      }
+      const data = (await res.json()) as { filename?: string }
+      toast.success(`Uploaded ${data.filename ?? files[0].name}`)
+      void fetchFiles()
+    } catch (_err) {
+      toast.error('Failed to upload file')
+    } finally {
+      setUploading(false)
+      event.target.value = ''
     }
-    toast.success(`Uploaded ${file.name}`)
-    void fetchFiles()
   }
 
   const saveFileContent = async (filename: string, content: string): Promise<boolean> => {
@@ -812,15 +861,25 @@ export default function FilesView() {
       toast.error('Only .md and .json files can be saved via the editor')
       return false
     }
-    setSaving(true)
-    const reply = await writeWorkspaceFile(filename, content)
-    setSaving(false)
-    if (reply.kind !== 'ready') {
-      toast.error(fileFailureText(reply, `save ${filename}`))
+    try {
+      setSaving(true)
+      const res = await fetch(`/api/enhanced/files/${filename}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+      })
+      if (!res.ok) {
+        toast.error(await extractErrorMessage(res, 'Failed to save file'))
+        return false
+      }
+      toast.success(`Saved ${filename}`)
+      return true
+    } catch (_err) {
+      toast.error('Failed to save file')
       return false
+    } finally {
+      setSaving(false)
     }
-    toast.success(`Saved ${filename}`)
-    return true
   }
 
   const handleSaveEdit = async () => {
@@ -856,22 +915,34 @@ export default function FilesView() {
   const handleConfirmDelete = async () => {
     if (!deleteCandidate) return
     const filename = deleteCandidate
-    setDeleting(true)
-    const reply = await deleteWorkspaceFile(filename)
-    setDeleting(false)
-    if (reply.kind !== 'ready') {
-      toast.error(fileFailureText(reply, `delete ${filename}`))
-      return
+    try {
+      setDeleting(true)
+      const res = await fetch(`/api/enhanced/files/${filename}`, {
+        method: 'DELETE',
+      })
+      if (!res.ok) {
+        toast.error(await extractErrorMessage(res, 'Failed to delete file'))
+        return
+      }
+      const body = (await res.json()) as { status?: string; detail?: string }
+      if (body.status !== 'ok') {
+        toast.error(body.detail ?? 'Failed to delete file')
+        return
+      }
+      setFiles((prev) => prev.filter((f) => f.name !== filename))
+      if (previewFile === filename) {
+        setPreviewFile(null)
+        setPreviewContent('')
+        setEditBuffer('')
+        setIsEditing(false)
+      }
+      toast.success(`Deleted ${filename}`)
+      setDeleteCandidate(null)
+    } catch (_err) {
+      toast.error('Failed to delete file')
+    } finally {
+      setDeleting(false)
     }
-    setFiles((prev) => prev.filter((f) => f.name !== filename))
-    if (previewFile === filename) {
-      setPreviewFile(null)
-      setPreviewContent('')
-      setEditBuffer('')
-      setIsEditing(false)
-    }
-    toast.success(`Deleted ${filename}`)
-    setDeleteCandidate(null)
   }
 
   return (
@@ -887,7 +958,6 @@ export default function FilesView() {
 
       <FileListCard
         loading={loading}
-        failure={failure}
         tree={tree}
         visibleRoots={visibleRoots}
         previewFile={previewFile}
@@ -897,9 +967,7 @@ export default function FilesView() {
         onSelectFile={(path) => {
           void handlePreview(path)
         }}
-        onDownloadFile={(path) => {
-          void handleDownload(path)
-        }}
+        onDownloadFile={handleDownload}
         onRequestDelete={(path) => {
           setDeleteCandidate(path)
         }}
@@ -931,9 +999,7 @@ export default function FilesView() {
         onStartEdit={() => {
           setIsEditing(true)
         }}
-        onDownload={(path) => {
-          void handleDownload(path)
-        }}
+        onDownload={handleDownload}
         onEditBufferChange={setEditBuffer}
       />
 
