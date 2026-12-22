@@ -10,13 +10,12 @@
 import { z } from 'zod'
 import type {
   CapabilityItem,
-  SavedWorkflow,
   WorkflowCapabilities,
   WorkflowCanvas,
-  WorkflowRunResult,
 } from './workflow'
 import type { OntologySchemaGraph } from '@/components/knowledge-graph/GraphAdapter'
 import { ApiError, validateShape, looseArray } from './api-validation'
+import { createServedWorkflow, listServedWorkflows, runServedWorkflow } from './arbora-api/workflows'
 import {
   usageSummarySchema,
   usageBreakdownSchema,
@@ -598,10 +597,9 @@ class ApiClient {
   // saved.length / saved.map on a non-array response)
   listWorkflowCapabilities = () =>
     this.getValidated('/api/enhanced/workflows/capabilities', workflowCapabilitiesSchema)
-  listWorkflows = () => this.getValidated('/api/enhanced/workflows', looseArray(savedWorkflowSchema))
-  saveWorkflow = (payload: SaveWorkflowPayload) =>
-    this.post<{ id: string; saved: boolean }>('/api/enhanced/workflows', payload)
-  runWorkflow = (id: string) => this.post<WorkflowRunResult>(`/api/enhanced/workflows/${encodeURIComponent(id)}/run`)
+  listWorkflows = () => listServedWorkflows()
+  saveWorkflow = (payload: SaveWorkflowPayload) => createServedWorkflow(payload)
+  runWorkflow = (id: string) => runServedWorkflow(id)
 
   // -------------------------------------------------------------------------
   // Ontology metadata (KG-2.38 / KG-2.47) — registry surfaces.
@@ -1087,13 +1085,6 @@ const workflowCapabilitiesSchema: z.ZodType<WorkflowCapabilities> = z.object({
   agents: looseArray(capabilityItemSchema),
   tools: looseArray(capabilityItemSchema),
   skills: looseArray(capabilityItemSchema),
-})
-const savedWorkflowSchema: z.ZodType<SavedWorkflow> = z.object({
-  id: z.string(),
-  name: z.string(),
-  steps: looseArray(z.string()),
-  orchestrates: looseArray(z.string()),
-  canvas: z.unknown().optional().nullable() as z.ZodType<WorkflowCanvas | null | undefined>,
 })
 
 // Fleet supervisory plane (D-WUI-11 — FleetView: Object.entries(health.domains) on an

@@ -10,6 +10,7 @@ import {
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { ApiError } from '@/lib/api-validation'
+import { WorkflowFormError } from '@/lib/arbora-api/workflows'
 import {
   toWorkflowSpec,
   validateCapabilities,
@@ -24,6 +25,7 @@ import type { PaletteDragPayload } from './NodePalette'
 
 type Resource<T> = { state: 'loading' } | { state: 'ready'; data: T } | { state: 'error'; message: string }
 function failure(error: unknown, resource: string): string {
+  if (error instanceof WorkflowFormError) return error.message
   if (error instanceof ApiError && [401, 403].includes(error.status)) return `${resource} access was refused.`
   if (error instanceof ApiError && [404, 501].includes(error.status))
     return `${resource} are unavailable on this backend.`
