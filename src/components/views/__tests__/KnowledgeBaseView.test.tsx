@@ -7,8 +7,7 @@ import { readKbArticles } from '@/lib/arbora-api/kb'
 vi.mock('@/lib/arbora-api/kb', () => ({ readKbArticles: vi.fn() }))
 
 const article = { id: 'a1', title: 'Test Article', summary: 'A summary', body: 'The body', tags: ['Testing'] }
-const ready = (articles: (typeof article)[]) =>
-  ({ kind: 'ready' as const, result: { articles, truncated: false } })
+const ready = (articles: (typeof article)[]) => ({ kind: 'ready' as const, result: { articles, truncated: false } })
 
 describe('KnowledgeBaseView', () => {
   beforeEach(() => {

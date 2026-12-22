@@ -157,7 +157,14 @@ export default function SchedulingView() {
             </Button>
           </div>
         </CardHeader>
-        <CardContent>{body((calendar) => <Calendar days={days} calendar={calendar} />, 'Scheduled tasks')}</CardContent>
+        <CardContent>
+          {body(
+            (calendar) => (
+              <Calendar days={days} calendar={calendar} />
+            ),
+            'Scheduled tasks',
+          )}
+        </CardContent>
       </Card>
 
       <Card>
@@ -180,7 +187,14 @@ export default function SchedulingView() {
             Refresh
           </Button>
         </CardHeader>
-        <CardContent>{body((calendar) => <History calendar={calendar} />, 'Run history')}</CardContent>
+        <CardContent>
+          {body(
+            (calendar) => (
+              <History calendar={calendar} />
+            ),
+            'Run history',
+          )}
+        </CardContent>
       </Card>
     </div>
   )

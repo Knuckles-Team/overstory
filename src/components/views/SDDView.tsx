@@ -77,9 +77,7 @@ function DocumentsTab({ kind, what, revision }: { kind: SddKind; what: string; r
     return <p className="text-center text-muted-foreground py-8">No documents found.</p>
   return (
     <div className="space-y-2">
-      {reply.result.truncated && (
-        <p className="text-sm text-muted-foreground">Only part of the documents is shown.</p>
-      )}
+      {reply.result.truncated && <p className="text-sm text-muted-foreground">Only part of the documents is shown.</p>}
       <DocumentList documents={reply.result.documents} />
     </div>
   )

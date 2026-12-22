@@ -103,7 +103,9 @@ export default function ConfigurationView() {
             <SettingsIcon className="size-6 text-primary" />
             Settings
           </h2>
-          <p className="text-sm text-muted-foreground">What this deployment runs with. Settings are changed on the host.</p>
+          <p className="text-sm text-muted-foreground">
+            What this deployment runs with. Settings are changed on the host.
+          </p>
         </div>
         <div className="flex gap-2">
           <Button

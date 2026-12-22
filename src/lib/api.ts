@@ -8,11 +8,7 @@
  */
 
 import { z } from 'zod'
-import type {
-  CapabilityItem,
-  WorkflowCapabilities,
-  WorkflowCanvas,
-} from './workflow'
+import type { CapabilityItem, WorkflowCapabilities, WorkflowCanvas } from './workflow'
 import type { OntologySchemaGraph } from '@/components/knowledge-graph/GraphAdapter'
 import { ApiError, validateShape, looseArray } from './api-validation'
 import { createServedWorkflow, listServedWorkflows, runServedWorkflow } from './arbora-api/workflows'
