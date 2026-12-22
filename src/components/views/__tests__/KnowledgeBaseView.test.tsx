@@ -1,127 +1,45 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import KnowledgeBaseView from '@/components/views/KnowledgeBaseView'
-import { api } from '@/lib/api'
-import { renderWithProviders, mockKnowledgeBase, mockArticle } from '@/__tests__/fixtures'
+import { renderWithProviders } from '@/__tests__/fixtures'
+import { readKbArticles } from '@/lib/arbora-api/kb'
 
-// Mock API calls. The component imports the `api` instance from '@/lib/api',
-// so the factory must expose an `api` object carrying the spied methods.
-vi.mock('@/lib/api', () => ({
-  api: {
-    listKnowledgeBases: vi.fn(() => Promise.resolve([mockKnowledgeBase])),
-    searchKnowledgeBase: vi.fn(() => Promise.resolve([mockArticle])),
-    getKBArticle: vi.fn(() => Promise.resolve(mockArticle)),
-  },
-}))
+vi.mock('@/lib/arbora-api/kb', () => ({ readKbArticles: vi.fn() }))
 
-describe('KnowledgeBaseView Component', () => {
+const article = { id: 'a1', title: 'Test Article', summary: 'A summary', body: 'The body', tags: ['Testing'] }
+const ready = (articles: (typeof article)[]) =>
+  ({ kind: 'ready' as const, result: { articles, truncated: false } })
+
+describe('KnowledgeBaseView', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.mocked(readKbArticles).mockReset()
+    vi.mocked(readKbArticles).mockResolvedValue(ready([article]))
   })
 
-  it('renders knowledge base list correctly', async () => {
-    renderWithProviders(<KnowledgeBaseView />)
-
-    await waitFor(() => {
-      expect(screen.getByText('Test Knowledge Base')).toBeInTheDocument()
-      expect(screen.getByText('10')).toBeInTheDocument() // article count
-    })
-  })
-
-  it('offers no ingest action', async () => {
-    renderWithProviders(<KnowledgeBaseView />)
-
-    await waitFor(() => {
-      expect(screen.getByText('Test Knowledge Base')).toBeInTheDocument()
-    })
-    expect(screen.queryByRole('button', { name: /ingest knowledge base/i })).toBeNull()
-  })
-
-  it('displays articles tab when KB is selected', async () => {
+  // spec: OVERSTORY-API-R012.8
+  it('lists the served articles and opens one', async () => {
     const { user } = renderWithProviders(<KnowledgeBaseView />)
-
-    await waitFor(() => {
-      expect(screen.getByText('Test Knowledge Base')).toBeInTheDocument()
-    })
-
-    // Click on KB
-    await user.click(screen.getByText('Test Knowledge Base'))
-
-    // "Articles" is both a tab and a card stat label; target the tab.
-    await waitFor(() => {
-      expect(screen.getByRole('tab', { name: 'Articles' })).toBeInTheDocument()
-    })
-
-    await user.click(screen.getByRole('tab', { name: 'Articles' }))
-
-    await waitFor(() => {
-      expect(screen.getByText('Test Article')).toBeInTheDocument()
-    })
+    await user.click(await screen.findByRole('button', { name: 'Test Article' }))
+    expect(screen.getByText('The body')).toBeInTheDocument()
   })
 
-  it('offers no health tab', async () => {
-    renderWithProviders(<KnowledgeBaseView />)
-
-    await waitFor(() => {
-      expect(screen.getByText('Test Knowledge Base')).toBeInTheDocument()
-    })
-    expect(screen.queryByRole('tab', { name: 'Health' })).toBeNull()
-  })
-
-  it('shows loading state initially', () => {
-    renderWithProviders(<KnowledgeBaseView />)
-
-    expect(screen.getByText(/loading/i) || screen.queryByText(/loading/i)).toBeDefined()
-  })
-
-  it('handles empty knowledge bases gracefully', async () => {
-    // Drive the real data path: KnowledgeBaseView lists via fetch('/api/enhanced/kb/list').
-    vi.mocked(api).listKnowledgeBases.mockResolvedValueOnce([])
-    global.fetch = vi.fn(() =>
-      Promise.resolve({
-        ok: true,
-        status: 200,
-        json: () => Promise.resolve([]),
-        text: () => Promise.resolve('[]'),
-      } as unknown as Response),
-    ) as unknown as typeof fetch
-
-    renderWithProviders(<KnowledgeBaseView />)
-
-    await waitFor(() => {
-      expect(screen.getByText('No knowledge bases found')).toBeInTheDocument()
-    })
-  })
-
-  it('filters knowledge bases by search query', async () => {
+  it('searches on the server', async () => {
     const { user } = renderWithProviders(<KnowledgeBaseView />)
-
+    await user.type(screen.getByRole('textbox', { name: 'Search knowledge bases' }), 'graph{Enter}')
     await waitFor(() => {
-      expect(screen.getByText('Test Knowledge Base')).toBeInTheDocument()
-    })
-
-    const searchInput = screen.getByPlaceholderText(/search knowledge bases/i)
-    await user.type(searchInput, 'Test')
-
-    await waitFor(() => {
-      expect(screen.getByText('Test Knowledge Base')).toBeInTheDocument()
+      expect(readKbArticles).toHaveBeenLastCalledWith('graph', expect.anything())
     })
   })
 
-  it('displays concepts tab with concept cards', async () => {
+  it('shows the tags of the articles as concepts', async () => {
     const { user } = renderWithProviders(<KnowledgeBaseView />)
-
-    await waitFor(() => {
-      expect(screen.getByText('Test Knowledge Base')).toBeInTheDocument()
-    })
-
     await user.click(screen.getByRole('tab', { name: 'Concepts' }))
+    expect(await screen.findByText('Testing')).toBeInTheDocument()
+  })
 
-    // With a knowledge base auto-selected and its article loaded, the concepts
-    // tab renders concept cards derived from the article's concepts.
-    await waitFor(() => {
-      expect(screen.getByText('AI')).toBeInTheDocument()
-      expect(screen.getByText('Testing')).toBeInTheDocument()
-    })
+  it('names a denied read instead of showing an empty list', async () => {
+    vi.mocked(readKbArticles).mockResolvedValue({ kind: 'denied', code: 'SCOPE_REQUIRED' })
+    renderWithProviders(<KnowledgeBaseView />)
+    expect(await screen.findByText('Denied.')).toBeInTheDocument()
   })
 })

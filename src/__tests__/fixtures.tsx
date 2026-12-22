@@ -88,15 +88,6 @@ export const mockGraphRelationships = [
   },
 ]
 
-export const mockKnowledgeBase = {
-  id: 'test_kb',
-  name: 'Test Knowledge Base',
-  article_count: 10,
-  topics: ['AI', 'Testing', 'Documentation'],
-  health_status: 'healthy' as const,
-  last_updated: new Date().toISOString(),
-}
-
 export const mockMemoryNode = {
   id: 'mem1',
   content: 'Test memory content',
@@ -104,41 +95,4 @@ export const mockMemoryNode = {
   tags: ['test', 'memory'],
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
-}
-
-export const mockArticle = {
-  id: 'article1',
-  title: 'Test Article',
-  content: 'Article content here',
-  kb_id: 'test_kb',
-  concepts: ['AI', 'Testing'],
-  created_at: new Date().toISOString(),
-}
-
-export const mockSpec = {
-  id: 'spec1',
-  title: 'Test Feature',
-  description: 'Test feature description',
-  user_stories: ['As a user, I want...'],
-  acceptance_criteria: ['Given... When... Then...'],
-  status: 'draft' as const,
-  created_at: new Date().toISOString(),
-}
-
-export const mockPlan = {
-  id: 'plan1',
-  spec_id: 'spec1',
-  technical_approach: 'Test technical approach',
-  status: 'draft' as const,
-  created_at: new Date().toISOString(),
-}
-
-export const mockTask = {
-  id: 'task1',
-  plan_id: 'plan1',
-  title: 'Test Task',
-  description: 'Test task description',
-  dependencies: [],
-  status: 'pending' as const,
-  parallel: false,
 }
