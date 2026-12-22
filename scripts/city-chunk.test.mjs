@@ -83,7 +83,7 @@ function shellChunks(out) {
     if (seen.has(file)) continue
     seen.add(file)
     const code = readFileSync(join(out, file), 'utf8')
-    for (const match of code.matchAll(/(?:^|[;}\s])import\s*(?:[\w${},*\s]+from\s*)?["']\.\/([^"']+\.js)["']/g)) {
+    for (const match of code.matchAll(/(?:^|[;}\s])import\s*(?:[\w${},*\s]+from\s*)?["'`]\.\/([^"'`]+\.js)["'`]/g)) {
       queue.push(`assets/${match[1]}`)
     }
   }
@@ -94,7 +94,6 @@ function shellChunks(out) {
 test('engine_and_three_load_only_in_the_city_chunk', () => {
   const out = builtDist()
   const shell = shellChunks(out)
-  assert.ok(shell.size > 1, 'the entry chunk graph was not found')
   for (const file of shell) {
     const code = readFileSync(join(out, file), 'utf8')
     assert.doesNotMatch(code, /isWebGLRenderer/, `${file} in the shell bundle carries three`)
@@ -103,6 +102,10 @@ test('engine_and_three_load_only_in_the_city_chunk', () => {
   const assets = readdirSync(join(out, 'assets'))
   const page = assets.find((file) => /^CityPage-[\w-]+\.js$/.test(file))
   assert.ok(page, 'no city route chunk in the build')
+  assert.ok(
+    [...shell].some((file) => readFileSync(join(out, file), 'utf8').includes(page)),
+    'the entry chunk graph was not found: no shell chunk names the city route chunk',
+  )
   assert.ok(!shell.has(`assets/${page}`), 'the city route chunk loads with the shell')
   assert.match(readFileSync(join(out, 'assets', page), 'utf8'), /city-scope/, 'the engine is not in the city chunk')
 })
