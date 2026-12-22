@@ -19,4 +19,6 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [ ] T013 [US3] OVERSTORY-CITYHOST-R007 Prove the rollup through its child rows: The city page is cross-origin isolated, and no other page is (rollup).
 - [x] T014 [US4] OVERSTORY-CITYHOST-R008 Implement and bind the test for Hard cutover: the moved code and specs leave overstory.
 - [ ] T016 [US1] OVERSTORY-CITYHOST-R002.1 Implement and bind the test for The kit is fetched at build.
+- [x] T017 [US1] OVERSTORY-CITYHOST-R002.2 Implement and bind the test for The engine's workers and engine files ship with the build.
+- [x] T018 [US3] OVERSTORY-CITYHOST-R007.5 Implement and bind the test for Only the isolated page and worker scripts may compile WebAssembly.
 - [ ] T015 [US1] OVERSTORY-CITYHOST-R009 Implement and bind the test for The host runs the city route against the sandbox Arbora with no mocks.

@@ -9,7 +9,7 @@ The page calls `mountCity` from `@knuckles-team/arbora-city/engine` with an Arbo
 ## Technical Context
 
 - **Language/Version**: TypeScript 6.0 (strict) with React 19 in the browser; Python 3.14 with FastAPI in the host
-- **Primary Dependencies**: `@knuckles-team/arbora-city` ^0.1.1, `three` 0.186, `zod` 4.6, `vite` 8, `vitest` 5, `@playwright/test`; FastAPI and pydantic in the host
+- **Primary Dependencies**: `@knuckles-team/arbora-city` ^0.1.3, `three` 0.186, `zod` 4.6, `vite` 8, `vitest` 5, `@playwright/test`; FastAPI and pydantic in the host
 - **Storage**: N/A: the host caches one catalog read for 60 s in memory
 - **Testing**: Vitest under `src/**/__tests__/`, pytest under `agent/overstory/__tests__/`, node tests under `scripts/`, Playwright under `e2e/`
 - **Target Platform**: Evergreen browsers; the overstory FastAPI host
