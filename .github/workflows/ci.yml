@@ -80,6 +80,8 @@ jobs:
     permissions:
       contents: read
     uses: Knuckles-Team/pipelines/.github/workflows/gates_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
     with:
       config: .config/pre-commit.yaml
       # Tests need the bootstrap below, so the `tests` job owns them.
