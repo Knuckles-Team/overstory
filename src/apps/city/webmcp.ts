@@ -108,14 +108,27 @@ const PerfOutput = z
   .strict()
 
 /**
- * The snapshot in the integers the WebMCP canonical JSON carries. The engine's bulk context
- * (characters, buildings, recent events, scenario state, tick, fires) is left out: it exceeds the
- * WebMCP output budget this schema bounds.
+ * The snapshot in the integers the WebMCP canonical JSON carries. It names each field it reports, so the
+ * engine's bulk context (characters, buildings, events, scene forms) and any field a later engine adds stay
+ * out of the WebMCP output budget this schema bounds.
  */
 function contextOf(state: CitySnapshot): z.infer<typeof SnapshotOutput> {
-  const { speed, clock, day, characters, buildings, recentEvents, scenarioState, tick, burningBuildingIds, ...rest } =
-    state
-  return { ...rest, speedPercent: Math.round(speed * 100), clock: Math.floor(clock), day: Math.floor(day) }
+  return {
+    status: state.status,
+    ...(state.error === undefined ? {} : { error: state.error }),
+    source: state.source,
+    view: state.view,
+    speedPercent: Math.round(state.speed * 100),
+    activity: state.activity,
+    cameraMode: state.cameraMode,
+    clock: Math.floor(state.clock),
+    day: Math.floor(state.day),
+    selection: state.selection,
+    quality: state.quality,
+    seed: state.seed,
+    reducedMotion: state.reducedMotion,
+    scenario: state.scenario,
+  }
 }
 
 /** The perf sample with each figure rounded. */
