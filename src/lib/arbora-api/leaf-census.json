@@ -3648,38 +3648,6 @@
     "evidence": "unavailable"
   },
   {
-    "id": "backend:GET /api/enhanced/cron/calendar",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SchedulingView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/cron/calendar",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/cron/logs",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SchedulingView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/cron/logs",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
     "id": "backend:POST /api/enhanced/upload",
     "kind": "backend-route",
     "parent": null,
