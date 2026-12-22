@@ -88,15 +88,6 @@ export const mockGraphRelationships = [
   },
 ]
 
-export const mockKnowledgeBase = {
-  id: 'test_kb',
-  name: 'Test Knowledge Base',
-  article_count: 10,
-  topics: ['AI', 'Testing', 'Documentation'],
-  health_status: 'healthy' as const,
-  last_updated: new Date().toISOString(),
-}
-
 export const mockMemoryNode = {
   id: 'mem1',
   content: 'Test memory content',
@@ -104,13 +95,4 @@ export const mockMemoryNode = {
   tags: ['test', 'memory'],
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
-}
-
-export const mockArticle = {
-  id: 'article1',
-  title: 'Test Article',
-  content: 'Article content here',
-  kb_id: 'test_kb',
-  concepts: ['AI', 'Testing'],
-  created_at: new Date().toISOString(),
 }

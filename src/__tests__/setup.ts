@@ -13,8 +13,6 @@ import '@testing-library/jest-dom/vitest'
 configure({ asyncUtilTimeout: 5000 })
 import {
   mockMemoryNode,
-  mockKnowledgeBase,
-  mockArticle,
   mockGraphStats,
   mockGraphNodes,
   mockGraphNodeTypes,
@@ -90,10 +88,6 @@ const ROUTE_TABLE: RouteEntry[] = [
     respond: () =>
       jsonResponse({ ok: true, result: { rows: [] }, meta: { registry_digest: 'digest', api_version: 'v1' } }),
   },
-
-  // Knowledge base
-  { match: (p) => p.startsWith('/api/enhanced/kb/list'), respond: () => jsonResponse([mockKnowledgeBase]) },
-  { match: (p) => p.startsWith('/api/enhanced/kb/search'), respond: () => jsonResponse([mockArticle]) },
 ]
 
 function routeFetch(input: RequestInfo | URL): Promise<Response> {

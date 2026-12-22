@@ -557,12 +557,6 @@ class ApiClient {
   getGraphNodes = (type?: string) =>
     this.get<unknown[]>(`/api/enhanced/graph/nodes${type ? `?node_type=${type}` : ''}`)
 
-  // Knowledge Base Methods
-  listKnowledgeBases = () => this.get<unknown[]>('/api/enhanced/kb')
-  searchKnowledgeBase = (id: string, query: string) => this.get<unknown[]>(`/api/enhanced/kb/${id}/search?q=${query}`)
-  getKBArticle = (kbId: string, articleId: string) =>
-    this.get<unknown>(`/api/enhanced/kb/${kbId}/article/${articleId}`)
-
   // Graph Methods
   // Headline totals only. The per-type breakdown is `getGraphNodeTypes()` — a
   // separate, much slower engine-side aggregate that must not be able to hold
