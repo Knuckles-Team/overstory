@@ -112,26 +112,27 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
-      - name: Install Frontend Dependencies
-        run: pnpm install --frozen-lockfile
+      # The candidate is built by this script, smoke-tested and signed off before the tag exists. The same
+      # script here gives the same bytes, so the preflight below accepts an already published candidate and
+      # refuses anything else (OVERSTORY-RELEASE-R001.3).
+      - name: Build the release files from the tagged commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv tool install ./.pipeline-contract
+          export PATH="$(uv tool dir --bin):$PATH"
+          scripts/release_build.sh "${GITHUB_SHA}" release-files
+          # wheel-readiness proves dist/ holds only wheels.
+          mkdir -p dist
+          cp release-files/*.whl dist/
 
-      - name: Build Frontend
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
-        run: pnpm run build
-
-      - name: Build Python distributions
+      - name: Prepare the publication tools
         shell: bash
         run: |
           set -euo pipefail
           uv venv --python 3.14 .venv
           source .venv/bin/activate
-          uv pip install -r requirements.txt || true
           uv pip install --require-hashes -r .pipeline-contract/.github/actions/publish-python-package/twine-requirements.txt
-          # wheel-readiness proves dist/ holds only wheels; the sdist is built
-          # beside it and uploaded with the wheel.
-          uv build --wheel --no-create-gitignore
-          uv build --sdist --out-dir sdist --no-create-gitignore
           BUILD_VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
           {
             echo "BUILD_VERSION=${BUILD_VERSION}"
@@ -148,7 +149,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ github.event.repository.name }}-${{ env.BUILD_VERSION }}
-          path: dist/*.whl
+          path: |
+            release-files/*.whl
+            release-files/*.tar.gz
           if-no-files-found: error
 
       # The shared create-version-release action verifies this proof
@@ -158,7 +161,7 @@ jobs:
 
       - name: Check immutable PyPI artifact state
         id: pypi_preflight
-        run: python3 scripts/release/check_pypi_artifacts.py pyproject.toml dist --github-output "$GITHUB_OUTPUT"
+        run: python3 scripts/release/check_pypi_artifacts.py pyproject.toml release-files --github-output "$GITHUB_OUTPUT"
 
       - name: Publish package when absent
         if: steps.pypi_preflight.outputs.publish == 'true'
@@ -168,9 +171,9 @@ jobs:
           TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
         run: |
           set -euo pipefail
-          if ! .venv/bin/twine upload dist/*.whl sdist/*.tar.gz --verbose; then
+          if ! .venv/bin/twine upload release-files/*.whl release-files/*.tar.gz --verbose; then
             echo "Upload failed; checking whether a concurrent publisher completed the exact release."
-            python3 scripts/release/check_pypi_artifacts.py pyproject.toml dist --expect-existing
+            python3 scripts/release/check_pypi_artifacts.py pyproject.toml release-files --expect-existing
           fi
 
       - name: Create Release

@@ -165,13 +165,13 @@ def test_release_workflow_preflights_and_rechecks_without_skip_existing() -> Non
     assert '--release-intent --repository . --head-sha "${GITHUB_SHA}"' in workflow
     assert "if: needs.release-intent.outputs.release == 'true'" in workflow
     assert (
-        'check_pypi_artifacts.py pyproject.toml dist --github-output "$GITHUB_OUTPUT"'
+        'check_pypi_artifacts.py pyproject.toml release-files --github-output "$GITHUB_OUTPUT"'
         in workflow
     )
     assert "if: steps.pypi_preflight.outputs.publish == 'true'" in workflow
     assert '--expect-existing' in workflow
     assert '--skip-existing' not in workflow
-    assert 'twine upload dist/*.whl sdist/*.tar.gz --verbose' in workflow
+    assert 'twine upload release-files/*.whl release-files/*.tar.gz --verbose' in workflow
     assert 'twine upload dist/* --verbose' not in workflow
     assert (
         'uses: ./.pipeline-contract/.github/actions/create-version-release' in workflow
@@ -203,3 +203,26 @@ def test_release_workflow_preflights_and_rechecks_without_skip_existing() -> Non
         for index in (preflight, upload, release)
     )
     assert '--expect-existing' in steps[upload]['run']
+
+
+# spec: OVERSTORY-RELEASE-R001.3
+def test_the_tag_rebuilds_the_candidate_bytes_and_compares_every_file() -> None:
+    steps = yaml.safe_load(WORKFLOW.read_text(encoding='utf-8'))['jobs']['publish-pypi'][
+        'steps'
+    ]
+    runs = [step.get('run', '') for step in steps]
+    build = next(
+        index
+        for index, run in enumerate(runs)
+        if 'scripts/release_build.sh "${GITHUB_SHA}" release-files' in run
+    )
+    preflight = next(
+        index for index, step in enumerate(steps) if step.get('id') == 'pypi_preflight'
+    )
+    upload = next(index for index, run in enumerate(runs) if 'twine upload' in run)
+    assert build < preflight < upload
+    # One build only: a second one would give the registry bytes nobody tested.
+    assert not any('uv build' in run or 'pnpm run build' in run for run in runs)
+    # The wheel and the sdist are both compared, so a published candidate matches exactly.
+    assert 'pyproject.toml release-files' in runs[preflight]
+    assert 'twine upload release-files/*.whl release-files/*.tar.gz' in runs[upload]
