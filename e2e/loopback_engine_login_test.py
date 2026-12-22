@@ -69,6 +69,10 @@ def test_an_engine_account_signs_in_and_out(tmp_path, browser_half):
         cwd=code,
         env={
             **{name: os.environ[name] for name in allowed if name in os.environ},
+            # The harness composes a part of arbora in its own process, which must
+            # not read the settings of the person who runs this test.
+            'XDG_CONFIG_HOME': str(tmp_path / 'settings'),
+            'XDG_DATA_HOME': str(tmp_path / 'data'),
             'RUNNER_TEMP': str(tmp_path),
             'QUALIFICATION_VAULT_BINARY': vault,
             'QUALIFICATION_BROWSER_SCRIPT': str(browser_half),
