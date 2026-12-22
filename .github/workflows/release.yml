@@ -120,7 +120,8 @@ jobs:
         run: |
           set -euo pipefail
           uv tool install ./.pipeline-contract
-          export PATH="$(uv tool dir --bin):$PATH"
+          tool_bin="$(uv tool dir --bin)"
+          export PATH="$tool_bin:$PATH"
           scripts/release_build.sh "${GITHUB_SHA}" release-files
           # wheel-readiness proves dist/ holds only wheels.
           mkdir -p dist
