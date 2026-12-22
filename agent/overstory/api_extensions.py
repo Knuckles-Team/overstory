@@ -5769,16 +5769,6 @@ async def cancel_goal(goal_id: str) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-@router.get('/config')
-async def get_config_file() -> dict[str, Any]:
-    """Read the operational settings, with inline secrets redacted."""
-
-    view, _privacy_report = sanitize_for_persistence(
-        _redact_inline_secrets(await _served_settings())
-    )
-    return view if isinstance(view, dict) else {}
-
-
 _CONFIG_SECTION_MARKER = re.compile(r'^\s*#\s*-{3,}\s*(.+?)\s*-{3,}\s*$')
 _CONFIG_FIELD_DECL = re.compile(r'^    (\w+)\s*:\s*[^=\n]+=\s*Field\(')
 _config_field_groups_cache: dict[str, str] | None = None
@@ -5849,26 +5839,6 @@ def _config_field_groups() -> dict[str, str]:
     return groups
 
 
-@router.get('/config/groups')
-async def get_config_field_groups() -> dict[str, Any]:
-    """Return the derived `{field_name: section_title}` grouping (D-AOBS-3).
-
-    Read-only structural metadata for `ConfigurationView.tsx` to bucket the
-    fields it already reads from `/config` into the SAME sections
-    `meristem/core/config.py` itself organizes them under, instead of
-    one flat "everything else" list.
-
-    `_config_field_groups()` parses the Python SOURCE, so it naturally keys
-    its map by attribute name (`openai_api_key`). The persisted document
-    (and `/config/schema`'s properties) are alias-keyed (`OPENAI_API_KEY`,
-    the majority of fields declare an explicit `Field(alias=...)`) -- this
-    route re-keys to match, otherwise every lookup against a real document
-    key would miss and every field would fall into "Other".
-    """
-
-    raise unavailable('Agent configuration', 'ops.config')
-
-
 # `chat_models`/`embedding_models` already have their own dedicated,
 # schema-derived CRUD surface (`/llm/model-schema` + `/llm/models` +
 # `/llm/embedding-models`, BUG-260, rendered by `LLMTemplatesView.tsx`).
@@ -5876,43 +5846,6 @@ async def get_config_field_groups() -> dict[str, Any]:
 # the same two AgentConfig fields, so the 1:1 form excludes them by name and
 # `/config/schema` reports the exclusion explicitly (never a silent drop).
 _CONFIG_FORM_EXCLUDED_FIELDS = frozenset({'chat_models', 'embedding_models'})
-
-
-@router.get('/config/schema')
-async def get_agent_config_schema() -> dict[str, Any]:
-    """Return AgentConfig's own `model_json_schema()` — the single source of
-    truth `ConfigurationView.tsx`'s 1:1 form renders itself from.
-
-    Every field AgentConfig accepts (~565 of them), its type, `enum` (for a
-    `Literal` field — the frontend renders these as a real dropdown, never a
-    free-text box), `default`, `description`, and required-ness all come
-    straight from the Pydantic model; nothing here hand-lists a field name,
-    so the form cannot drift the way a hand-maintained field list would the
-    moment `meristem/core/config.py` gains or changes a field.
-
-    `secret_fields` names every property this route's sibling `/config` (via
-    `_is_inline_secret_key`) treats as literal-secret-shaped rather than a
-    `env://`/`secret://`/`vault://` reference — the SAME classification the
-    redaction/round-trip-preservation logic uses, exposed once here instead
-    of a second, drift-prone copy of that naming heuristic in TypeScript.
-    `secret_clear_sentinel` is likewise the ONE definition of the explicit-
-    clear value `PUT /config` (`_EXPLICIT_CLEAR_SENTINEL`) recognizes, so the
-    frontend never hand-copies that literal string either.
-    """
-
-    raise unavailable('Agent configuration', 'ops.config')
-
-
-@router.get('/config/secret-status')
-async def get_config_secret_status() -> dict[str, bool]:
-    """Report which secret-bearing settings have a value, never the value."""
-
-    settings = await _served_settings()
-    return {
-        key: bool(value)
-        for key, value in settings.items()
-        if _redact_inline_secrets(value, key) != value
-    }
 
 
 # The `/config` GET response redacts every secret-shaped field to `''`
@@ -5947,12 +5880,6 @@ def _preserve_unedited_secrets(new: Any, existing: Any, key: str = '') -> Any:
         if new in (None, '') and existing not in (None, ''):
             return existing
     return new
-
-
-@router.put('/config')
-async def update_config_file(data: dict[str, Any]) -> dict[str, Any]:
-    """Validate and atomically write the central AgentConfig document."""
-    raise unavailable('Agent configuration', 'ops.config')
 
 
 # BUG-260: the LLM template composer used to hand-pick a handful of display
@@ -11331,14 +11258,6 @@ def _result_rows(value: Any, limit: int) -> list[dict[str, Any]]:
 
 
 _ROW_KEYS = ('results', 'hits', 'items', 'rows', 'tasks', 'sources', 'servers')
-
-
-async def _served_settings() -> dict[str, Any]:
-    """The caller's operational settings from the served ``ops.config``."""
-
-    value = await served('ops.config')
-    settings = value.get('settings') if isinstance(value, dict) else None
-    return settings if isinstance(settings, dict) else {}
 
 
 def _union_engine_call(

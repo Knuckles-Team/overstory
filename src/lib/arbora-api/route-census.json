@@ -540,51 +540,6 @@
     "migration_state": "pending-arbora-operation"
   },
   {
-    "route": "GET /api/enhanced/config",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "scope": "configuration domain; retirement is pending a generated Arbora operation; preserve ConfigurationView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/config/groups",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "scope": "configuration domain; retirement is pending a generated Arbora operation; preserve ConfigurationView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/config/schema",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "scope": "configuration domain; retirement is pending a generated Arbora operation; preserve ConfigurationView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/config/secret-status",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "scope": "configuration domain; retirement is pending a generated Arbora operation; preserve ConfigurationView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "PUT /api/enhanced/config",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "scope": "configuration domain; retirement is pending a generated Arbora operation; preserve ConfigurationView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
     "route": "GET /api/enhanced/llm/model-schema",
     "disposition": "retire",
     "owning_operation": null,
