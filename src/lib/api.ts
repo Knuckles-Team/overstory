@@ -368,38 +368,6 @@ export interface SweProvenanceAction {
   obs_summary?: string
 }
 
-/** Spec-Driven-Development contracts (/api/enhanced/sdd/*). */
-export interface SddSpec {
-  id: string
-  title: string
-  description: string
-  user_stories: string[]
-  acceptance_criteria: string[]
-  status: 'draft' | 'active' | 'completed'
-  created_at: string
-}
-export interface SddPlan {
-  id: string
-  spec_id: string
-  technical_approach: string
-  status: 'draft' | 'in_progress' | 'completed'
-  created_at: string
-}
-export interface SddTask {
-  id: string
-  plan_id: string
-  title: string
-  description: string
-  dependencies: string[]
-  status: 'pending' | 'in_progress' | 'completed'
-  parallel: boolean
-}
-export interface SddConstitution {
-  governance_rules: string[]
-  tech_stack: Record<string, string>
-  quality_gates: string[]
-}
-
 /** A GPU-slot fact-extraction job row from /api/enhanced/extract/* (KG-2.65). */
 export interface ExtractionJob {
   job_id: string
@@ -563,14 +531,6 @@ class ApiClient {
       throw new ApiError(res.status, body)
     }
   }
-
-  // SDD Methods (D-WUI-25 — validated so a non-array response throws here rather
-  // than becoming a `specs`/`plans`/`tasks` the view unconditionally `.map()`s)
-  getConstitution = () => this.getValidated('/api/enhanced/sdd/constitution', sddConstitutionSchema)
-  listSpecs = () => this.getValidated('/api/enhanced/sdd/specs', looseArray(sddSpecSchema))
-  listPlans = () => this.getValidated('/api/enhanced/sdd/plans', looseArray(sddPlanSchema))
-  getTasks = (planId: string) =>
-    this.getValidated(`/api/enhanced/sdd/tasks?plan_id=${planId}`, z.object({ tasks: looseArray(sddTaskSchema) }))
 
   // SWE Developer-Workspace Runtime (OS-5.33 / ORCH-1.46) + SWE-bench (AHE-3.22)
   createSweSession = (body?: { prefer_docker?: boolean; image?: string; actor?: string }) =>
@@ -1168,38 +1128,6 @@ export interface FleetActionResult {
 // a response that fails one of these throws instead of becoming a `T` that
 // isn't actually shaped like one.
 // ---------------------------------------------------------------------------
-
-// SDD (D-WUI-25 — SDDView: specs.map / plans.map / tasks.map on a non-array response)
-const sddSpecSchema: z.ZodType<SddSpec> = z.object({
-  id: z.string(),
-  title: z.string(),
-  description: z.string(),
-  user_stories: looseArray(z.string()),
-  acceptance_criteria: looseArray(z.string()),
-  status: z.enum(['draft', 'active', 'completed']),
-  created_at: z.string(),
-})
-const sddPlanSchema: z.ZodType<SddPlan> = z.object({
-  id: z.string(),
-  spec_id: z.string(),
-  technical_approach: z.string(),
-  status: z.enum(['draft', 'in_progress', 'completed']),
-  created_at: z.string(),
-})
-const sddTaskSchema: z.ZodType<SddTask> = z.object({
-  id: z.string(),
-  plan_id: z.string(),
-  title: z.string(),
-  description: z.string(),
-  dependencies: looseArray(z.string()),
-  status: z.enum(['pending', 'in_progress', 'completed']),
-  parallel: z.boolean(),
-})
-const sddConstitutionSchema: z.ZodType<SddConstitution> = z.object({
-  governance_rules: looseArray(z.string()),
-  tech_stack: z.record(z.string(), z.string()),
-  quality_gates: looseArray(z.string()),
-})
 
 // Extraction (D-WUI-21 residual — ExtractionView: `jobs.length`/`jobs.map` on
 // a non-array response. `listExtractionJobs` used the unvalidated `get<T>`

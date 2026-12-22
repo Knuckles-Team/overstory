@@ -15,9 +15,6 @@ import {
   mockMemoryNode,
   mockKnowledgeBase,
   mockArticle,
-  mockSpec,
-  mockPlan,
-  mockTask,
   mockGraphStats,
   mockGraphNodes,
   mockGraphNodeTypes,
@@ -93,20 +90,6 @@ const ROUTE_TABLE: RouteEntry[] = [
     respond: () =>
       jsonResponse({ ok: true, result: { rows: [] }, meta: { registry_digest: 'digest', api_version: 'v1' } }),
   },
-
-  // SDD
-  {
-    match: (p) => p.startsWith('/api/enhanced/sdd/constitution'),
-    respond: () =>
-      jsonResponse({
-        governance_rules: ['Rule 1', 'Rule 2'],
-        tech_stack: { language: 'Python' },
-        quality_gates: ['Gate 1'],
-      }),
-  },
-  { match: (p) => p.startsWith('/api/enhanced/sdd/specs'), respond: () => jsonResponse([mockSpec]) },
-  { match: (p) => p.startsWith('/api/enhanced/sdd/plans'), respond: () => jsonResponse([mockPlan]) },
-  { match: (p) => p.startsWith('/api/enhanced/sdd/tasks'), respond: () => jsonResponse({ tasks: [mockTask] }) },
 
   // Knowledge base
   { match: (p) => p.startsWith('/api/enhanced/kb/list'), respond: () => jsonResponse([mockKnowledgeBase]) },

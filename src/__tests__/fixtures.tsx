@@ -114,31 +114,3 @@ export const mockArticle = {
   concepts: ['AI', 'Testing'],
   created_at: new Date().toISOString(),
 }
-
-export const mockSpec = {
-  id: 'spec1',
-  title: 'Test Feature',
-  description: 'Test feature description',
-  user_stories: ['As a user, I want...'],
-  acceptance_criteria: ['Given... When... Then...'],
-  status: 'draft' as const,
-  created_at: new Date().toISOString(),
-}
-
-export const mockPlan = {
-  id: 'plan1',
-  spec_id: 'spec1',
-  technical_approach: 'Test technical approach',
-  status: 'draft' as const,
-  created_at: new Date().toISOString(),
-}
-
-export const mockTask = {
-  id: 'task1',
-  plan_id: 'plan1',
-  title: 'Test Task',
-  description: 'Test task description',
-  dependencies: [],
-  status: 'pending' as const,
-  parallel: false,
-}
