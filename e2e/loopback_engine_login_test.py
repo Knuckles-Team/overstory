@@ -63,7 +63,10 @@ def test_an_engine_account_signs_in_and_out(tmp_path, browser_half):
     vault = os.environ['QUALIFICATION_VAULT_BINARY']
     code, output = tmp_path / 'code', tmp_path / 'public'
     _python_half(code)
-    allowed = ('PATH', 'HOME', 'LANG', 'PLAYWRIGHT_BROWSERS_PATH')
+    allowed = ('PATH', 'HOME', 'LANG')
+    browsers = os.environ.get('PLAYWRIGHT_BROWSERS_PATH') or str(
+        Path.home() / '.cache' / 'ms-playwright'
+    )
     result = subprocess.run(
         [sys.executable, '-I', str(code / 'qualify.py')],
         cwd=code,
@@ -73,6 +76,8 @@ def test_an_engine_account_signs_in_and_out(tmp_path, browser_half):
             # not read the settings of the person who runs this test.
             'XDG_CONFIG_HOME': str(tmp_path / 'settings'),
             'XDG_DATA_HOME': str(tmp_path / 'data'),
+            # The browser gets a home of its own, where no browser is installed.
+            'PLAYWRIGHT_BROWSERS_PATH': browsers,
             'RUNNER_TEMP': str(tmp_path),
             'QUALIFICATION_VAULT_BINARY': vault,
             'QUALIFICATION_BROWSER_SCRIPT': str(browser_half),
