@@ -1,21 +1,28 @@
-import { z } from 'zod'
+/** The deployment's checks as the readiness panel shows them (OVERSTORY-API-R012.12). */
+import { ArboraApiError } from '@/lib/arbora-api/invoke'
+import { readDoctor, type DoctorReport } from '@/lib/arbora-api/doctor'
+import { classifyServedError } from '@/lib/arbora-api/served'
 
-const state = z.enum(['ready', 'degraded', 'unavailable', 'stale', 'not_configured'])
-export const OperateReadinessSchema = z.object({
-  schema_version: z.literal('arbora.readiness.v1'),
-  snapshot_id: z.string().min(1),
-  observed_at: z.string().min(1),
-  overall: state,
-  checks: z.record(z.string().min(1), z.object({ state }).loose()),
-  required_failures: z.array(z.string()),
-  degraded_reasons: z.array(z.string()),
-})
-export type OperateReadiness = z.infer<typeof OperateReadinessSchema>
+export type CheckState = 'ready' | 'degraded' | 'unavailable' | 'not_configured' | 'unknown'
+
+export interface ReadinessCheck {
+  state: CheckState
+  /** What arbora reported for the check, unchanged. */
+  evidence: unknown
+}
+
+export interface OperateReadiness {
+  overall: string
+  readAt: string
+  checks: Record<string, ReadinessCheck>
+  failed: string[]
+  degraded: string[]
+}
 
 export type ReadinessFailureKind = 'denied' | 'unavailable' | 'invalid' | 'transport'
 const failureMessages: Record<ReadinessFailureKind, string> = {
   denied: 'Readiness access was denied. Use an allowed identity before retrying.',
-  unavailable: 'Readiness route is not activated on this backend. Retry after it becomes available.',
+  unavailable: 'Arbora does not answer the readiness checks now. Retry after it becomes available.',
   invalid: 'Readiness response could not be validated. No readiness state is inferred.',
   transport: 'Readiness evidence could not be retrieved. Retry the probe.',
 }
@@ -29,44 +36,56 @@ export class ReadinessFailure extends Error {
 export function readinessFailureMessage(error: unknown): string {
   return error instanceof ReadinessFailure ? error.message : failureMessages.transport
 }
-function isReadinessAbort(error: unknown): boolean {
-  return (error instanceof Error || error instanceof DOMException) && error.name === 'AbortError'
+
+const STATES: Record<string, CheckState> = {
+  ok: 'ready',
+  ready: 'ready',
+  healthy: 'ready',
+  warn: 'degraded',
+  degraded: 'degraded',
+  fail: 'unavailable',
+  error: 'unavailable',
+  unhealthy: 'unavailable',
+  unavailable: 'unavailable',
+  not_configured: 'not_configured',
+  skip: 'not_configured',
+  skipped: 'not_configured',
 }
-async function requestReadiness(signal?: AbortSignal): Promise<Response> {
-  try {
-    return await fetch('/api/dashboard/readiness', { signal, credentials: 'same-origin', cache: 'no-store' })
-  } catch (error) {
-    if (isReadinessAbort(error)) throw error
-    throw new ReadinessFailure('transport')
+
+/** A check without a status that is known here is `unknown`, never ready. */
+function checkState(evidence: unknown): CheckState {
+  const status = evidence && typeof evidence === 'object' ? (evidence as { status?: unknown }).status : undefined
+  return typeof status === 'string' && Object.hasOwn(STATES, status) ? STATES[status] : 'unknown'
+}
+
+export function readinessOf(report: DoctorReport, readAt: Date): OperateReadiness {
+  const checks = Object.fromEntries(
+    Object.entries(report.checks).map(([name, evidence]) => [name, { state: checkState(evidence), evidence }]),
+  )
+  const named = (state: CheckState) => Object.keys(checks).filter((name) => checks[name].state === state)
+  return {
+    overall: report.status,
+    readAt: readAt.toISOString(),
+    checks,
+    failed: named('unavailable'),
+    degraded: named('degraded'),
   }
 }
-function requireDiagnosticResponse(status: number): void {
-  if ([200, 503].includes(status)) return
-  if ([401, 403].includes(status)) throw new ReadinessFailure('denied')
-  if ([404, 501].includes(status)) throw new ReadinessFailure('unavailable')
-  throw new ReadinessFailure('transport')
-}
-async function readReadinessBody(response: Response): Promise<string> {
-  try {
-    return await response.text()
-  } catch (error) {
-    if (isReadinessAbort(error)) throw error
-    throw new ReadinessFailure('transport')
+
+function failureOf(error: unknown): ReadinessFailure {
+  if (error instanceof ArboraApiError) {
+    const { kind } = classifyServedError(error)
+    if (kind === 'denied' || kind === 'unavailable') return new ReadinessFailure(kind)
+    return new ReadinessFailure('transport')
   }
+  return new ReadinessFailure(error instanceof TypeError ? 'transport' : 'invalid')
 }
-async function decodeReadiness(response: Response): Promise<OperateReadiness> {
-  const body = await readReadinessBody(response)
-  try {
-    if (new TextEncoder().encode(body).byteLength > 262144) throw new ReadinessFailure('invalid')
-    const snapshot = OperateReadinessSchema.parse(JSON.parse(body))
-    if ((response.status === 200) !== (snapshot.overall === 'ready')) throw new ReadinessFailure('invalid')
-    return snapshot
-  } catch {
-    throw new ReadinessFailure('invalid')
-  }
-}
+
 export async function readOperateReadiness(signal?: AbortSignal): Promise<OperateReadiness> {
-  const response = await requestReadiness(signal)
-  requireDiagnosticResponse(response.status)
-  return decodeReadiness(response)
+  try {
+    return readinessOf(await readDoctor(signal), new Date())
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    throw failureOf(error)
+  }
 }

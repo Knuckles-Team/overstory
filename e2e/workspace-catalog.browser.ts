@@ -35,16 +35,12 @@ test('catalog definitions share deep links, keyboard search and native history a
   )
   await page.route('**/api/**', (route) => {
     const path = new URL(route.request().url()).pathname
-    if (path === '/api/dashboard/readiness')
+    if (path === '/api/v1/ops/ops.doctor')
       return route.fulfill({
         json: {
-          schema_version: 'arbora.readiness.v1',
-          snapshot_id: 'synthetic-tools-snapshot',
-          observed_at: '2026-01-15T12:00:00Z',
-          overall: 'ready',
-          checks: { catalog: { state: 'ready' } },
-          required_failures: [],
-          degraded_reasons: [],
+          ok: true,
+          result: { value: { tenant: 'synthetic', status: 'healthy', checks: { catalog: { status: 'ok' } } } },
+          meta: { registry_digest: 'synthetic', api_version: '1' },
         },
       })
     if (path === '/api/enhanced/tools')
@@ -97,7 +93,7 @@ test('catalog definitions share deep links, keyboard search and native history a
   const inspect = catalog.getByRole('link', { name: 'tool: Summarize' })
   await expect(inspect).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
   await expect(inspect).toHaveCSS('background-color', 'rgba(184, 207, 185, 0.64)')
-  await expect(page.getByText('Backend readiness: ready')).toBeVisible()
+  await expect(page.getByText('Backend readiness: healthy')).toBeVisible()
   await page.screenshot({ path: info.outputPath('tools-desktop.png'), animations: 'disabled' })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: info.outputPath('tools-mobile.png'), animations: 'disabled' })

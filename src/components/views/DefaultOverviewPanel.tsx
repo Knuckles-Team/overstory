@@ -1,19 +1,8 @@
 /**
  * @file DefaultOverviewPanel.tsx
- * @description The landing page's default, zero-configuration overview.
- *
- * D-W6-9 traced the landing page's "No services configured — Add services via
- * services.yaml or auto-discover from mcp_config.json" empty state to its
- * literal, complete source: nobody had ever authored a default dashboard, so
- * that placeholder was the ENTIRE landing experience whenever no
- * services.yaml/mcp_config.json happened to be populated. This component is
- * that default: real counts from the surfaces that are already reachable
- * without any operator configuration — system prompts, MCP/skill/tool
- * inventory, LLM models, and Knowledge Graph size — plus a fleet-health
- * summary. Every tile fetches independently and NEVER fabricates a number:
- * a failed or degraded fetch renders an explicit "unavailable" state, never a
- * silent 0 masquerading as a real count (the same D-W6-10 discipline the
- * Knowledge Graph view itself now follows).
+ * @description What the dashboard shows while arbora runs no connector: counts of
+ * prompts, tools, models and graph nodes, and the state of the deployment. Every
+ * tile reads by itself, and a failed read shows "unavailable", never a zero.
  */
 
 import { useEffect, useState, type ComponentType } from 'react'
@@ -21,8 +10,10 @@ import { FileText, Wrench, Layers, Cpu, Share2, HeartPulse, RefreshCw } from 'lu
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { StatusMessage } from '@/components/ui/status-message'
-import { apiGet, type GatewayResult } from '@/lib/gateway'
+import { apiGet } from '@/lib/gateway'
 import { looseArray } from '@/lib/api-validation'
+import { readDoctor } from '@/lib/arbora-api/doctor'
+import { invoke } from '@/lib/arbora-api/invoke'
 import { listModels } from '@/lib/arbora-api/models'
 import { z } from 'zod'
 
@@ -39,32 +30,10 @@ const toolsCountsSchema = z.object({
 })
 
 const graphStatsSchema = z.object({
-  total_nodes: z.number().default(0),
-  total_relationships: z.number().default(0),
-})
-
-/**
- * W-12: the backend's `HealthReport` (`meristem.observability.
- * runtime_health.collect_health`, the ONE implementation shared by
- * `/api/dashboard/health`, the top-level `/health`, and the MCP `graph_health`
- * tool) types `checks` as `list[HealthCheck]` — an ARRAY of `{name, status,
- * reason?, latency_ms?, detail?}` objects, not a `name -> value` map. The
- * schema previously declared here (`z.record(...)`) never matched what any of
- * those transports actually return, which is why every request failed with
- * "API shape violation ... (checks: Invalid input)". Mirror the true,
- * documented contract instead of loosening it to `z.unknown()`.
- */
-const healthCheckSchema = z.object({
-  name: z.string(),
-  status: z.string(),
-  reason: z.string().optional(),
-  latency_ms: z.number().optional(),
-  detail: z.record(z.string(), z.unknown()).optional(),
-})
-
-const healthSchema = z.object({
-  status: z.string().optional(),
-  checks: looseArray(healthCheckSchema).optional(),
+  value: z.object({
+    node_count: z.number().int().nonnegative(),
+    by_source: z.array(z.object({ source: z.string(), node_count: z.number() })),
+  }),
 })
 
 /* ── One tile's fetch/render state ── */
@@ -123,18 +92,29 @@ function StatTile({
   )
 }
 
-/** Derive the Fleet Health tile's state from the `/dashboard/health` result —
- * split out of the fetch closure so that closure stays a single guard clause. */
-function deriveHealthTileState(r: GatewayResult<z.infer<typeof healthSchema>>): TileState {
-  const status = r.ok && r.data ? (r.data.status ?? 'unknown') : null
-  if (!status) return { loading: false, value: null, detail: r.error ?? null, unavailable: true }
-  const checkCount = r.data?.checks ? r.data.checks.length : 0
-  return {
-    loading: false,
-    value: status,
-    detail: checkCount > 0 ? `${String(checkCount)} checks reporting` : null,
-    unavailable: false,
+/** Read one tile; a refusal or failure becomes its "unavailable" state. */
+async function readTile(read: () => Promise<{ value: string; detail: string | null }>): Promise<TileState> {
+  try {
+    return { loading: false, unavailable: false, ...(await read()) }
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    return { loading: false, value: null, detail, unavailable: true }
   }
+}
+
+async function readModels() {
+  return { value: String((await listModels('chat')).length), detail: 'configured chat models' }
+}
+
+async function readGraph() {
+  const { value } = await invoke('graph.stats.read', {}, graphStatsSchema)
+  return { value: value.node_count.toLocaleString(), detail: `from ${String(value.by_source.length)} sources` }
+}
+
+async function readHealth() {
+  const report = await readDoctor()
+  const checks = Object.keys(report.checks).length
+  return { value: report.status, detail: checks > 0 ? `${String(checks)} checks reporting` : null }
 }
 
 export default function DefaultOverviewPanel() {
@@ -187,42 +167,13 @@ export default function DefaultOverviewPanel() {
       }
     })()
 
-    void (async () => {
-      let count: number | null = null
-      let error: string | null = null
-      try {
-        count = (await listModels('chat')).length
-      } catch (err) {
-        error = err instanceof Error ? err.message : String(err)
-      }
-      if (flag.cancelled) return
-      setModels(
-        count !== null
-          ? { loading: false, value: String(count), detail: 'configured chat models', unavailable: false }
-          : { loading: false, value: null, detail: error, unavailable: true },
-      )
-    })()
-
-    void (async () => {
-      const r = await apiGet('/enhanced/graph/stats', graphStatsSchema)
-      if (flag.cancelled) return
-      setKg(
-        r.ok && r.data
-          ? {
-              loading: false,
-              value: r.data.total_nodes.toLocaleString(),
-              detail: `${r.data.total_relationships.toLocaleString()} edges`,
-              unavailable: false,
-            }
-          : { loading: false, value: null, detail: r.error ?? null, unavailable: true },
-      )
-    })()
-
-    void (async () => {
-      const r = await apiGet('/dashboard/health', healthSchema)
-      if (flag.cancelled) return
-      setHealth(deriveHealthTileState(r))
-    })()
+    const show = async (read: Parameters<typeof readTile>[0], set: (state: TileState) => void) => {
+      const state = await readTile(read)
+      if (!flag.cancelled) set(state)
+    }
+    void show(readModels, setModels)
+    void show(readGraph, setKg)
+    void show(readHealth, setHealth)
 
     return () => {
       flag.cancelled = true
@@ -235,8 +186,8 @@ export default function DefaultOverviewPanel() {
         <div>
           <h2 className="text-lg font-semibold">Overview</h2>
           <p className="text-sm text-muted-foreground">
-            No dashboard services are configured yet — this default view summarizes what the agent already has
-            available. Add services via services.yaml to replace it with custom widget tiles.
+            Arbora runs no connectors yet. This overview shows what is already available; a connector gets its own card
+            here as soon as arbora runs it.
           </p>
         </div>
         <button

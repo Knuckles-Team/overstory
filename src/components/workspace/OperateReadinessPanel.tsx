@@ -5,8 +5,8 @@ import { focusReadinessOnArrival } from '@/lib/operate-compatibility'
 import { readinessFailureMessage, readOperateReadiness, type OperateReadiness } from '@/lib/operate-readiness'
 import { formatTimestamp } from '@/lib/format-time'
 
-/** Locale text for people; the exact reported instant stays machine-readable. */
-function ObservedAt({ value }: { value: string }) {
+/** Locale text for people; the exact instant stays machine-readable. */
+function ReadAt({ value }: { value: string }) {
   const time = formatTimestamp(value)
   return time.machine ? <time dateTime={time.machine}>{time.text}</time> : <>{time.text}</>
 }
@@ -60,15 +60,13 @@ function ReadinessDiagnosis({ snapshot }: { snapshot: OperateReadiness }) {
     <div className="min-w-0 space-y-3">
       <p>Backend readiness: {snapshot.overall}</p>
       <dl>
-        <dt>Snapshot</dt>
-        <dd>{snapshot.snapshot_id}</dd>
-        <dt>Observed at</dt>
+        <dt>Read at</dt>
         <dd>
-          <ObservedAt value={snapshot.observed_at} />
+          <ReadAt value={snapshot.readAt} />
         </dd>
       </dl>
-      <ReportedReasons label="Required failures" reasons={snapshot.required_failures} />
-      <ReportedReasons label="Degraded reasons" reasons={snapshot.degraded_reasons} />
+      <CheckNames label="Failed checks" names={snapshot.failed} />
+      <CheckNames label="Degraded checks" names={snapshot.degraded} />
       {checks.length === 0 && <p>No checks were returned.</p>}
       <div className="flex flex-wrap gap-2" aria-label="Reported readiness checks">
         {checks.map(([name, check]) => (
@@ -88,9 +86,8 @@ function ReadinessDiagnosis({ snapshot }: { snapshot: OperateReadiness }) {
       {selected && (
         <section aria-label={`Readiness check ${selected}`} className="operate-reading min-w-0 rounded border p-3">
           <h3>{selected}</h3>
-          <p>Evidence from snapshot {snapshot.snapshot_id}</p>
           <pre className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-            {JSON.stringify(snapshot.checks[selected], null, 2)}
+            {JSON.stringify(snapshot.checks[selected].evidence, null, 2)}
           </pre>
         </section>
       )}
@@ -98,14 +95,14 @@ function ReadinessDiagnosis({ snapshot }: { snapshot: OperateReadiness }) {
   )
 }
 
-function ReportedReasons({ label, reasons }: { label: string; reasons: string[] }) {
+function CheckNames({ label, names }: { label: string; names: string[] }) {
   return (
     <section aria-label={label}>
       <h3>{label}</h3>
-      {reasons.length ? (
+      {names.length ? (
         <ul>
-          {reasons.map((reason, index) => (
-            <li key={`${index}:${reason}`}>{reason}</li>
+          {names.map((name) => (
+            <li key={name}>{name}</li>
           ))}
         </ul>
       ) : (

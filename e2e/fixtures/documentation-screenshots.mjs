@@ -10,7 +10,7 @@ export const viewports = [
 export const scenes = [
   { name: 'work', path: '/workspace/work', ready: 'Chat & tasks' },
   { name: 'explore', path: '/workspace/explore?q=project&entity=doc%3Aresearch', ready: '2 matching records' },
-  { name: 'operate', path: '/workspace/operate?server=catalog&item=search', ready: 'Backend readiness: ready' },
+  { name: 'operate', path: '/workspace/operate?server=catalog&item=search', ready: 'Backend readiness: healthy' },
 ]
 export const captures = scenes.flatMap((scene) =>
   viewports.map((viewport) => ({ ...scene, viewport, file: `${scene.name}-${viewport.name}.png` })),
@@ -58,15 +58,11 @@ export const responses = {
     links: {},
     history: [],
   },
-  '/api/dashboard/readiness': {
-    schema_version: 'arbora.readiness.v1',
-    snapshot_id: 'synthetic-snapshot',
-    observed_at: fixedTime,
-    overall: 'ready',
-    checks: { gateway: { state: 'ready' }, catalog: { state: 'ready' } },
-    required_failures: [],
-    degraded_reasons: [],
-  },
+  '/api/v1/ops/ops.doctor': operation({
+    tenant: 'synthetic',
+    status: 'healthy',
+    checks: { gateway: { status: 'ok' }, catalog: { status: 'ok' } },
+  }),
   '/api/enhanced/tools': {
     source: 'medulla',
     servers: [{ server_id: 'srv:catalog', name: 'catalog', status: 'available', tool_count: 1 }],

@@ -1,3 +1,4 @@
+// spec: OVERSTORY-API-R012.12
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import DefaultOverviewPanel from '@/components/views/DefaultOverviewPanel'
@@ -9,6 +10,8 @@ function modelsEnvelope(models: unknown[]) {
     meta: { registry_digest: 'digest', api_version: 'v1' },
   }
 }
+
+const served = (value: unknown) => ({ ok: true, result: { value }, meta: { registry_digest: 'd', api_version: 'v1' } })
 
 /** Route-aware fetch mock: pattern → { status, body } (body is the raw gateway envelope). */
 function mockFetch(map: Record<string, { status?: number; body?: unknown }>) {
@@ -53,18 +56,15 @@ describe('DefaultOverviewPanel', () => {
       },
       '/auth/session': { body: { authenticated: true, csrf_token: 'csrf-test' } },
       '/api/v1/ops/models.list': { body: modelsEnvelope([{ id: 'gpt' }, { id: 'claude' }]) },
-      '/api/enhanced/graph/stats': { body: { total_nodes: 43579, total_relationships: 91000, by_type: {} } },
-      // `checks` is an ARRAY of HealthCheck objects (the real
-      // `meristem.observability.runtime_health.HealthReport` shape,
-      // W-12) — not a `name -> status` map.
-      '/api/dashboard/health': {
-        body: {
-          status: 'ok',
-          checks: [
-            { name: 'engine', status: 'ok' },
-            { name: 'kg', status: 'ok' },
-          ],
-        },
+      '/api/v1/ops/graph.stats.read': {
+        body: served({ node_count: 43579, by_source: [{ source: 'records', node_count: 43579 }] }),
+      },
+      '/api/v1/ops/ops.doctor': {
+        body: served({
+          tenant: 't',
+          status: 'healthy',
+          checks: { engine: { status: 'ok' }, runtime: { status: 'ok' } },
+        }),
       },
     }) as unknown as typeof fetch
 
@@ -76,7 +76,7 @@ describe('DefaultOverviewPanel', () => {
     expect(screen.getByText('3')).toBeInTheDocument() // prompts
     expect(screen.getByText('7')).toBeInTheDocument() // tools + skills + workflows
     expect(screen.getByText('2')).toBeInTheDocument() // models
-    expect(screen.getByText('ok')).toBeInTheDocument() // health status
+    expect(screen.getByText('healthy')).toBeInTheDocument() // health status
     // No "unavailable" badge anywhere when every surface succeeded.
     expect(screen.queryByText('unavailable')).not.toBeInTheDocument()
   })
@@ -89,8 +89,8 @@ describe('DefaultOverviewPanel', () => {
       },
       '/auth/session': { body: { authenticated: true, csrf_token: 'csrf-test' } },
       '/api/v1/ops/models.list': { body: modelsEnvelope([]) },
-      '/api/enhanced/graph/stats': { status: 503 }, // D-W6-10: a real backend failure
-      '/api/dashboard/health': { body: { status: 'degraded', checks: [] } },
+      '/api/v1/ops/graph.stats.read': { status: 503 },
+      '/api/v1/ops/ops.doctor': { body: served({ tenant: 't', status: 'degraded', checks: {} }) },
     }) as unknown as typeof fetch
 
     render(<DefaultOverviewPanel />)

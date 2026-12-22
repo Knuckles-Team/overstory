@@ -32,11 +32,8 @@ import { stubFetch, expectSurvives, HOSTILE_FIXTURES } from './hostile-payload-c
  *   `validateShape()` with the same null-coerces-to-`{}` schema, fixing
  *   `Object.keys(config)` crashing on a null body. Also fixed the sibling
  *   `/api/enhanced/config/groups` best-effort fetch (same file, same shape).
- * - D-WUI-8 DashboardView — `/api/dashboard/full` moved onto
- *   `fetchValidated()` with a full schema (rather than threading `?.` through
- *   `dashboardData?.layout.groups`, which ESLint's `no-unnecessary-condition`
- *   correctly rejected once the type stopped lying about being fully present
- *   whenever `dashboardData` itself is truthy).
+ * - D-WUI-8 DashboardView — reads `fleet.status` through the typed operation
+ *   client, which refuses a reply of another shape.
  * - D-WUI-9 EcosystemView — `/api/enhanced/systems-manager/processes` moved
  *   onto `validateShape()` + `looseArray()`, fixing `processes.filter(...)`.
  *   Also fixed the sibling `/api/enhanced/systems-manager/resources` fetch
