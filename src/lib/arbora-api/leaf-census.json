@@ -4912,54 +4912,6 @@
     "evidence": "unavailable"
   },
   {
-    "id": "backend:GET /api/enhanced/workflows",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/workflows",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/workflows",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/workflows",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/workflows/{wid:path}/run",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/workflows/{wid:path}/run",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
     "id": "backend:GET /api/enhanced/atlas/sources",
     "kind": "backend-route",
     "parent": null,
