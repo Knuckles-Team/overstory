@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # spec: OVERSTORY-RELEASE-R001.2
 def test_the_site_build_fixes_the_link_order():
     config = (ROOT / "vite.config.ts").read_text(encoding="utf-8")
-    assert re.search(r"strictExecutionOrder:\s*true", config)
+    assert re.search(r"plugins: \[\s*singleReactModule\(\),", config)
     assert "build:reproducible:test" in json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["scripts"]
 
 
