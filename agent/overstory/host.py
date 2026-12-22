@@ -587,6 +587,33 @@ class HttpOperationTransport:
         return payload
 
 
+async def operation_spec(op_id: str) -> Mapping[str, Any]:
+    """The served specification of one operation, as the bound actor sees it.
+
+    ``GET /ops/<op_id>`` answers the declaration itself, not a result envelope.
+    """
+
+    actor = bound_actor()
+    headers = {'Accept': 'application/json'}
+    if actor is not None and actor.credential:
+        headers['Authorization'] = f'Bearer {actor.credential}'
+    url = f'{config.arbora_api_url.rstrip("/")}/ops/{op_id}'
+    try:
+        async with httpx.AsyncClient(
+            timeout=_OPERATION_TIMEOUT, trust_env=False, follow_redirects=False
+        ) as client:
+            response = await client.get(url, headers=headers)
+        payload = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail='arbora_unreachable') from exc
+    if not isinstance(payload, Mapping):
+        raise HTTPException(status_code=502, detail='arbora_error')
+    if not response.is_success:
+        code = _error_code(payload)
+        raise HTTPException(status_code=_ERROR_STATUS.get(code, 502), detail=code)
+    return payload
+
+
 class _KeyedTransport:
     """Attach one idempotency key, and the plan it confirms, to the next call."""
 

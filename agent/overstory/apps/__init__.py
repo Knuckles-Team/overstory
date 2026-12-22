@@ -83,7 +83,7 @@ def default_apps() -> list[AppBackend]:
     is always available — it degrades instead of hiding.
     """
 
-    from ..host import served, unavailable
+    from ..host import operation_spec, served, unavailable
     from .city import CityGateway, build_city_router
     from .city.operations import load_city_operations
     from .markets import EngineGateway, build_markets_router
@@ -106,6 +106,7 @@ def default_apps() -> list[AppBackend]:
             router=build_city_router(
                 CityGateway(
                     invoke=served,
+                    describe=operation_spec,
                     operations=load_city_operations(_dist_path()),
                 )
             ),

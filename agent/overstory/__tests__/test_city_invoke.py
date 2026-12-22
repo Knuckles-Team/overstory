@@ -26,6 +26,8 @@ OPS = (
     CityOperation('fleet.catalog.list', 'ask'),
     CityOperation('fleet.status', 'ask'),
     CityOperation('fleet.city.edit_layer.put', 'write'),
+    CityOperation('agents.plan_run', 'write'),
+    CityOperation('fleet.city.presence.heartbeat', 'write', plan=False),
 )
 
 
@@ -43,11 +45,6 @@ class Recorder:
         if self.error is not None:
             raise self.error
         return self.answer
-
-
-class Keyed(Recorder):
-    async def __call__(self, op: str, params: dict[str, Any], **keys: str) -> Any:
-        return await super().__call__(op, params)
 
 
 def _client(
@@ -147,6 +144,8 @@ def test_a_missing_operations_file_refuses_every_call(tmp_path: Path) -> None:
         [{'op': 'a', 'verb': 'delete'}],
         [{'op': 'a', 'verb': 'ask', 'extra': 1}],
         [{'op': '', 'verb': 'ask'}],
+        [{'op': 'a', 'verb': 'ask', 'plan': False}],
+        [{'op': 'a', 'verb': 'write', 'plan': 'no'}],
     ],
 )
 def test_an_invalid_operations_file_is_refused_as_a_whole(
@@ -161,9 +160,18 @@ def test_an_invalid_operations_file_is_refused_as_a_whole(
 # spec: OVERSTORY-CITYHOST-R006
 def test_a_valid_operations_file_loads(tmp_path: Path) -> None:
     (tmp_path / 'city-operations.json').write_text(
-        json.dumps([{'op': 'fleet.status', 'verb': 'ask'}]), encoding='utf-8'
+        json.dumps(
+            [
+                {'op': 'fleet.status', 'verb': 'ask'},
+                {'op': 'beat', 'verb': 'write', 'plan': False},
+            ]
+        ),
+        encoding='utf-8',
     )
-    assert load_city_operations(tmp_path) == (CityOperation('fleet.status', 'ask'),)
+    assert load_city_operations(tmp_path) == (
+        CityOperation('fleet.status', 'ask'),
+        CityOperation('beat', 'write', plan=False),
+    )
 
 
 # spec: OVERSTORY-CITYHOST-R006
@@ -242,12 +250,18 @@ def test_a_write_previews_its_plan_and_the_confirm_runs_it(
     sent: list[tuple[dict[str, Any], str | None, str | None]] = []
 
     def arbora(request: httpx.Request) -> httpx.Response:
-        """Arbora's own rules: a key on each write, and the plan in a header."""
+        """Arbora's own rules: a key on each write, the plan in a header, and
+        an operation that asks for no confirmation runs at once."""
+        op = request.url.path.rsplit('/', 1)[-1]
+        gated = op == 'fleet.city.edit_layer.put'
+        if request.method == 'GET':
+            spec = {'id': op, 'effect': 'write', 'confirm': 'plan' if gated else 'none'}
+            return httpx.Response(200, json=spec)
         key = request.headers.get('idempotency-key')
         ref = request.headers.get('arbora-plan-ref')
         sent.append((json.loads(request.content), key, ref))
         meta = {'registry_digest': 'test', 'api_version': 'v1'}
-        if key and ref == plan:
+        if key and (ref == plan or not gated):
             stored = {'value': {'version': 1, 'actor': 'me'}}
             return httpx.Response(
                 200, json={'ok': True, 'result': stored, 'meta': meta}
@@ -265,7 +279,7 @@ def test_a_write_previews_its_plan_and_the_confirm_runs_it(
         'AsyncClient',
         lambda **kw: real_client(**{**kw, 'transport': httpx.MockTransport(arbora)}),
     )
-    client = _client(host.served)
+    client = _client(host.served, describe=host.operation_spec)
     put, params = 'fleet.city.edit_layer.put', {'edits': [{'cell': 'c'}]}
 
     preview = _post(client, put, params)
@@ -288,7 +302,32 @@ def test_a_write_previews_its_plan_and_the_confirm_runs_it(
     assert malformed.json() == {'refusal': 'INVALID_ARGUMENT'}
     assert len(sent) == 4
 
-    # A write that has no plan answers its own reply.
-    receipt = _client(Keyed({'accepted': True, 'revision': 7}))
-    beat = _post(receipt, put, {'x': 1, 'execute': True})
-    assert beat.json() == {'result': {'accepted': True, 'revision': 7}}
+    # Arbora would run this one at once, so without a preview it is never sent.
+    for body in ({'goal': 'g'}, {'goal': 'g', 'require_plan': True}):
+        ungated = _post(client, 'agents.plan_run', body)
+        assert (ungated.status_code, ungated.json()) == (
+            409,
+            {'refusal': 'PREVIEW_UNAVAILABLE'},
+        )
+    # `execute` without a plan is only for a write the list names as having none.
+    for op in (put, 'agents.plan_run'):
+        blind = _post(client, op, {**params, 'execute': True})
+        assert blind.json() == {'refusal': 'CONFIRMATION_REQUIRED'}
+    assert len(sent) == 4
+    beat = _post(client, 'fleet.city.presence.heartbeat', {'x': 1, 'execute': True})
+    assert beat.json() == {'result': {'version': 1, 'actor': 'me'}}
+    assert sent[4][0] == {'x': 1}
+
+
+# spec: OVERSTORY-CITYHOST-R006.2
+def test_an_unreadable_operation_spec_sends_no_write() -> None:
+    put = 'fleet.city.edit_layer.put'
+
+    async def down(op: str) -> Any:
+        raise HTTPException(status_code=503, detail='arbora_unreachable')
+
+    for describe, status in ((None, 409), (down, 503)):
+        fake = Recorder()
+        reply = _post(_client(fake, describe=describe), put, {'edits': []})
+        assert reply.status_code == status
+        assert fake.calls == []

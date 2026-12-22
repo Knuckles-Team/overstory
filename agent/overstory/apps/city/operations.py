@@ -25,17 +25,21 @@ SECRET_KEYS = frozenset(
 
 @dataclass(frozen=True)
 class CityOperation:
-    """One allowlisted operation: its id and whether it reads or writes."""
+    """One allowlisted operation: its id and whether it reads or writes.
+
+    ``plan`` is false only for a write that has no plan to confirm.
+    """
 
     op: str
     verb: Literal['ask', 'write']
+    plan: bool = True
 
 
 def load_city_operations(dist_path: Path) -> tuple[CityOperation, ...] | None:
     """Read ``<dist>/city-operations.json``; ``None`` when absent or invalid.
 
     The file is a list of ``{ op, verb }`` entries. ``verb`` is ``ask`` or
-    ``write`` and no ``op`` repeats. Any other shape is invalid as a whole,
+    ``write`` and no ``op`` repeats. A write entry may add ``plan: false``. Any other shape is invalid as a whole,
     never partly accepted.
     """
 
@@ -50,15 +54,18 @@ def load_city_operations(dist_path: Path) -> tuple[CityOperation, ...] | None:
     operations: list[CityOperation] = []
     seen: set[str] = set()
     for entry in payload:
-        if not isinstance(entry, Mapping) or set(entry) != {'op', 'verb'}:
+        if not isinstance(entry, Mapping) or set(entry) - {'plan'} != {'op', 'verb'}:
             return None
         op, verb = entry['op'], entry['verb']
         if not isinstance(op, str) or not op or op in seen:
             return None
         if verb not in ('ask', 'write'):
             return None
+        plan = entry.get('plan', True)
+        if not isinstance(plan, bool) or (not plan and verb != 'write'):
+            return None
         seen.add(op)
-        operations.append(CityOperation(op=op, verb=verb))
+        operations.append(CityOperation(op=op, verb=verb, plan=plan))
     return tuple(operations)
 
 
