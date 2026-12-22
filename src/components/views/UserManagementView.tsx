@@ -1,41 +1,19 @@
 /**
  * @file UserManagementView.tsx
- * @description User Management panel -- "There should be a user panel for
- * user management and roles we can grant."
- *
- * Three sections, each backed by a REAL, distinct data source (never a second
- * fabricated one):
- *
- *  1. "You" -- the signed-in principal's own id, tenant, roles/scopes and
- *     admin-ness, read the SAME way every other identity-aware surface in
- *     this app does: `useIdentity()` (`src/lib/auth.ts`) over the server's
- *     `GET /auth/session`.
- *
- *  2. "Principals & role grants" -- an admin-only listing of every principal
- *     and their roles, with grant/revoke controls, backed by
- *     `src/lib/user-management-api.ts`. This section renders `unavailable`
- *     until a REST twin for the engine's RBAC admin methods exists, distinct
- *     from a confirmed-empty roster or a confirmed-forbidden read.
- *
- *  3. "User roster" -- list, search, create, and act on identity-admin users
- *     and service accounts through the typed Arbora identity operations in
- *     `src/lib/arbora-api/identity.ts`. The server alone decides roles,
- *     scopes, and whether a fresh MFA session is required.
+ * @description Your own identity (`GET /auth/session`) and the user roster: search,
+ * create, give and take roles, and act on users and service accounts through the
+ * identity operations. The server alone decides who may do what.
  */
 
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { KeyRound, RefreshCw, ShieldAlert, ShieldCheck, ShieldX, UserCog, Users } from 'lucide-react'
+import { RefreshCw, ShieldCheck, ShieldX, UserCog, Users } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { UnavailableNotice } from '@/components/ui/unavailable-notice'
 import { StatusMessage } from '@/components/ui/status-message'
 import { useIdentity } from '@/lib/auth'
-import { ROLE_ORDER, type Role } from '@/lib/nav-registry'
-import { fetchPrincipalsAndRoles, grantRole, revokeRole, type PrincipalsState } from '@/lib/user-management-api'
-import type { AgentIdentity } from '@/lib/admin-api'
 import {
   invokeIdentity,
   type IdentityPage,
@@ -118,323 +96,11 @@ function IdentityCard() {
   )
 }
 
-type MutationResult = Awaited<ReturnType<typeof grantRole>>
-
-/** Toast a grant/revoke `MutationResult`, one message per outcome `kind`. */
-function toastMutationOutcome(
-  result: MutationResult,
-  copy: { ok: string; unavailable: string; forbidden: string; error: string },
-) {
-  switch (result.kind) {
-    case 'ok':
-      toast.success(copy.ok)
-      return
-    case 'unavailable':
-      toast.error(`${copy.unavailable}: ${result.detail}`)
-      return
-    case 'forbidden':
-      toast.error(`Forbidden: ${copy.forbidden} (${result.detail})`)
-      return
-    case 'error':
-      toast.error(`${copy.error}: ${result.detail}`)
-  }
-}
-
-/** All principals-admin state + mutations, kept out of the section's render body. */
-function usePrincipalsAdmin() {
-  const [state, setState] = useState<PrincipalsState | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [newIdentityId, setNewIdentityId] = useState('')
-  const [newRole, setNewRole] = useState<Role>('reader')
-  const [mutating, setMutating] = useState(false)
-
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    const next = await fetchPrincipalsAndRoles()
-    setState(next)
-    setLoading(false)
-  }, [])
-
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
-
-  const handleGrant = async () => {
-    if (!newIdentityId.trim()) {
-      toast.error('Enter a principal id to grant a role to.')
-      return
-    }
-    setMutating(true)
-    const result = await grantRole(newIdentityId.trim(), newRole)
-    setMutating(false)
-    toastMutationOutcome(result, {
-      ok: `Granted ${newRole} to ${newIdentityId.trim()}.`,
-      unavailable: 'Role grants are not available yet',
-      forbidden: 'you are not permitted to grant roles.',
-      error: 'Grant failed',
-    })
-    if (result.kind === 'ok') {
-      setNewIdentityId('')
-      void refresh()
-    }
-  }
-
-  const handleRevoke = async (identityId: string, role: string) => {
-    setMutating(true)
-    const result = await revokeRole(identityId, role)
-    setMutating(false)
-    toastMutationOutcome(result, {
-      ok: `Revoked ${role} from ${identityId}.`,
-      unavailable: 'Role revocation is not available yet',
-      forbidden: 'you are not permitted to revoke roles.',
-      error: 'Revoke failed',
-    })
-    if (result.kind === 'ok') void refresh()
-  }
-
-  return {
-    state,
-    loading,
-    newIdentityId,
-    setNewIdentityId,
-    newRole,
-    setNewRole,
-    mutating,
-    refresh,
-    handleGrant,
-    handleRevoke,
-  }
-}
-
-function PrincipalRow({
-  identity,
-  isAdmin,
-  mutating,
-  onRevoke,
-}: {
-  identity: AgentIdentity
-  isAdmin: boolean
-  mutating: boolean
-  onRevoke: (identityId: string, role: string) => void
-}) {
-  return (
-    <div className="rounded border p-2 text-sm flex items-center justify-between gap-2">
-      <div>
-        <span className="font-mono">{identity.id}</span>
-        <div className="flex flex-wrap gap-1 mt-1">
-          {(identity.roles ?? []).map((role: string) => (
-            <Badge key={role} variant="outline" className="text-xs gap-1">
-              <KeyRound className="size-3" />
-              {role}
-              {isAdmin && (
-                <button
-                  type="button"
-                  aria-label={`Revoke ${role} from ${identity.id}`}
-                  className="ml-1 opacity-60 hover:opacity-100"
-                  disabled={mutating}
-                  onClick={() => {
-                    onRevoke(identity.id, role)
-                  }}
-                >
-                  ×
-                </button>
-              )}
-            </Badge>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function PrincipalsListBody({
-  loading,
-  state,
-  isAdmin,
-  mutating,
-  onRevoke,
-}: {
-  loading: boolean
-  state: PrincipalsState | null
-  isAdmin: boolean
-  mutating: boolean
-  onRevoke: (identityId: string, role: string) => void
-}) {
-  if (loading || state === null) {
-    return <StatusMessage status="loading" label="Loading principals…" />
-  }
-  if (state.kind === 'unavailable') {
-    return (
-      <div className="space-y-2" data-testid="principals-state-unavailable">
-        <UnavailableNotice what="Principals and role grants" />
-        {state.detail && <p className="text-xs text-muted-foreground font-mono">{state.detail}</p>}
-        <p className="text-xs text-muted-foreground">
-          No REST route lists RBAC principals or grants roles yet (the engine's <code>RbacAdmin</code>/
-          <code>GetIdentity</code> methods are UDS-only today). This panel will populate as soon as one exists.
-        </p>
-      </div>
-    )
-  }
-  if (state.kind === 'forbidden') {
-    return (
-      <div className="space-y-2" data-testid="principals-state-forbidden">
-        <p className="text-sm text-destructive flex items-center gap-2">
-          <ShieldAlert className="size-4 shrink-0" /> You do not have permission to view principals and role grants.
-        </p>
-        {state.detail && <p className="text-xs text-muted-foreground font-mono">{state.detail}</p>}
-      </div>
-    )
-  }
-  if (state.kind === 'error') {
-    return (
-      <div className="space-y-2" data-testid="principals-state-error">
-        <p className="text-sm text-destructive flex items-center gap-2">
-          <ShieldAlert className="size-4 shrink-0" /> Could not read principals and role grants.
-        </p>
-        <p className="text-xs text-muted-foreground font-mono">{state.detail}</p>
-      </div>
-    )
-  }
-  if (state.kind === 'empty') {
-    return (
-      <p className="text-sm text-muted-foreground" data-testid="principals-state-empty">
-        No principals reported. This is a confirmed empty roster, not a failed read.
-      </p>
-    )
-  }
-  return (
-    <div className="space-y-2" data-testid="principals-state-ready">
-      {(state.policy.identities ?? []).map((identity) => (
-        <PrincipalRow
-          key={identity.id}
-          identity={identity}
-          isAdmin={isAdmin}
-          mutating={mutating}
-          onRevoke={onRevoke}
-        />
-      ))}
-    </div>
-  )
-}
-
-function GrantForm({
-  newIdentityId,
-  setNewIdentityId,
-  newRole,
-  setNewRole,
-  mutating,
-  onGrant,
-}: {
-  newIdentityId: string
-  setNewIdentityId: (v: string) => void
-  newRole: Role
-  setNewRole: (v: Role) => void
-  mutating: boolean
-  onGrant: () => void
-}) {
-  return (
-    <div className="flex items-end gap-2 pt-2 border-t" data-testid="user-mgmt-grant-form">
-      <div className="flex-1">
-        <label htmlFor="grant-identity-id" className="text-xs font-semibold text-muted-foreground uppercase">
-          Principal id
-        </label>
-        <Input
-          id="grant-identity-id"
-          value={newIdentityId}
-          onChange={(e) => {
-            setNewIdentityId(e.target.value)
-          }}
-          placeholder="e.g. 5102c7f9…"
-          className="h-9"
-        />
-      </div>
-      <div>
-        <label htmlFor="grant-role" className="text-xs font-semibold text-muted-foreground uppercase">
-          Role
-        </label>
-        <select
-          id="grant-role"
-          value={newRole}
-          onChange={(e) => {
-            setNewRole(e.target.value as Role)
-          }}
-          className="w-full rounded-md border px-2 text-xs bg-muted/20 border-border/40 font-mono h-9"
-        >
-          {ROLE_ORDER.map((role) => (
-            <option key={role} value={role}>
-              {role}
-            </option>
-          ))}
-        </select>
-      </div>
-      <Button onClick={onGrant} disabled={mutating} size="sm">
-        Grant
-      </Button>
-    </div>
-  )
-}
-
-function PrincipalsSection({ isAdmin }: { isAdmin: boolean }) {
-  const admin = usePrincipalsAdmin()
-
-  return (
-    <Card data-testid="user-mgmt-principals">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Users className="size-4" />
-            Principals &amp; role grants
-          </CardTitle>
-          <CardDescription>Every principal known to RBAC and the roles granted to them.</CardDescription>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            void admin.refresh()
-          }}
-          disabled={admin.loading}
-        >
-          <RefreshCw className={admin.loading ? 'size-4 animate-spin' : 'size-4'} />
-          <span className="ml-2">Refresh</span>
-        </Button>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <PrincipalsListBody
-          loading={admin.loading}
-          state={admin.state}
-          isAdmin={isAdmin}
-          mutating={admin.mutating}
-          onRevoke={(identityId, role) => {
-            void admin.handleRevoke(identityId, role)
-          }}
-        />
-
-        {isAdmin ? (
-          <GrantForm
-            newIdentityId={admin.newIdentityId}
-            setNewIdentityId={admin.setNewIdentityId}
-            newRole={admin.newRole}
-            setNewRole={admin.setNewRole}
-            mutating={admin.mutating}
-            onGrant={() => {
-              void admin.handleGrant()
-            }}
-          />
-        ) : (
-          <p className="text-xs text-muted-foreground pt-2 border-t">Admin role required to grant or revoke roles.</p>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
 const USER_ACTIONS: readonly { label: string; op: IdentityOp }[] = [
   { label: 'Disable', op: 'identity.users.disable' },
   { label: 'Enable', op: 'identity.users.enable' },
   { label: 'Unlock', op: 'identity.users.unlock' },
-  { label: 'Force logout', op: 'identity.users.force_logout' },
-  { label: 'Reset password', op: 'identity.users.admin_reset' },
+  { label: 'Sign out everywhere', op: 'identity.users.force_logout' },
   { label: 'Deprovision', op: 'identity.users.deprovision' },
 ]
 
@@ -444,46 +110,72 @@ function UserRow({
   busy,
 }: {
   user: IdentityUser
-  onAction: (op: IdentityOp, id: string) => void
+  onAction: (op: IdentityOp, params: Record<string, string>) => void
   busy: boolean
 }) {
+  const [role, setRole] = useState('')
   return (
     <li className="rounded-md border p-3 space-y-2" data-testid="identity-user-row">
       <div className="flex flex-wrap items-center gap-2">
-        <strong>{user.username ?? user.principal_id}</strong>
+        <strong>{user.username}</strong>
         <span className="font-mono text-xs text-muted-foreground">{user.principal_id}</span>
-        {user.status && <Badge variant="outline">{user.status}</Badge>}
-        {user.kind && <Badge variant="secondary">{user.kind}</Badge>}
+        <Badge variant="outline">{user.status}</Badge>
+        <Badge variant="secondary">{user.kind}</Badge>
       </div>
-      <div className="flex flex-wrap gap-1" aria-label={`Roles for ${user.username ?? user.principal_id}`}>
-        {(user.roles ?? []).map((role) => (
-          <Badge key={role} variant="outline">
+      <div className="flex flex-wrap gap-1" aria-label={`Roles for ${user.username}`}>
+        {user.roles.map((role) => (
+          <Badge key={role} variant="outline" className="gap-1">
             {role}
+            <button
+              type="button"
+              aria-label={`Remove ${role} from ${user.username}`}
+              className="ml-1 opacity-60 hover:opacity-100"
+              disabled={busy}
+              onClick={() => {
+                onAction('identity.roles.remove', { user_id: user.principal_id, role_id: role })
+              }}
+            >
+              ×
+            </button>
           </Badge>
         ))}
       </div>
+      <form
+        className="flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onAction('identity.roles.assign', { user_id: user.principal_id, role_id: role.trim() })
+          setRole('')
+        }}
+      >
+        <Input
+          aria-label={`Role for ${user.username}`}
+          placeholder="Role id"
+          className="h-8 max-w-48"
+          value={role}
+          onChange={(event) => {
+            setRole(event.target.value)
+          }}
+        />
+        <Button type="submit" size="sm" variant="outline" disabled={busy || !role.trim()}>
+          Add role
+        </Button>
+      </form>
       <div className="flex flex-wrap gap-2">
-        {USER_ACTIONS.filter(({ op }) => user.kind !== 'service' || op !== 'identity.users.admin_reset').map(
-          ({ label, op }) => (
-            <Button
-              key={op}
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => {
-                onAction(
-                  user.kind === 'service' && op === 'identity.users.deprovision'
-                    ? 'identity.service_accounts.deprovision'
-                    : op,
-                  user.principal_id,
-                )
-              }}
-            >
-              {label}
-            </Button>
-          ),
-        )}
+        {USER_ACTIONS.map(({ label, op }) => (
+          <Button
+            key={op}
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              onAction(op, { user_id: user.principal_id })
+            }}
+          >
+            {label}
+          </Button>
+        ))}
       </div>
     </li>
   )
@@ -500,7 +192,6 @@ function useUserRoster() {
   const [activeQuery, setActiveQuery] = useState('')
   const [users, setUsers] = useState<UserRosterReply>(null)
   const [busy, setBusy] = useState(false)
-  const [resetToken, setResetToken] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
     setBusy(true)
@@ -527,7 +218,7 @@ function useUserRoster() {
     if (users?.kind !== 'ready' || !users.result.next_cursor) return
     setBusy(true)
     const next = await invokeIdentity<IdentityPage<IdentityUser>>('identity.users.list', {
-      after: users.result.next_cursor,
+      cursor: users.result.next_cursor,
       limit: 50,
       ...(activeQuery ? { query: activeQuery } : {}),
     })
@@ -545,10 +236,7 @@ function useUserRoster() {
     setBusy(true)
     const result = await invokeIdentity(
       newKind === 'service' ? 'identity.service_accounts.create' : 'identity.users.create',
-      {
-        username: username.trim(),
-        ...(newKind === 'human' ? { kind: 'human' } : {}),
-      },
+      { username: username.trim() },
     )
     if (result.kind === 'ready') {
       toast.success('User created.')
@@ -561,15 +249,10 @@ function useUserRoster() {
   }, [username, newKind, refresh])
 
   const act = useCallback(
-    async (op: IdentityOp, id: string) => {
+    async (op: IdentityOp, params: Record<string, string>) => {
       setBusy(true)
-      setResetToken(null)
-      const result = await invokeIdentity<{ delivery?: string; one_time_secret?: string }>(
-        op,
-        op === 'identity.service_accounts.deprovision' ? { service_account_id: id } : { user_id: id },
-      )
+      const result = await invokeIdentity(op, params)
       if (result.kind === 'ready') {
-        if (op === 'identity.users.admin_reset') setResetToken(result.result.one_time_secret ?? null)
         toast.success('Identity action completed.')
         void refresh()
       } else {
@@ -590,7 +273,6 @@ function useUserRoster() {
     setSearchQuery,
     users,
     busy,
-    resetToken,
     refresh,
     search,
     loadMore,
@@ -606,7 +288,7 @@ function UserRosterListBody({
 }: {
   users: UserRosterReply
   busy: boolean
-  onAction: (op: IdentityOp, id: string) => void
+  onAction: (op: IdentityOp, params: Record<string, string>) => void
 }) {
   if (users === null) return <p role="status">Loading users…</p>
   if (users.kind !== 'ready') {
@@ -615,9 +297,6 @@ function UserRosterListBody({
         {users.message}
       </p>
     )
-  }
-  if (!Array.isArray(users.result.items)) {
-    return <p role="alert">The identity service returned an invalid user list.</p>
   }
   if (users.result.items.length === 0) {
     return <p role="status">No users matched this search.</p>
@@ -701,7 +380,10 @@ function UserRosterSection() {
     <Card data-testid="user-mgmt-roster">
       <CardHeader>
         <CardTitle className="text-base">User roster</CardTitle>
-        <CardDescription>Changes require identity administrator authority and a fresh MFA session.</CardDescription>
+        <CardDescription>
+          Changes need an administrator and a fresh second factor. Sign out everywhere ends every device and all
+          running agents.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <form
@@ -737,8 +419,8 @@ function UserRosterSection() {
         <UserRosterListBody
           users={roster.users}
           busy={roster.busy}
-          onAction={(op, id) => {
-            void roster.act(op, id)
+          onAction={(op, params) => {
+            void roster.act(op, params)
           }}
         />
         {roster.users?.kind === 'ready' && roster.users.result.next_cursor ? (
@@ -753,11 +435,6 @@ function UserRosterSection() {
             Load more users
           </Button>
         ) : null}
-        {roster.resetToken && (
-          <p role="status" className="rounded border p-3">
-            One-time reset token: <code>{roster.resetToken}</code>. Copy it now; it will not be shown again.
-          </p>
-        )}
         <UserCreateForm
           username={roster.username}
           setUsername={roster.setUsername}
@@ -774,9 +451,6 @@ function UserRosterSection() {
 }
 
 export default function UserManagementView() {
-  const { identity } = useIdentity()
-  const isAdmin = identity.role === 'admin'
-
   return (
     <div className="space-y-6" data-testid="user-management-view">
       <div>
@@ -785,12 +459,11 @@ export default function UserManagementView() {
           User Management
         </h1>
         <p className="text-muted-foreground text-sm">
-          Your identity and roles, the fleet's principals and role grants, and the identity-admin user roster.
+          Your own identity, and the people and service accounts with their roles.
         </p>
       </div>
 
       <IdentityCard />
-      <PrincipalsSection isAdmin={isAdmin} />
       <UserRosterSection />
     </div>
   )

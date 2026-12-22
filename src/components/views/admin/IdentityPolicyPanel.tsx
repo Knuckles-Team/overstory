@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -9,10 +9,10 @@ interface IdentityPolicy {
   registration_policy: 'open' | 'invite' | 'admin_only' | 'disabled'
   local_fallback: 'off' | 'break_glass' | 'full'
   password_min_chars: number
-  idle_ms?: number
-  absolute_ms?: number
-  privileged_idle_ms?: number
-  privileged_absolute_ms?: number
+  idle_ms?: number | null
+  absolute_ms?: number | null
+  privileged_idle_ms?: number | null
+  privileged_absolute_ms?: number | null
 }
 
 const SESSION_FIELDS = [
@@ -21,76 +21,9 @@ const SESSION_FIELDS = [
   ['privileged_idle_ms', 'Privileged idle timeout'],
   ['privileged_absolute_ms', 'Privileged absolute lifetime'],
 ] as const
-type SessionField = (typeof SESSION_FIELDS)[number][0]
 
-type Durations = Partial<Record<SessionField, number>>
-
-function allDurationsInRange(values: Durations): boolean {
-  return Object.values(values).every((value) => Number.isInteger(value) && value >= 60000 && value <= 2592000000)
-}
-
-/** `a` must not exceed `b` when both are set; either being unset is not a violation. */
-function doesNotExceed(a: number | undefined, b: number | undefined): boolean {
-  return a === undefined || b === undefined || a <= b
-}
-
-function validDurations(values: Durations): boolean {
-  return (
-    allDurationsInRange(values) &&
-    doesNotExceed(values.idle_ms, values.absolute_ms) &&
-    doesNotExceed(values.privileged_idle_ms, values.idle_ms) &&
-    doesNotExceed(values.privileged_absolute_ms, values.absolute_ms) &&
-    doesNotExceed(values.privileged_idle_ms, values.privileged_absolute_ms)
-  )
-}
-
-/** The duration fields a policy reply actually sets, keyed for `useState`. */
-function readDurations(policy: IdentityPolicy): Durations {
-  return Object.fromEntries(SESSION_FIELDS.flatMap(([key]) => (policy[key] === undefined ? [] : [[key, policy[key]]])))
-}
-
-/** Only the duration fields that differ from the last-known server state, so a
- *  save never resends an untouched field. */
-function changedDurations(durations: Durations, previous: IdentityPolicy): Durations {
-  return Object.fromEntries(
-    SESSION_FIELDS.flatMap(([key]) => (durations[key] === previous[key] ? [] : [[key, durations[key]]])),
-  )
-}
-
-function DurationField({
-  field,
-  label,
-  valueMs,
-  onChangeMs,
-}: {
-  field: SessionField
-  label: string
-  valueMs: number
-  onChangeMs: (ms: number) => void
-}) {
-  return (
-    <div>
-      <label className="block text-sm" htmlFor={field}>
-        {label} (minutes)
-      </label>
-      <Input
-        id={field}
-        type="number"
-        min={1}
-        max={43200}
-        value={Math.round(valueMs / 60000)}
-        onChange={(event) => {
-          onChangeMs(Number(event.target.value) * 60000)
-        }}
-      />
-    </div>
-  )
-}
-
-function isPolicyInvalid(minimum: number, durations: Durations): boolean {
-  if (!Number.isInteger(minimum) || minimum < 8 || minimum > 256) return true
-  return !validDurations(durations)
-}
+const sessionMinutes = (ms: number | null | undefined) =>
+  ms == null ? 'not set' : `${String(Math.round(ms / 60000))} minutes`
 
 function PolicyForm({
   registration,
@@ -99,8 +32,6 @@ function PolicyForm({
   setFallback,
   minimum,
   setMinimum,
-  durations,
-  setDurations,
   onSave,
 }: {
   registration: IdentityPolicy['registration_policy']
@@ -109,8 +40,6 @@ function PolicyForm({
   setFallback: (v: IdentityPolicy['local_fallback']) => void
   minimum: number
   setMinimum: (v: number) => void
-  durations: Durations
-  setDurations: (update: (current: Durations) => Durations) => void
   onSave: () => void
 }) {
   return (
@@ -159,22 +88,7 @@ function PolicyForm({
           setMinimum(Number(event.target.value))
         }}
       />
-      {SESSION_FIELDS.map(([key, label]) => {
-        const valueMs = durations[key]
-        if (valueMs === undefined) return null
-        return (
-          <DurationField
-            key={key}
-            field={key}
-            label={label}
-            valueMs={valueMs}
-            onChangeMs={(ms) => {
-              setDurations((current) => ({ ...current, [key]: ms }))
-            }}
-          />
-        )
-      })}
-      <Button type="button" disabled={isPolicyInvalid(minimum, durations)} onClick={onSave}>
+      <Button type="button" disabled={!Number.isInteger(minimum) || minimum < 8 || minimum > 256} onClick={onSave}>
         Save identity policy
       </Button>
     </>
@@ -186,7 +100,6 @@ export default function IdentityPolicyPanel() {
   const [registration, setRegistration] = useState<IdentityPolicy['registration_policy']>('disabled')
   const [fallback, setFallback] = useState<IdentityPolicy['local_fallback']>('break_glass')
   const [minimum, setMinimum] = useState(12)
-  const [durations, setDurations] = useState<Durations>({})
   const [outcome, setOutcome] = useState<IdentityReply<IdentityPolicy> | null>(null)
 
   const applyPolicyReply = (reply: IdentityReply<IdentityPolicy>) => {
@@ -195,7 +108,6 @@ export default function IdentityPolicyPanel() {
     setRegistration(reply.result.registration_policy)
     setFallback(reply.result.local_fallback)
     setMinimum(reply.result.password_min_chars)
-    setDurations(readDurations(reply.result))
   }
 
   useEffect(() => {
@@ -215,7 +127,6 @@ export default function IdentityPolicyPanel() {
       registration_policy: registration,
       local_fallback: fallback,
       password_min_chars: minimum,
-      ...changedDurations(durations, state.result),
     })
     setOutcome(reply)
     if (reply.kind === 'ready') setState(reply)
@@ -237,20 +148,23 @@ export default function IdentityPolicyPanel() {
             setFallback={setFallback}
             minimum={minimum}
             setMinimum={setMinimum}
-            durations={durations}
-            setDurations={setDurations}
             onSave={() => {
               void save()
             }}
           />
         )}
-        {Object.keys(durations).length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            Changing a session duration revokes existing sessions immediately.
-          </p>
+        {state?.kind === 'ready' && (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 text-sm">
+            {SESSION_FIELDS.map(([key, label]) => (
+              <Fragment key={key}>
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd>{sessionMinutes(state.result[key])}</dd>
+              </Fragment>
+            ))}
+          </dl>
         )}
         <p className="text-sm text-muted-foreground">
-          MFA policy editing is unavailable until the engine exposes those fields.
+          Session lifetimes and the MFA policy are shown or kept by the server and cannot be changed here.
         </p>
         {outcome && <p role="status">{outcome.kind === 'ready' ? 'Identity policy saved.' : outcome.message}</p>}
       </CardContent>

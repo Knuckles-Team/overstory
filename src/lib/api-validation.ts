@@ -1,7 +1,7 @@
 /**
  * @file api-validation.ts
  * @description The ONE runtime-validation boundary every API client module in
- * this repo (api.ts, gateway.ts, admin-api.ts) and every
+ * this repo (api.ts, gateway.ts, arbora-api) and every
  * view that still calls `fetch()` directly routes through.
  *
  * Why this exists (PROGRAM.md R2 / D-WUI-7..25, D-WUI-6): 21 of 39 routes

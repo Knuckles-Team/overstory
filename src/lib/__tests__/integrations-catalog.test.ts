@@ -3,7 +3,7 @@
  *
  * These prove the composition rules from the module docstring against
  * mocked `fetch`, matching this repo's existing convention for API-client
- * tests (`readiness-api.test.ts`, `frontend-contributions.test.ts`): no live
+ * tests (`frontend-contributions.test.ts`): no live
  * network, every branch driven by a synthetic response. Descriptor
  * catalog fixtures follow `frontend-contributions.ts`'s real
  * `FrontendContribution.v1` shape exactly (that module is the schema

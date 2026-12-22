@@ -15,7 +15,10 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('identity operation adapter on shared Arbora invoke', () => {
   it('reads the browser session and sends its CSRF token through the shared transport', async () => {
-    const fetcher = stubReplies({ status: 200, body: { ok: true, result: { items: [], next_cursor: null }, meta } })
+    const fetcher = stubReplies({
+      status: 200,
+      body: { ok: true, result: { value: { users: [], next_cursor: null } }, meta },
+    })
     expect((await invokeIdentity('identity.users.list')).kind).toBe('ready')
     expect(fetcher).toHaveBeenNthCalledWith(
       1,
@@ -33,32 +36,29 @@ describe('identity operation adapter on shared Arbora invoke', () => {
   })
 
   it('gives an administrator mutation a replayable idempotency key', async () => {
-    const fetcher = stubReplies({ status: 200, body: { ok: true, result: { changed: true }, meta } })
-    expect((await invokeIdentity('identity.users.disable', { principal_id: 'usr:1' })).kind).toBe('ready')
+    const fetcher = stubReplies({
+      status: 200,
+      body: { ok: true, result: { value: { user_id: 'usr:1', status: 'disabled' } }, meta },
+    })
+    expect((await invokeIdentity('identity.users.disable', { user_id: 'usr:1' })).kind).toBe('ready')
     const init = fetcher.mock.calls[1]?.[1] as RequestInit
     const key = (init.headers as Record<string, string>)['Idempotency-Key']
     expect(key).toMatch(/^[0-9a-f-]{36}$/)
   })
 
   it('rejects malformed list results before any view can map them', async () => {
-    stubReplies({ status: 200, body: { ok: true, result: { items: 'bad' }, meta } })
+    stubReplies({ status: 200, body: { ok: true, result: { value: { users: 'bad' } }, meta } })
     expect((await invokeIdentity('identity.users.list')).kind).toBe('error')
   })
 
-  it('validates SCIM client and issuer rotation results', async () => {
-    stubReplies({
-      status: 200,
-      body: {
-        ok: true,
-        result: { items: [{ idp_id: 'scim', principal_id: 'svc:scim', enabled: true }], next_cursor: null },
-        meta,
-      },
-    })
-    expect((await invokeIdentity('identity.scim.clients.list')).kind).toBe('ready')
-    stubReplies({ status: 200, body: { ok: true, result: { epoch: 4, issuer_kid_current: 'kid-2' }, meta } })
-    expect((await invokeIdentity('identity.issuer.rotate')).kind).toBe('ready')
-    stubReplies({ status: 200, body: { ok: true, result: { items: [{ idp_id: 'scim' }] }, meta } })
-    expect((await invokeIdentity('identity.scim.clients.list')).kind).toBe('error')
+  // spec: OVERSTORY-API-R012.12
+  it('reads each list under the name that arbora gives it', async () => {
+    const role = { role_id: 'ops', name: 'Operations', scopes: ['node:read'], builtin: false, graph_grants: [] }
+    stubReplies({ status: 200, body: { ok: true, result: { value: { roles: [role] } }, meta } })
+    const reply = await invokeIdentity<{ items: { role_id: string }[] }>('identity.roles.list')
+    expect(reply.kind === 'ready' && reply.result.items.map((item) => item.role_id)).toEqual(['ops'])
+    stubReplies({ status: 200, body: { ok: true, result: { items: [role] }, meta } })
+    expect((await invokeIdentity('identity.roles.list')).kind).toBe('error')
   })
 
   it('preserves missing operation and scope refusals', async () => {
@@ -99,7 +99,7 @@ describe('identity operation adapter on shared Arbora invoke', () => {
         meta,
       },
     })
-    expect(await invokeIdentity('identity.users.disable', { principal_id: 'usr:1' })).toEqual({
+    expect(await invokeIdentity('identity.users.disable', { user_id: 'usr:1' })).toEqual({
       kind: 'confirmation',
       message: 'Review and confirm this action in the console.',
       url,
