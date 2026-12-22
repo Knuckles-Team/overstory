@@ -11,7 +11,7 @@ Each destination retains its role/capability restriction, compatible URL and dee
 | `chat.console` | `/chat` | reader | full | `App.tsx persistent/public surface` |
 | `workspace.files` | `/files` | admin | adapted | `@/components/views/FilesView` |
 | `workspace.dashboards` | `/data-dashboards` | reader | adapted | `@/components/dashboards/DashboardsView` |
-| `workspace.ide` | `/ide` | user | unsupported | `@/components/views/WorkspaceIDEView` |
+| `workspace.ide` | `/ide` | user | unsupported | `@/components/ide/IdePage` (planned; replaces `WorkspaceIDEView`, `OVERSTORY-IDE-R001.1`) |
 | `control-plane.sessions` | `/sessions` | user | adapted | `@/components/views/SessionsView` |
 | `control-plane.fleet` | `/fleet` | admin | adapted | `@/components/views/FleetView` |
 | `control-plane.goals` | `/goals` | admin | adapted | `@/components/views/GoalsView` |
@@ -79,7 +79,7 @@ Each destination retains its role/capability restriction, compatible URL and dee
 | Agents, fleet, goals, sessions, workflow editor, scheduler, prompts, tools, models, SDD. | Existing views and workflow node/inspector/palette; typed clients; `agent/overstory/api_extensions.py`. | OVERSTORY-APPS-R004/R005/R006 and OVERSTORY-API-R009; preserve CRUD, validation, role checks and server-owned admission. |
 | Atlas query/filter/projection, tables, chart/viz, catalogue/schema/object detail, graph2D/3D/LOD/temporal/code/MAGMA. | `src/lib/atlas/`, `src/components/atlas/`, graph renderers/layout worker and `src/lib/kg-lod/`. | OVERSTORY-APPS-R030, OVERSTORY-API-R002/R008, OVERSTORY-DECIDE; preserve typed query semantics, cursor/purpose/tenant, graph selection and accessible alternatives. |
 | Memory, KB ingestion/search/articles, extraction, bookmarks, generated explanations. | Memory/KnowledgeBase/Extraction views and host adapters. | OVERSTORY-APPS-R031/R036/R001.8, OVERSTORY-API-R009; retain source/revision/provenance and explicit unavailable providers. |
-| Editor, workspace files, remote extension compatibility. | FilesView, WorkspaceIDEView and editor-context bridge. | OVERSTORY-APPS-R034, OVERSTORY-API-R010; preserve containment and existing admin restriction for unscoped files. Mobile must offer complete usable operations, not a desktop warning. |
+| Workspace files and the native IDE. | FilesView and the IDE page. | OVERSTORY-IDE-R001, OVERSTORY-API-R010; preserve containment and existing admin restriction for unscoped files. Mobile must offer complete usable operations, not a desktop warning. |
 | Dashboards and user/agent construction. | `src/lib/dashboards/`, dashboard views/controllers/tools. | OVERSTORY-DASH-R001–R016; existing R003 pie/map/graph, R005 NL/fleet/EG sources, R010 catalog/CAS, R012 sharing and R016 discovery remain open. Local storage is not durable catalog success. |
 | Markets scanner/chart/layers/search/calendar/export/share/offline states. | `src/apps/markets/`. | FIN-UI; News and Portfolio currently have explicit unavailable-provider states. Preserve notices, leases and non-trading boundary. Do not fabricate providers. |
 | Admin, users, roles, tenant policy, configuration, operations, readiness. | Admin/UserManagement/Configuration/Ops/Readiness views; auth/user-management clients. | OVERSTORY-IDENTITY, OVERSTORY-API-R007/R011; preserve login/logout, policy, step-up, revocation and role gates at every size. |

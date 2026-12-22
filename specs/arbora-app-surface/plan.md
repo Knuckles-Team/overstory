@@ -342,24 +342,6 @@ Bind mutation verdict and readback to column ID, schema revision, embedder and i
 
 Use an authenticated browser to bind a text column and read actual index statistics through Arbora and EG. Deny a writer and submit a stale schema; prove unchanged bindings and no embedding effects.
 
-#### OVERSTORY-APPS-R001.4: Remote editor compatibility
-
-Source obligation: The web interface offers a browser-based code editor with extension and keyboard-shortcut compatibility for remote development.
-
-Existing owner anchors: OVERSTORY-APPS-R001; ARBORA-OPS-R008; ARBORA-OPS-R009. Entry: WorkspaceIDEView.
-
-Consume a versioned host compatibility manifest naming editor protocol, extension IDs/versions, supported capabilities and keybinding profiles. Keep remote workspace identity scoped to the session.
-
-Expose supported extension installation/use and keyboard shortcuts within the existing embedded workbench. Resolve shortcut focus between shell and editor without silently swallowing commands.
-
-Reuse src/components/views/WorkspaceIDEView.tsx at /ide and its editor-context bridge. Arbora owns workbench hosting and extension admission; the browser must not install a second editor.
-
-Unsupported extensions, incompatible versions and denied workspace access show explicit refusals. Untrusted workspaces cannot gain host privileges or access another workspace through the bridge.
-
-Record workbench and manifest versions, extension verdicts, keybinding profile and workspace revision. Keep service credentials out of frame messages and browser state.
-
-Open an authenticated remote workspace and exercise one declared extension and shortcut in a real browser. Test incompatible extensions, reserved shortcut focus and cross-workspace access denial.
-
 #### OVERSTORY-APPS-R001.5: Meeting transcripts and summaries
 
 Source obligation: The web interface shows a live meeting transcript. The user chooses a local or hosted language-model provider for post-meeting summaries.
@@ -443,17 +425,16 @@ From a real served code query, inspect source-linked steps and load the artifact
 | WEBUI:6  | `OVERSTORY-APPS-R001.1.1`–`.6` | Retrieval quality comparison      |
 | WEBUI:7  | `OVERSTORY-APPS-R001.2.1`–`.6` | Bounded large-data charts         |
 | WEBUI:8  | `OVERSTORY-APPS-R001.3.1`–`.6` | Column vector controls            |
-| WEBUI:9  | `OVERSTORY-APPS-R001.4.1`–`.6` | Remote editor compatibility       |
 | WEBUI:10 | `OVERSTORY-APPS-R001.5.1`–`.6` | Meeting transcripts and summaries |
 | WEBUI:11 | `OVERSTORY-APPS-R001.6.1`–`.6` | Bookmark knowledge views          |
 | AU:107   | `OVERSTORY-APPS-R001.7.1`–`.6` | Sandboxed design artifacts        |
 | AU:115   | `OVERSTORY-APPS-R001.8.1`–`.6` | Interactive code explanations     |
 
-The cited owner anchors establish existing responsibilities, not missing operation registrations. The exact newly published producer extensions must be reconciled before definition closure and runtime acceptance. Covered model/task-class metrics, SDK bookmark ingestion, single-shot dictation and the existing editor/frame remain intact.
+The cited owner anchors establish existing responsibilities, not missing operation registrations. The exact newly published producer extensions must be reconciled before definition closure and runtime acceptance. Covered model/task-class metrics, SDK bookmark ingestion and single-shot dictation remain intact.
 
 ### Open definition prerequisites
 
-None of the twelve source inputs is fully definition-complete through this consumer increment alone.
+None of the eleven source inputs is fully definition-complete through this consumer increment alone.
 Existing general owner anchors do not replace exact specialized producer operation IDs, schema revisions and consumer bindings.
 EG, SDK, AU and Arbora retain authority to publish those missing producer clauses.
 WebUI must reconcile each exact owner requirement and generated schema before claiming source-input definition closure.
@@ -1357,7 +1338,7 @@ These parts still wait on a producer field or operation, and each shows `unavail
 - `OVERSTORY-APPS-R035.3`: the transcript page serves no `context_revision`, which `meetings.summary.create` requires, and the engine holds transcript digests, not text.
 - `OVERSTORY-APPS-R036.2`, `.3` and `.6`: `bookmarks.search` takes a query embedding from the caller, and no operation turns a text query into an embedding.
 - `OVERSTORY-APPS-R004.9.1` and `OVERSTORY-APPS-R037.1` have no named operation.
-- `OVERSTORY-APPS-R001.1` to `R001.8` (retrieval comparison, bounded chart, column vector, remote editor, code explanation reads) have no owner operation. Their transcript and bookmark clauses follow the two rows above.
+- `OVERSTORY-APPS-R001.1` to `R001.3` and `R001.8` (retrieval comparison, bounded chart, column vector, code explanation reads) have no owner operation. Their transcript and bookmark clauses follow the two rows above.
 
 ### Run time-travel, fork, inbox and memory timeline (OVERSTORY-APPS-R056 to OVERSTORY-APPS-R059)
 

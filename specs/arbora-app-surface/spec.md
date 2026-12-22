@@ -88,11 +88,11 @@ Requirement IDs are defined in [requirements.md](requirements.md); delivery stat
 
 The existing app, run, session and graph rollups also own the browser consumers listed in plan.md.
 They cover evolution evidence, unified sessions, indexed usage, live graph convergence and the additional app interactions.
-The app interactions include retrieval comparison, bounded charts, column bindings, editor compatibility, meetings, bookmarks and generated artifacts.
+The app interactions include retrieval comparison, bounded charts, column bindings, meetings, bookmarks and generated artifacts.
 EG retains semantic and policy authority. Arbora retains authenticated serving and host effects. SDK and AU retain their respective transports and execution.
 All new requirements remain SPECIFIED until their real served acceptance passes. No implementation or runtime receipt is recorded by this definition batch.
 
-Definition closure remains open for all twelve source inputs.
+Definition closure remains open for all eleven source inputs.
 Missing specialized producer bindings, quantitative limits and complete harness-manifest coverage are definition prerequisites as well as runtime dependencies.
 See the open definition prerequisites in plan.md. All new rows remain SPECIFIED.
 
