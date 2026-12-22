@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -101,6 +102,24 @@ def test_only_module_worker_scripts_carry_the_embedder_policy(path: str) -> None
     assert b'cross-origin-embedder-policy' not in headers
 
 
+def _declared_pages() -> set[str]:
+    """Every page path the application declares, its route parameters filled in."""
+
+    source = Path(__file__).resolve().parents[3] / 'src'
+    declarations = [
+        source / 'lib' / 'nav-registry.ts',
+        *source.glob('apps/*/routes.ts'),
+    ]
+    paths = {
+        path
+        for file in declarations
+        for path in re.findall(
+            r"""\bpath: ['"](/[^'"]*)['"]""", file.read_text(encoding='utf-8')
+        )
+    }
+    return {re.sub(r':\w+', 'value', path) for path in paths}
+
+
 # spec: OVERSTORY-CITYHOST-R007.5
 def test_only_the_isolated_page_and_workers_may_compile_webassembly() -> None:
     def script_policy(path: str, content_type: bytes) -> bytes:
@@ -112,8 +131,11 @@ def test_only_the_isolated_page_and_workers_may_compile_webassembly() -> None:
     allowed = b"script-src 'self' 'wasm-unsafe-eval'"
     assert script_policy('/apps/city', b'text/html') == allowed
     assert script_policy(_WORKER, b'text/javascript') == allowed
+    pages = _declared_pages()
+    assert '/apps/city' in pages and len(pages) > 50
+    others = pages - {'/apps/city'} | {'/apps/city/more', '/apps/citywide', '/missing'}
     for path, content_type in (
-        ('/chat', b'text/html'),
+        *((page, b'text/html') for page in sorted(others)),
         ('/assets/index-AbC.js', b'text/javascript'),
         ('/city-kit/upstream/upstream.lock.json', b'application/json'),
     ):
