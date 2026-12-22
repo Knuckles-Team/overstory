@@ -28,7 +28,7 @@ export const routeCensusEntrySchema = z
   })
   .strict()
   .refine((entry) => entry.disposition !== 'generated-operation' || entry.owning_operation !== null, {
-    message: 'a generated-operation route must name its owning operation',
+    error: 'a generated-operation route must name its owning operation',
     path: ['owning_operation'],
   })
 
