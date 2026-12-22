@@ -333,24 +333,6 @@
     "migration_state": "pending-arbora-operation"
   },
   {
-    "route": "GET /api/enhanced/kb/list",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/KnowledgeBaseView.tsx",
-    "scope": "knowledge-base domain; retirement is pending a generated Arbora operation; preserve KnowledgeBaseView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/kb/search",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/KnowledgeBaseView.tsx",
-    "scope": "knowledge-base domain; retirement is pending a generated Arbora operation; preserve KnowledgeBaseView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
     "route": "GET /api/enhanced/resources",
     "disposition": "retire",
     "owning_operation": null,

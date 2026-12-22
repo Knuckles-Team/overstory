@@ -4525,30 +4525,6 @@ async def code_instances() -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-@router.get('/kb/list')
-async def list_kbs() -> list[dict[str, Any]]:
-    """List all Knowledge Bases.
-
-    Returns:
-        List of Knowledge Base metadata.
-    """
-    raise unavailable('Knowledge bases', 'kb.articles.read')
-
-
-@router.get('/kb/search')
-async def search_kb(query: str) -> list[dict[str, Any]]:
-    """Search within Knowledge Bases.
-
-    Args:
-        query: Search query string.
-        kb_id: Optional KB ID to restrict search.
-
-    Returns:
-        List of matching articles and concepts.
-    """
-    raise unavailable('Knowledge bases', 'kb.articles.read')
-
-
 # ---------------------------------------------------------------------------
 # SDD Lifecycle Endpoints
 # ---------------------------------------------------------------------------
