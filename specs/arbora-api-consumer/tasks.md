@@ -50,3 +50,4 @@
 - [x] T046 [US1] OVERSTORY-API-R012.13 The property graph page reads through UQL. Size: M, 2 PRs, 1 day. Depends: OVERSTORY-API-R012.12.
 - [ ] T047 [US1] OVERSTORY-API-R012.14 Pages without an operation are not in the navigation. Size: S, 1 PR, 2 hours. Depends: OVERSTORY-API-R012.12.
 - [x] T048 [US1] OVERSTORY-API-R012.15 The SQL catalog pages read through `query.sql`. Size: S, 1 PR, 4 hours. Depends: OVERSTORY-API-R012.13.
+- [x] T049 [US1] OVERSTORY-API-R012.16 A question in plain language goes to the engine's planner. Size: S, 1 PR, 3 hours. Depends: OVERSTORY-API-R012.13.
