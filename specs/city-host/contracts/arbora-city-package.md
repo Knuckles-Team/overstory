@@ -41,7 +41,7 @@ Consumer: overstory OVERSTORY-CITYHOST-R008
 | `OP_NOT_ALLOWED` | 403 | The operation is not in `city-operations.json` |
 | `UNAVAILABLE` | 503 | The list is missing or invalid, or Arbora is unreachable |
 | `TIMEOUT` | 504 | Arbora did not answer in 10 s |
-| `PREVIEW_UNAVAILABLE` | 409 | The operation asks for no confirmation, so an unconfirmed write would run at once |
+| `PREVIEW_UNAVAILABLE` | 409 | The operation asks for no confirmation, so an unconfirmed write would run at once; a plan reference sent with it is invented |
 | `CONFIRMATION_REQUIRED` | 409 | `execute: true` came without the plan it confirms |
 | an Arbora refusal code | 409 | Arbora refused the call; the code passes through |
 

@@ -325,12 +325,14 @@ class CityGateway:
                 raise CityRefused('CONFIRMATION_REQUIRED')
             # The write has no plan, so the package reads its own reply.
             return await self._bounded(op, sent, **keys)
+        # Arbora issues no plan for such an operation, so a reference sent with
+        # it is invented, and the write would run without a preview.
+        if not await self._asks_confirmation(op):
+            raise CityRefused('PREVIEW_UNAVAILABLE')
         if plan_ref:
             # The key names the plan, so a repeated confirm is the same write.
             digest = hashlib.sha256(plan_ref.encode()).hexdigest()
             keys = {'idempotency_key': digest, 'plan_ref': plan_ref}
-        elif not await self._asks_confirmation(op):
-            raise CityRefused('PREVIEW_UNAVAILABLE')
         try:
             value = await self._bounded(op, sent, **keys)
         except CityPlanned as plan:

@@ -248,10 +248,12 @@ def test_a_write_previews_its_plan_and_the_confirm_runs_it(
 ) -> None:
     plan = 'arbora_plan:' + 'a' * 48
     sent: list[tuple[dict[str, Any], str | None, str | None]] = []
+    planned: list[dict[str, Any]] = []
 
     def arbora(request: httpx.Request) -> httpx.Response:
-        """Arbora's own rules: a key on each write, the plan in a header, and
-        an operation that asks for no confirmation runs at once."""
+        """Arbora's own rules: a key on each write, the plan in a header and
+        bound to its params. An operation that asks for no confirmation runs at
+        once, and refuses any plan reference."""
         op = request.url.path.rsplit('/', 1)[-1]
         gated = op == 'fleet.city.edit_layer.put'
         if request.method == 'GET':
@@ -259,9 +261,12 @@ def test_a_write_previews_its_plan_and_the_confirm_runs_it(
             return httpx.Response(200, json=spec)
         key = request.headers.get('idempotency-key')
         ref = request.headers.get('arbora-plan-ref')
-        sent.append((json.loads(request.content), key, ref))
+        body = json.loads(request.content)
+        sent.append((body, key, ref))
         meta = {'registry_digest': 'test', 'api_version': 'v1'}
-        if key and (ref == plan or not gated):
+        if gated and key and not ref:
+            planned.append(body)
+        if key and ((ref == plan and body in planned) if gated else not ref):
             stored = {'value': {'version': 1, 'actor': 'me'}}
             return httpx.Response(
                 200, json={'ok': True, 'result': stored, 'meta': meta}
@@ -269,6 +274,8 @@ def test_a_write_previews_its_plan_and_the_confirm_runs_it(
         code, details = 'INVALID_ARGUMENT', {}
         if key:
             code = 'PLAN_EXPIRED' if ref else 'CONFIRMATION_REQUIRED'
+            if ref and (not gated or ref == plan):
+                code = 'PLAN_MISMATCH'
             details = {} if ref else {'plan_ref': plan, 'op': 'x', 'effect': 'write'}
         error = {'code': code, 'details': details}
         return httpx.Response(428, json={'ok': False, 'error': error, 'meta': meta})
@@ -300,10 +307,14 @@ def test_a_write_previews_its_plan_and_the_confirm_runs_it(
     assert (expired.status_code, expired.json()) == (409, {'refusal': 'PLAN_EXPIRED'})
     malformed = _post(client, put, {**confirm, 'plan_ref': 7})
     assert malformed.json() == {'refusal': 'INVALID_ARGUMENT'}
-    assert len(sent) == 4
+    other = _post(client, put, {**confirm, 'edits': []})
+    assert (other.status_code, other.json()) == (409, {'refusal': 'PLAN_MISMATCH'})
+    assert len(sent) == 5
 
     # Arbora would run this one at once, so without a preview it is never sent.
-    for body in ({'goal': 'g'}, {'goal': 'g', 'require_plan': True}):
+    # An invented plan reference changes nothing.
+    invented = {'goal': 'g', 'plan_ref': plan, 'execute': True}
+    for body in ({'goal': 'g'}, {'goal': 'g', 'require_plan': True}, invented):
         ungated = _post(client, 'agents.plan_run', body)
         assert (ungated.status_code, ungated.json()) == (
             409,
@@ -313,10 +324,10 @@ def test_a_write_previews_its_plan_and_the_confirm_runs_it(
     for op in (put, 'agents.plan_run'):
         blind = _post(client, op, {**params, 'execute': True})
         assert blind.json() == {'refusal': 'CONFIRMATION_REQUIRED'}
-    assert len(sent) == 4
+    assert len(sent) == 5
     beat = _post(client, 'fleet.city.presence.heartbeat', {'x': 1, 'execute': True})
     assert beat.json() == {'result': {'version': 1, 'actor': 'me'}}
-    assert sent[4][0] == {'x': 1}
+    assert sent[5][0] == {'x': 1}
 
 
 # spec: OVERSTORY-CITYHOST-R006.2
@@ -328,6 +339,8 @@ def test_an_unreadable_operation_spec_sends_no_write() -> None:
 
     for describe, status in ((None, 409), (down, 503)):
         fake = Recorder()
-        reply = _post(_client(fake, describe=describe), put, {'edits': []})
-        assert reply.status_code == status
+        client = _client(fake, describe=describe)
+        for controls in ({}, {'plan_ref': 'arbora_plan:x', 'execute': True}):
+            reply = _post(client, put, {'edits': [], **controls})
+            assert reply.status_code == status
         assert fake.calls == []
