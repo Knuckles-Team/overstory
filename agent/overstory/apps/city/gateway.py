@@ -236,6 +236,7 @@ class CityGateway:
         self._operations = operations
         self._allowed = frozenset(o.op for o in operations or ())
         self._writes = frozenset(o.op for o in operations or () if o.verb == 'write')
+        self._reads = frozenset(o.op for o in operations or () if o.verb == 'ask')
         self._planless = frozenset(o.op for o in operations or () if not o.plan)
         self._describe = describe
         self._invoke_timeout_s = invoke_timeout_s
@@ -255,6 +256,12 @@ class CityGateway:
         """Whether a valid allowlist was loaded at startup."""
 
         return self._operations is not None
+
+    def needs_write_scope(self, op: str) -> bool:
+        """Whether a call of ``op`` needs ``kg:write``: every operation that the
+        loaded list does not declare as a read, so also an unknown one."""
+
+        return self._operations is not None and op not in self._reads
 
     async def invoke_allowed(self, op: str, params: dict[str, Any]) -> Any:
         """Call one allowlisted operation as the bound actor (R006).

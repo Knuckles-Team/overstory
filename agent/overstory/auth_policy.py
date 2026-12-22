@@ -54,6 +54,11 @@ def validate_auth_mode(
         )
 
 
+#: Reads that travel as a POST, because the operation and its parameters are in
+#: the body. The handler answers a write without ``kg:write`` with a refusal.
+ANONYMOUS_POST_READS = frozenset({'/api/apps/city/invoke'})
+
+
 @dataclass(frozen=True)
 class AnonymousReadPolicy:
     """Explicit exact read routes selected by trusted host composition.
@@ -76,6 +81,14 @@ class AnonymousReadPolicy:
         ):
             raise ValueError('Anonymous read policy requires exact API paths')
 
+    @staticmethod
+    def _methods(path: str) -> frozenset[str]:
+        """GET and HEAD; POST only where the handler refuses a write itself."""
+
+        if path in ANONYMOUS_POST_READS:
+            return frozenset({'POST'})
+        return frozenset({'GET', 'HEAD'})
+
     def allows(self, method: str, path: str, *, admin: bool) -> bool:
         reserved = (
             '/api/enhanced',
@@ -91,7 +104,7 @@ class AnonymousReadPolicy:
         )
         return (
             not admin
-            and method in {'GET', 'HEAD'}
+            and method in self._methods(path)
             and path in self.routes
             and not any(
                 path == prefix or path.startswith(prefix + '/') for prefix in reserved
@@ -100,7 +113,7 @@ class AnonymousReadPolicy:
 
 
 def exported_anonymous_read_routes() -> frozenset[str]:
-    """The one exported, exact set of GET read routes a trusted host may compose.
+    """The one exported, exact set of read routes a trusted host may compose.
 
     A host in explicit no-auth mode on loopback passes exactly this set as
     ``anonymous_read_routes`` (OVERSTORY-IDENTITY-R003.1.3). It is generated
@@ -112,4 +125,8 @@ def exported_anonymous_read_routes() -> frozenset[str]:
 
     routes = anonymous_read_routes()
     policy = AnonymousReadPolicy(routes)
-    return frozenset(path for path in routes if policy.allows('GET', path, admin=False))
+    return frozenset(
+        path
+        for path in routes
+        if any(policy.allows(m, path, admin=False) for m in ('GET', 'POST'))
+    )

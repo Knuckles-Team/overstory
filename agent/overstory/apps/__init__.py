@@ -26,7 +26,7 @@ class AppBackend:
     router: APIRouter
     available: Callable[[], bool]
     unavailable_reason: str
-    # Read sub-paths an explicit no-auth session may GET (R003.1.3). The
+    # Read sub-paths an explicit no-auth session may call (R003.1.3). The
     # default is the cheap status read only; the host hard-codes nothing.
     anonymous_reads: tuple[str, ...] = ('status',)
 
@@ -111,7 +111,7 @@ def default_apps() -> list[AppBackend]:
                 )
             ),
             available=lambda: True,
-            anonymous_reads=('status',),
+            anonymous_reads=('status', 'invoke'),
             unavailable_reason=(
                 'City is always available: an unreachable Arbora shows '
                 'the city as degraded.'

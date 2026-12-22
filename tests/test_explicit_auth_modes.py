@@ -208,7 +208,11 @@ def test_exported_anonymous_read_routes_are_exact_and_generated(monkeypatch):
     policy = AnonymousReadPolicy(routes)
     for path in routes:
         assert '*' not in path and '{' not in path
-        assert policy.allows('GET', path, admin=False), path
+        # The city gateway takes its reads as a POST; every other read is a GET.
+        method = 'POST' if path == '/api/apps/city/invoke' else 'GET'
+        assert policy.allows(method, path, admin=False), path
+        other = 'GET' if method == 'POST' else 'POST'
+        assert not policy.allows(other, path, admin=False), path
         assert not policy.allows('PUT', path, admin=False), path
         assert not policy.allows('GET', path, admin=True), path
     assert not policy.allows('GET', '/api/identity/session', admin=False)
@@ -218,7 +222,8 @@ def test_exported_anonymous_read_routes_are_exact_and_generated(monkeypatch):
     client = TestClient(_build(auth_mode='none', anonymous_read_routes=routes))
     assert client.get('/api/apps').status_code == 200
     for path in routes:
-        assert client.get(path).status_code != 403, path
+        method = 'POST' if path == '/api/apps/city/invoke' else 'GET'
+        assert client.request(method, path).status_code != 403, path
         assert client.put(path, json={}).status_code == 403, path
     assert client.get('/api/enhanced/config-files').status_code == 403
 

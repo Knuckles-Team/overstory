@@ -330,7 +330,7 @@ def test_the_apps_catalog_reports_the_city_available() -> None:
     city = next(a for a in default_apps() if a.app_id == 'city')
     paths = {route.path for route in city.router.routes}
     assert paths == {'/status', '/invoke'}
-    assert city.anonymous_reads == ('status',)
+    assert city.anonymous_reads == ('status', 'invoke')
 
 
 def test_default_apps_registers_one_city_backend() -> None:

@@ -21,6 +21,11 @@ from overstory.apps.city.operations import (
     load_city_operations,
     strip_secret_keys,
 )
+from overstory.auth_policy import (
+    AnonymousReadPolicy,
+    exported_anonymous_read_routes,
+)
+from overstory.server import WebUIAuthorizationMiddleware
 
 OPS = (
     CityOperation('fleet.catalog.list', 'ask'),
@@ -47,8 +52,27 @@ class Recorder:
         return self.answer
 
 
+class _Granted:
+    """Binds the caller's grant, as the identity boundary of the host does."""
+
+    def __init__(self, app: Any, scopes: tuple[str, ...] | None) -> None:
+        self.app, self.scopes = app, scopes
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        grant = None
+        if self.scopes is not None:
+            actor = host.ActorContext(actor_id='me', tenant_id='t', authenticated=True)
+            grant = host.RequestGrant(actor, 't', frozenset(self.scopes))
+        with host.use_grant(grant):
+            await self.app(scope, receive, send)
+
+
 def _client(
-    fake: Any, operations: tuple[CityOperation, ...] | None = OPS, **kw: Any
+    fake: Any,
+    operations: tuple[CityOperation, ...] | None = OPS,
+    scopes: tuple[str, ...] | None = ('kg:read', 'kg:write'),
+    policy: AnonymousReadPolicy | None = None,
+    **kw: Any,
 ) -> TestClient:
     gateway = CityGateway(invoke=fake, operations=operations, **kw)
     app = FastAPI()
@@ -64,6 +88,8 @@ def _client(
             ]
         )
     )
+    app.add_middleware(WebUIAuthorizationMiddleware, anonymous_policy=policy)
+    app.add_middleware(_Granted, scopes=scopes)
     return TestClient(app)
 
 
@@ -344,3 +370,43 @@ def test_an_unreadable_operation_spec_sends_no_write() -> None:
             reply = _post(client, put, {'edits': [], **controls})
             assert reply.status_code == status
         assert fake.calls == []
+
+
+# spec: OVERSTORY-CITYHOST-R006.3
+@pytest.mark.parametrize('scopes', [('kg:read',), None])
+def test_a_read_needs_no_write_scope_and_a_write_is_refused_without_it(
+    scopes: tuple[str, ...] | None,
+) -> None:
+    """A signed-in reader, and the anonymous caller of a no-auth host."""
+    fake = Recorder()
+    anonymous = AnonymousReadPolicy(exported_anonymous_read_routes())
+    client = _client(fake, scopes=scopes, policy=None if scopes else anonymous)
+
+    assert _post(client, 'fleet.status').json() == {'result': {'ok': True}}
+    assert len(fake.calls) == 1
+    # The package's list on the server decides, so nothing the caller sends does.
+    for op in (
+        'fleet.city.edit_layer.put',
+        'fleet.city.presence.heartbeat',
+        'unknown.operation',
+    ):
+        refused = _post(client, op, {'execute': True, 'verb': 'ask'})
+        assert (refused.status_code, refused.json()) == (
+            403,
+            {'refusal': 'SCOPE_REQUIRED'},
+        )
+    # A page of another site cannot use the caller's session, not even to read.
+    foreign = client.post(
+        '/api/apps/city/invoke',
+        json={'op': 'fleet.status', 'params': {}},
+        headers={'Origin': 'https://elsewhere.example'},
+    )
+    assert foreign.status_code == 403
+    assert len(fake.calls) == 1
+
+
+# spec: OVERSTORY-CITYHOST-R006.3
+def test_a_signed_in_caller_without_a_read_scope_reaches_nothing() -> None:
+    fake = Recorder()
+    assert _post(_client(fake, scopes=()), 'fleet.status').status_code == 403
+    assert fake.calls == []
