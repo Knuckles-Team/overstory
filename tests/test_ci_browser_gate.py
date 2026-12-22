@@ -87,7 +87,9 @@ class BrowserGateTests(unittest.TestCase):
                 'tests',
                 'workspace-browser',
                 'design-matrix',
+                'loopback-wheel',
                 'loopback-arbora',
+                'loopback-sign-in',
                 'backward-python',
                 'build',
             },
@@ -113,6 +115,25 @@ class BrowserGateTests(unittest.TestCase):
         steps = self.jobs['design-matrix']['steps']
         matrix = next(step for step in steps if step.get('id') == 'design_matrix')
         self.assertIn('responsive-route-matrix.config.ts', matrix['run'])
+
+    def test_loopback_jobs_share_one_wheel_and_one_arbora_commit(self):
+        source = self.jobs['loopback-wheel']
+        self.assertEqual(
+            source['outputs'], {'arbora-commit': '${{ steps.arbora.outputs.commit }}'}
+        )
+        for job in ('loopback-arbora', 'loopback-sign-in'):
+            self.assertEqual(self.jobs[job]['needs'], ['loopback-wheel'])
+            # The workload is split; the bound stays where it was.
+            self.assertEqual(self.jobs[job]['timeout-minutes'], 25)
+            install = next(
+                step['run']
+                for step in self.jobs[job]['steps']
+                if 'loopback-arbora-venv.sh' in step.get('run', '')
+            )
+            self.assertIn('needs.loopback-wheel.outputs.arbora-commit', install)
+            self.assertFalse(
+                [s for s in self.jobs[job]['steps'] if 'uv build' in s.get('run', '')]
+            )
 
     def test_actual_gate_script_rejects_failed_and_cancelled_jobs(self):
         script = self.jobs['ci-required']['steps'][0]['run']

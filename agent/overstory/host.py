@@ -203,6 +203,8 @@ def use_actor(actor: ActorContext) -> Iterator[ActorContext]:
 
 
 _GRAPH_SCOPES = frozenset({'kg:read', 'kg:write', 'kg:admin'})
+#: What the approvals page asks for. An approver needs no graph administration.
+_APPROVAL_SCOPES = frozenset({'approvals:read', 'approvals:decide'})
 _ADMIN_PRINCIPAL_IDS_SETTING = 'KG_ADMIN_PRINCIPAL_IDS'
 
 
@@ -230,7 +232,9 @@ def grant_for(actor: ActorContext) -> RequestGrant:
 
     Scopes are hierarchical: ``kg:admin`` implies write and read, and
     ``kg:write`` implies read. A verified actor with no ``kg:*`` role reads.
-    A principal in ``KG_ADMIN_PRINCIPAL_IDS`` is an administrator.
+    A principal in ``KG_ADMIN_PRINCIPAL_IDS`` is an administrator. An
+    administrator reaches the approvals page as well; arbora itself decides
+    whether that person may approve.
     """
 
     if not actor.authenticated or not actor.actor_id:
@@ -251,11 +255,12 @@ def grant_for(actor: ActorContext) -> RequestGrant:
         )
     scopes = frozenset(actor.roles) & _GRAPH_SCOPES
     if 'kg:admin' in scopes:
-        scopes |= {'kg:read', 'kg:write'}
+        scopes |= {'kg:read', 'kg:write', *_APPROVAL_SCOPES}
     elif 'kg:write' in scopes:
         scopes |= {'kg:read'}
     elif not scopes:
         scopes = frozenset({'kg:read'})
+    scopes |= frozenset(actor.roles) & _APPROVAL_SCOPES
     return RequestGrant(actor=actor, tenant=actor.tenant_id, scopes=scopes)
 
 

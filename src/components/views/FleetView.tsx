@@ -4,13 +4,13 @@
  * running agent fleet (CONCEPT:OS-5.10).
  *
  * Surfaces the gateway's native /api/fleet/* endpoints: per-domain swarm health
- * and error rates, live session topology, one-click emergency containment
- * (pause / kill a whole domain), and the mutation/risk approval queue. No
- * separate supervisor service — these are native gateway endpoints.
+ * and error rates, live session topology and one-click emergency containment
+ * (pause / kill a whole domain). No separate supervisor service — these are
+ * native gateway endpoints. Approvals have their own page (ApprovalsView.tsx).
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { Activity, AlertTriangle, Ban, PauseCircle, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Activity, Ban, PauseCircle, RefreshCw } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -23,13 +23,11 @@ import { api, type FleetHealth, type FleetTopology } from '@/lib/api'
 const REFRESH_MS = 5000
 
 // BUG-008 (dashboard-wide follow-on, GOC-28-W06): a failed `getFleetHealth`/
-// `getFleetTopology`/`getFleetApprovals` call used to be swallowed by
-// `.catch(() => null)` / `.catch(() => ({ pending: [] }))`, so an operator
-// whose fleet-supervisor fetch was actually failing (network error, 5xx,
-// auth expiry) saw the exact same "No active sessions." / "No pending
-// approvals." text as a genuinely healthy, empty fleet -- a false
-// reassurance on the surface that gates emergency pause/kill and the
-// mutation/risk approval queue. Each section now tracks its own fetch
+// `getFleetTopology` call used to be swallowed by `.catch(() => null)`, so an
+// operator whose fleet-supervisor fetch was actually failing (network error,
+// 5xx, auth expiry) saw the exact same "No active sessions." text as a
+// genuinely healthy, empty fleet -- a false reassurance on the surface that
+// gates emergency pause/kill. Each section now tracks its own fetch
 // outcome so "confirmed empty" and "couldn't be confirmed" never render
 // identically. Mirrors `EcosystemView.tsx`'s `EcoStatus`/`ServiceNotice`.
 type FleetSectionStatus = 'loading' | 'ready' | 'unavailable'
@@ -150,79 +148,6 @@ function renderTopologyTab({
   )
 }
 
-function renderApprovalRow({
-  raw,
-  index,
-  onGrant,
-}: {
-  raw: unknown
-  index: number
-  onGrant: (jobId: string, decision: 'approved' | 'denied') => void
-}) {
-  const item = raw as Record<string, unknown>
-  const idVal = item.id ?? item.job_id
-  const jobId = typeof idVal === 'string' ? idVal : `job-${index}`
-  return (
-    <div key={jobId} className="flex items-center justify-between border rounded-md px-3 py-2">
-      <div className="flex items-center gap-2 min-w-0">
-        <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
-        <span className="font-mono text-xs truncate">{jobId}</span>
-        <span className="text-sm text-muted-foreground truncate">
-          {typeof item.description === 'string' ? item.description : ''}
-        </span>
-      </div>
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            onGrant(jobId, 'approved')
-          }}
-        >
-          Approve
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            onGrant(jobId, 'denied')
-          }}
-        >
-          Deny
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-function renderApprovalsTab({
-  approvalsStatus,
-  approvals,
-  onGrant,
-}: {
-  approvalsStatus: FleetSectionStatus
-  approvals: unknown[]
-  onGrant: (jobId: string, decision: 'approved' | 'denied') => void
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5" /> Mutation / risk approval queue
-        </CardTitle>
-        <CardDescription>Pending high-risk actions awaiting human sign-off.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-2">
-        {approvalsStatus === 'unavailable' && <UnavailableNotice what="The mutation/risk approval queue" />}
-        {approvalsStatus === 'ready' && approvals.length === 0 && (
-          <StatusMessage status="empty" label="No pending approvals." />
-        )}
-        {approvals.map((raw, i) => renderApprovalRow({ raw, index: i, onGrant }))}
-      </CardContent>
-    </Card>
-  )
-}
-
 function totalErrored(health: FleetHealth | null): number | '—' {
   if (!health) return '—'
   return Object.values(health.domains).reduce((n, d) => n + d.errored, 0)
@@ -250,24 +175,18 @@ export default function FleetView() {
   const [healthStatus, setHealthStatus] = useState<FleetSectionStatus>('loading')
   const [topology, setTopology] = useState<FleetTopology | null>(null)
   const [topologyStatus, setTopologyStatus] = useState<FleetSectionStatus>('loading')
-  const [approvals, setApprovals] = useState<unknown[]>([])
-  const [approvalsStatus, setApprovalsStatus] = useState<FleetSectionStatus>('loading')
   const [loading, setLoading] = useState(false)
 
   const refresh = useCallback(async () => {
     setLoading(true)
     try {
-      const [h, t, a] = await Promise.all([
+      const [h, t] = await Promise.all([
         api
           .getFleetHealth()
           .then((v) => ({ ok: true as const, v }))
           .catch(() => ({ ok: false as const, v: null })),
         api
           .getFleetTopology()
-          .then((v) => ({ ok: true as const, v }))
-          .catch(() => ({ ok: false as const, v: null })),
-        api
-          .getFleetApprovals()
           .then((v) => ({ ok: true as const, v }))
           .catch(() => ({ ok: false as const, v: null })),
       ])
@@ -282,12 +201,6 @@ export default function FleetView() {
         setTopologyStatus('ready')
       } else {
         setTopologyStatus('unavailable')
-      }
-      if (a.ok) {
-        setApprovals(a.v.pending)
-        setApprovalsStatus('ready')
-      } else {
-        setApprovalsStatus('unavailable')
       }
     } finally {
       setLoading(false)
@@ -312,16 +225,6 @@ export default function FleetView() {
       void refresh()
     } catch (e) {
       toast.error(`Failed to ${action} domain: ${String(e)}`)
-    }
-  }
-
-  const grant = async (jobId: string, decision: 'approved' | 'denied') => {
-    try {
-      await api.grantFleetApproval(jobId, decision)
-      toast.success(`Approval ${decision}`)
-      void refresh()
-    } catch (e) {
-      toast.error(`Failed to ${decision}: ${String(e)}`)
     }
   }
 
@@ -357,7 +260,6 @@ export default function FleetView() {
         <TabsList>
           <TabsTrigger value="health">Domain Health</TabsTrigger>
           <TabsTrigger value="topology">Topology</TabsTrigger>
-          <TabsTrigger value="approvals">Approvals{approvals.length ? ` (${approvals.length})` : ''}</TabsTrigger>
         </TabsList>
 
         {/* Per-domain health + containment */}
@@ -373,17 +275,6 @@ export default function FleetView() {
 
         {/* Topology */}
         <TabsContent value="topology">{renderTopologyTab({ topologyStatus, topology })}</TabsContent>
-
-        {/* Approval queue */}
-        <TabsContent value="approvals">
-          {renderApprovalsTab({
-            approvalsStatus,
-            approvals,
-            onGrant: (jobId, decision) => {
-              void grant(jobId, decision)
-            },
-          })}
-        </TabsContent>
       </Tabs>
     </div>
   )

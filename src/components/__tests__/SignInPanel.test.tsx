@@ -90,18 +90,19 @@ describe('SignInPanel', () => {
     })
   })
 
-  it('creates the first administrator on a fresh production install', async () => {
+  // spec: OVERSTORY-IDENTITY-R004.3
+  it('shows the operator command and nothing else while no administrator exists', async () => {
     answer('ok')
-    const fresh = identity({ mode: null, setup_required: true })
+    const fresh = identity({ mode: 'local', setup_required: true, tenant: 'private-tenant' })
     const { user } = renderWithProviders(<SignInPanel identity={fresh} />)
-    await user.type(screen.getByLabelText('Setup code'), 'code')
-    await user.type(screen.getByLabelText('Username'), 'root')
-    await user.type(screen.getByLabelText('Password'), 'correct horse battery')
-    await user.click(screen.getByRole('button', { name: 'Create administrator' }))
-    await waitFor(() => {
-      expect(assign).toHaveBeenCalledWith('/')
-    })
-    expect(calls[0].path).toBe('/auth/setup')
+    expect(screen.getByTestId('sign-in-panel')).toHaveTextContent(
+      /^This installation is not finishedAn operator has to run this command on the server\.arbora-identity claim --username <name>Reload$/,
+    )
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByLabelText('Password')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Reload' }))
+    expect(assign).toHaveBeenCalledWith('/')
+    expect(calls).toEqual([])
   })
 
   it('offers the offline administrator reset-token path without claiming email delivery', async () => {

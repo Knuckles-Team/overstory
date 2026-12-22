@@ -795,6 +795,69 @@ def test_role_requirement_is_none_for_an_ordinary_read() -> None:
     )
 
 
+# spec: OVERSTORY-IDENTITY-R013
+@pytest.mark.spec('OVERSTORY-IDENTITY-R013')
+@pytest.mark.parametrize(
+    ('roles', 'method', 'path', 'status'),
+    [
+        (('approvals:read',), 'GET', '/api/fleet/approvals', 200),
+        (('approvals:read',), 'POST', '/api/fleet/approvals/grant', 403),
+        (('approvals:decide',), 'POST', '/api/fleet/approvals/grant', 200),
+        (('kg:write',), 'GET', '/api/fleet/approvals', 403),
+        (('kg:write',), 'POST', '/api/fleet/approvals/grant', 403),
+        (('kg:admin',), 'POST', '/api/fleet/approvals/grant', 200),
+        (('approvals:read', 'approvals:decide'), 'GET', '/api/fleet/health', 403),
+        (('approvals:read', 'approvals:decide'), 'POST', '/api/fleet/kill', 403),
+        (('approvals:decide',), 'POST', '/api/fleet/approvals/other', 403),
+        (('approvals:decide',), 'POST', '/api/graph/write', 403),
+        ((), 'GET', '/api/fleet/approvals', 403),
+        (None, 'GET', '/api/fleet/approvals', 403),
+    ],
+)
+def test_an_approver_reaches_only_the_approval_routes(
+    roles: tuple[str, ...] | None, method: str, path: str, status: int
+) -> None:
+    """The approval scopes open two exact routes and nothing else of the fleet.
+
+    ``None`` is a caller without an identity, under an anonymous policy that
+    names the queue: the policy must not open it.
+    """
+    from overstory.auth_policy import AnonymousReadPolicy
+    from overstory.host import ActorContext, grant_for, use_grant
+
+    async def app(_scope, _receive, send) -> None:
+        await send({'type': 'http.response.start', 'status': 200, 'headers': []})
+        await send({'type': 'http.response.body', 'body': b''})
+
+    async def receive() -> dict:
+        return {'type': 'http.request', 'body': b'', 'more_body': False}
+
+    messages: list[dict] = []
+
+    async def send(message: dict) -> None:
+        messages.append(message)
+
+    middleware = WebUIAuthorizationMiddleware(
+        app,
+        anonymous_policy=AnonymousReadPolicy(frozenset({'/api/fleet/approvals'}))
+        if roles is None
+        else None,
+    )
+    grant = (
+        None
+        if roles is None
+        else grant_for(
+            ActorContext(
+                actor_id='person-1', tenant_id='t', roles=roles, authenticated=True
+            )
+        )
+    )
+    scope = {'type': 'http', 'method': method, 'path': path, 'headers': []}
+    with use_grant(grant):
+        asyncio.run(middleware(scope, receive, send))
+    assert messages[0]['status'] == status
+
+
 # ------------------------------------------- D-WUI-33: session cross-user scope
 
 

@@ -64,3 +64,6 @@ The parent OVERSTORY-IDENTITY-R004 remains incomplete while its installed child 
   - Security: plain text, never read as markup; the client decides nothing.
   - Out of scope: the texts and the request (arbora).
   - Accept: `uv run pnpm run test -- src/components/__tests__/SignInNotices.test.tsx`.
+- [x] T033 OVERSTORY-IDENTITY-R003.1.4 The server starts with the browser boundary its host issues. Touches `agent/overstory/local_browser_boundary.py`, `e2e/loopback_browser_boundary_test.py`, `scripts/loopback-arbora-venv.sh`, `.github/workflows/ci.yml`.
+- [x] T031 OVERSTORY-IDENTITY-R004.3 The sign-in page of an unfinished installation names the operator command. Touches `src/components/SignInPanel.tsx`, `src/lib/auth-api.ts`, `src/lib/auth.ts`, `src/components/__tests__/SignInPanel.test.tsx`.
+- [x] T032 OVERSTORY-IDENTITY-R013 Approvals have their own page, with a code for a request of one's own. Touches `src/components/views/ApprovalsView.tsx`, `src/components/views/FleetView.tsx`, `src/lib/approvals.ts`, `src/lib/api.ts`, `src/lib/nav-registry.ts`, `agent/overstory/host.py`, `agent/overstory/server.py`.

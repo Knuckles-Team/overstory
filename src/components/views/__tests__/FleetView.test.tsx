@@ -4,13 +4,13 @@ import userEvent from '@testing-library/user-event'
 import FleetView from '@/components/views/FleetView'
 
 /**
- * FleetView polls `api.getFleetHealth`/`getFleetTopology`/`getFleetApprovals`
+ * FleetView polls `api.getFleetHealth`/`getFleetTopology`
  * every REFRESH_MS (5s) via `setInterval` -- well outside these tests'
  * runtime, so real timers are fine. `cleanup()` unmounts the component,
  * which clears the interval in its effect teardown, so it never fires into a
  * later test.
  *
- * Domain health, topology and approvals each live on their own tab
+ * Domain health and topology each live on their own tab
  * (`Tabs defaultValue="health"`), so a test must switch tabs to see a
  * non-default section's status message.
  */
@@ -25,7 +25,6 @@ vi.mock('@/lib/api', () => ({
       }),
     ),
     getFleetTopology: vi.fn(() => Promise.resolve({ domains: [], goals: [], totals: { domains: 0, sessions: 0 } })),
-    getFleetApprovals: vi.fn(() => Promise.resolve({ pending: [] })),
   },
 }))
 
@@ -50,11 +49,6 @@ describe('FleetView status language (OVERSTORY-DESIGN-R006)', () => {
     await user.click(screen.getByRole('tab', { name: 'Topology' }))
     await waitFor(() => {
       expect(screen.getByText('No active sessions.')).toBeInTheDocument()
-    })
-
-    await user.click(screen.getByRole('tab', { name: /Approvals/ }))
-    await waitFor(() => {
-      expect(screen.getByText('No pending approvals.')).toBeInTheDocument()
     })
   })
 

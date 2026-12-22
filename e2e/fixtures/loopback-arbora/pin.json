@@ -1,8 +1,8 @@
 {
   "arbora": {
     "repository": "https://github.com/Knuckles-Team/arbora",
-    "commit": "f6c8e762b18aef5b28cada6a265dc2f1b1dcf716",
-    "note": "Newest arbora main that serves the development, decision and dashboard operations. No tagged release serves them yet; move this pin to the release that does."
+    "ref": "main",
+    "note": "The arbora this release is tested against: main, with the versions its own requirements choose, so a change on either side shows up here."
   },
   "python": "3.14",
   "arboraPort": 39100,

@@ -20,6 +20,7 @@ import uuid
 from collections.abc import Callable
 from ipaddress import ip_address
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, NamedTuple
 from urllib.parse import urlsplit
 
@@ -158,6 +159,14 @@ _ADMIN_ROUTE_PREFIXES = (
     '/api/enhanced/voice',
     '/api/enhanced/workflows',
     '/api/tools/toggle',
+)
+# The two exact routes of the approvals page under `/api/fleet`. An approver is not
+# an administrator, so each needs its own scope; arbora then checks the person.
+_APPROVAL_ROUTE_SCOPES = MappingProxyType(
+    {
+        ('GET', '/api/fleet/approvals'): 'approvals:read',
+        ('POST', '/api/fleet/approvals/grant'): 'approvals:decide',
+    }
 )
 _ADMIN_MUTATION_ROUTE_PREFIXES = (
     # Invoking an arbitrary MCP tool through the governed delegation seam is at
@@ -1295,6 +1304,9 @@ class WebUIAuthorizationMiddleware:
     def _required_http_scope(*, path: str, method: str) -> str:
         """Resolve HTTP scope with admin, exact-read, then mutation precedence."""
 
+        approval = _APPROVAL_ROUTE_SCOPES.get((method, path))
+        if approval is not None:
+            return approval
         # Admin routes remain authoritative even if a future exact-path policy
         # entry is accidentally added beneath one of their prefixes.
         if WebUIAuthorizationMiddleware._is_admin_route(path):
@@ -1371,7 +1383,7 @@ class WebUIAuthorizationMiddleware:
 
         return (
             scope_type == 'websocket'
-            or required != 'kg:read'
+            or required not in {'kg:read', 'approvals:read'}
             or path in _EFFECT_CHECKED_POST_PATHS
         )
 
@@ -1506,7 +1518,9 @@ class WebUIAuthorizationMiddleware:
         anonymous_read = (
             scope_type == 'http'
             and self.anonymous_policy is not None
-            and self.anonymous_policy.allows(method, path, admin=required == 'kg:admin')
+            and self.anonymous_policy.allows(
+                method, path, admin=required not in {'kg:read', 'kg:write'}
+            )
         )
         if anonymous_read or self._authorization_exempt(scope, path):
             await self._call_with_transport_bounds(scope, receive, send)

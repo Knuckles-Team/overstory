@@ -304,6 +304,38 @@
     "evidence": "source"
   },
   {
+    "id": "route:control-plane.approvals",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "@/components/views/ApprovalsView",
+    "role": "reader",
+    "manual": "Open /approvals",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.approvals.refresh",
+    "kind": "control",
+    "parent": "route:control-plane.approvals",
+    "component": "@/components/views/ApprovalsView",
+    "role": "reader",
+    "manual": "button \"Refresh\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
     "id": "route:control-plane.proposals",
     "kind": "route",
     "parent": "section:control-plane",

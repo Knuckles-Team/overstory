@@ -45,7 +45,7 @@ export interface AuthSession {
   mode?: AuthMode | null
   /** The banner every surface shows (only the `none` demo mode has one). */
   banner?: string | null
-  /** A fresh production install: the first administrator must be created. */
+  /** No administrator exists yet; an operator creates the first one on the server. */
   setup_required?: boolean
   /** The session exists but still owes its second factor. */
   second_factor_required?: boolean
