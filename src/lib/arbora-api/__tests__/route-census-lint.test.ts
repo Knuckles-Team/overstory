@@ -17,7 +17,7 @@ describe('route census architecture lint', () => {
     const routes = extractDomainRoutes(source)
     const entries = lintRouteCensus(source, census)
 
-    expect(routes).toHaveLength(137)
+    expect(routes).toHaveLength(118)
     expect(entries).toHaveLength(routes.length)
   })
 
@@ -79,9 +79,9 @@ describe('route census architecture lint', () => {
       caller: expect.stringContaining('src/lib/mcp-client.ts'),
       effect_class: 'write',
     })
-    expect(byRoute.get('POST /api/enhanced/mcp/servers')).toMatchObject({
+    expect(byRoute.get('PUT /api/enhanced/files/{filename:path}')).toMatchObject({
       disposition: 'retire',
-      migration_state: 'legacy-host',
+      migration_state: 'pending-arbora-operation',
     })
   })
 })

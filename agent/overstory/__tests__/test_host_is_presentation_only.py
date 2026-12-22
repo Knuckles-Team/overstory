@@ -31,7 +31,6 @@ ALLOWED_HOST_ROUTES = frozenset(
         'GET /api/enhanced/editor-context',
         'POST /api/enhanced/editor-context',
         'GET /api/enhanced/mcp/servers/{server_name}/tools',
-        'GET /api/enhanced/mcp/server-schema',
         'POST /api/enhanced/mcp/tools/call',
         'POST /api/enhanced/mcp/apps/resource',
         'GET /api/enhanced/sessions',
