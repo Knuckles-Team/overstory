@@ -2062,18 +2062,6 @@ async def reload_agent(request: Request) -> dict[str, Any]:
         raise HTTPException(status_code=500, detail=type(e).__name__) from e
 
 
-@router.get('/cron/calendar')
-async def get_cron_calendar() -> list[dict[str, Any]]:
-    """Retrieve the scheduled cron task calendar from Knowledge Graph."""
-    raise unavailable('Scheduled tasks', 'schedule.tasks.read')
-
-
-@router.get('/cron/logs')
-async def get_cron_logs() -> list[dict[str, Any]]:
-    """Retrieve the execution history logs for cron tasks."""
-    raise unavailable('Scheduled tasks', 'schedule.tasks.read')
-
-
 _TEXTUAL_UPLOAD_SUFFIXES = frozenset(
     {'.csv', '.json', '.md', '.rst', '.txt', '.yaml', '.yml'}
 )

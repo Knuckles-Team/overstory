@@ -162,24 +162,6 @@
     "migration_state": "pending-arbora-operation"
   },
   {
-    "route": "GET /api/enhanced/cron/calendar",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SchedulingView.tsx",
-    "scope": "scheduled-task domain; retirement is pending a generated Arbora operation; preserve SchedulingView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/cron/logs",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SchedulingView.tsx",
-    "scope": "scheduled-task domain; retirement is pending a generated Arbora operation; preserve SchedulingView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
     "route": "POST /api/enhanced/upload",
     "disposition": "retire",
     "owning_operation": null,
