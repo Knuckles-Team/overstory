@@ -195,6 +195,10 @@ _ADMIN_MUTATION_ROUTE_PREFIXES = (
 # ``/api/graph/table`` and ``/api/graph/document-tree`` action routes are not
 # listed: they also expose ingest/create/drop/build operations and therefore
 # deliberately retain the mutation fallback.
+# POSTs that carry reads and writes: the handler reads the operation from the
+# body and requires ``kg:write`` for a write itself. ``kg:read`` only reaches
+# the handler, and the origin check of a write applies to every call.
+_EFFECT_CHECKED_POST_PATHS = frozenset({'/api/apps/city/invoke'})
 _READ_ONLY_POST_PATHS = frozenset(
     {
         # Canonical Arbora Effect.READ operations; mcp:discover is checked downstream.
@@ -1272,7 +1276,9 @@ class WebUIAuthorizationMiddleware:
         """Whether an HTTP POST is one of the explicitly audited reads."""
 
         return method == 'POST' and (
-            path in _READ_ONLY_POST_PATHS or _is_atlas_read_only_mutation_route(path)
+            path in _READ_ONLY_POST_PATHS
+            or path in _EFFECT_CHECKED_POST_PATHS
+            or _is_atlas_read_only_mutation_route(path)
         )
 
     @staticmethod
@@ -1360,10 +1366,14 @@ class WebUIAuthorizationMiddleware:
         )
 
     @staticmethod
-    def _origin_sensitive(scope_type: str, required: str) -> bool:
+    def _origin_sensitive(scope_type: str, required: str, path: str) -> bool:
         """Whether CSRF origin checking applies: every websocket, every write."""
 
-        return scope_type == 'websocket' or required != 'kg:read'
+        return (
+            scope_type == 'websocket'
+            or required != 'kg:read'
+            or path in _EFFECT_CHECKED_POST_PATHS
+        )
 
     @staticmethod
     def _authorization_exempt(scope: Any, path: str) -> bool:
@@ -1481,9 +1491,9 @@ class WebUIAuthorizationMiddleware:
         path, method = _request_route(scope)
         required = self._required_scope(scope_type=scope_type, path=path, method=method)
 
-        if self._origin_sensitive(scope_type, required) and not self._origin_allowed(
-            scope
-        ):
+        if self._origin_sensitive(
+            scope_type, required, path
+        ) and not self._origin_allowed(scope):
             await _deny_authorization(
                 scope,
                 send,

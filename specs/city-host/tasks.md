@@ -14,6 +14,7 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [x] T008 [US2] OVERSTORY-CITYHOST-R006.1 Implement and bind the test for No credential or identity reaches the browser.
 - [x] T017 [US2] OVERSTORY-CITYHOST-R006.2 Implement and bind the test for A city write previews its plan and the confirm runs it.
 - [ ] T018 [US2] OVERSTORY-CITYHOST-R006.2 Also send the request control `require_plan: true` on each unconfirmed write, once the minimum Arbora release serves it. It closes the time between the read of the spec and the write, and it gives a preview for operations that ask for no confirmation themselves.
+- [x] T019 [US2] OVERSTORY-CITYHOST-R006.3 Implement and bind the test for A city read needs the read scope only.
 - [x] T009 [US3] OVERSTORY-CITYHOST-R007.1 Implement and bind the test for The route manifest names the isolated routes.
 - [x] T010 [US3] OVERSTORY-CITYHOST-R007.2 Implement and bind the test for Only isolated documents get the isolation headers.
 - [x] T011 [US3] OVERSTORY-CITYHOST-R007.3 Implement and bind the test for Crossing the isolation boundary loads a new document.

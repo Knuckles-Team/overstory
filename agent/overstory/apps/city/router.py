@@ -3,7 +3,8 @@
 ``POST /invoke`` is the one gateway the arbora-city package reaches Arbora
 through: it forwards allowlisted operations as the bound actor
 (OVERSTORY-CITYHOST-R006) and strips credential-named keys from every reply
-(R006.1). ``GET /status`` is the availability probe: a failed fleet read is
+(R006.1). The route takes reads and writes, so it checks ``kg:write`` for a
+write itself (R006.3). ``GET /status`` is the availability probe: a failed fleet read is
 a stated absence, never an error.
 """
 
@@ -17,6 +18,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
+from ...host import current_grant
 from .gateway import (
     CityGateway,
     CityOpNotAllowed,
@@ -38,6 +40,13 @@ class CityInvokeIn(BaseModel):
 
     op: str
     params: dict[str, Any]
+
+
+def _may_write() -> bool:
+    """Whether the caller's grant holds ``kg:write``; a caller without a grant only reads."""
+
+    grant = current_grant()
+    return grant is not None and 'kg:write' in grant.scopes
 
 
 def _invoke_reply(status: int, body: dict[str, Any]) -> JSONResponse:
@@ -70,6 +79,9 @@ def build_city_router(gateway: CityGateway) -> APIRouter:
                 status = 422
                 return _invoke_reply(status, {'refusal': 'INVALID_ARGUMENT'})
             op = body.op
+            if gateway.needs_write_scope(op) and not _may_write():
+                status = 403
+                return _invoke_reply(status, {'refusal': 'SCOPE_REQUIRED'})
             try:
                 result = await gateway.invoke_allowed(body.op, body.params)
             except CityOpNotAllowed:
