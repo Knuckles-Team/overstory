@@ -538,3 +538,13 @@ R005.4.1 local source work: delete obsolete request-mode controls and state; add
   - Out of scope: detecting, scoring or resolving a contradiction (the arbora and medulla rows that own it), editing a fact, the gallery view (OVERSTORY-APPS-R055) and exporting the timeline.
   - Docs: `specs/arbora-app-surface/quickstart.md` (one line for the Memory timeline route).
   - Accept: `uv run pnpm run test -- src/lib/__tests__/timeline-layout.test.ts src/lib/__tests__/memory-timeline-perf.test.ts src/components/views/__tests__/MemoryTimelineView.test.tsx`.
+- [ ] T308 [US2] OVERSTORY-APPS-R060 The approvals list says when nobody can approve a request, and how to fix it.
+  - Files: `src/lib/inbox.ts` and `src/components/views/InboxView.tsx` (both created by OVERSTORY-APPS-R058), `src/components/views/__tests__/InboxView.test.tsx`.
+  - Wire: reads `approver_gap: {needed, possible, groups, notice}` of `approvals.list`, and asks with `without_approver` when the caller holds `identity:read`. Wire change: no.
+  - Machine: n/a: the row holds no state.
+  - Storage: n/a: nothing is stored.
+  - Semantics: the notice is plain text and is never read as markup; a request with a gap is sorted before the others.
+  - Limits: the notice has at most 500 characters; a longer one is cut and marked as cut.
+  - Security: the client decides nothing: the producer filters the list and removes the params.
+  - Out of scope: adding a person to a group (the user management page) and the approval itself.
+  - Accept: `uv run pnpm run test -- src/components/views/__tests__/InboxView.test.tsx`.
