@@ -2714,7 +2714,8 @@ def create_agent_web_app(
 
     default_models = _default_provider_models()
 
-    app = FastAPI(title='Agent Web Dashboard')
+    # `/docs` is a page of the dashboard, so the framework's API explorer is off.
+    app = FastAPI(title='Agent Web Dashboard', docs_url=None, redoc_url=None)
     app.state.agent = agent
     app.state.security_contract = security_contract
     _install_request_body_boundary(app)
