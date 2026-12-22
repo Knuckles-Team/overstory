@@ -636,27 +636,6 @@ def test_graph_routes_are_not_admin_gated() -> None:
         '/api/v1/ops/fleet.status',
         '/api/v1/ops/fleet.catalog.list',
         '/api/v1/ops/runs.current_plan',
-        '/api/graph/ask',
-        '/api/graph/ask-data',
-        '/api/graph/catalog',
-        '/api/graph/code-nav',
-        '/api/graph/federated-search',
-        '/api/graph/projection',
-        '/api/graph/query',
-        '/api/graph/query/federated',
-        '/api/graph/search',
-        '/api/graph/search/analogy',
-        '/api/graph/search/concept',
-        '/api/graph/search/dci',
-        '/api/graph/search/discover',
-        '/api/graph/search/memory',
-        '/api/graph/search-synthesis',
-        '/api/graph/logs',
-        '/api/graph/nl-query',
-        '/api/graph/promql',
-        '/api/graph/sql-schema',
-        '/api/graph/traces',
-        '/api/sparql',
     ],
 )
 def test_governed_read_posts_are_read_scope_routes(path: str) -> None:
@@ -698,6 +677,9 @@ def test_unknown_post_route_keeps_the_write_floor() -> None:
         '/api/v1/ops/fleet.tools.unload',
         '/api/v1/ops/fleet.status/mutation',
         '/api/v1/ops/fleet.catalog.list/mutation',
+        '/api/graph/query',
+        '/api/graph/promql',
+        '/api/sparql',
         '/api/graph/table',
         '/api/graph/document-tree',
         '/api/graph/write',
@@ -723,7 +705,7 @@ def test_query_and_admin_boundaries_remain_distinct() -> None:
 
     assert (
         WebUIAuthorizationMiddleware._required_scope(
-            scope_type='http', path='/api/graph/query', method='POST'
+            scope_type='http', path='/api/v1/ops/fleet.status', method='POST'
         )
         == 'kg:read'
     )
@@ -747,7 +729,7 @@ def test_governed_read_paths_do_not_lower_non_post_mutations(method: str) -> Non
 
     assert (
         WebUIAuthorizationMiddleware._required_scope(
-            scope_type='http', path='/api/graph/query', method=method
+            scope_type='http', path='/api/v1/ops/fleet.status', method=method
         )
         == 'kg:write'
     )

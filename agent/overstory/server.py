@@ -194,16 +194,8 @@ _ADMIN_MUTATION_ROUTE_PREFIXES = (
     '/api/dashboard/hydrate',
 )
 
-# Canonical graph query transports use POST because their query text and
-# parameters live in a JSON body.  They remain governed read operations: the
-# downstream graph/UQL policy rejects mutation syntax and applies graph
-# visibility.  The catalog/schema and protocol adapters below have the same
-# contract in their mounted handlers: each only reads the catalog or executes
-# a read/query operation.  Keep this an exact route map so an unreviewed future
-# POST never inherits the read floor accidentally.  In particular, the mixed
-# ``/api/graph/table`` and ``/api/graph/document-tree`` action routes are not
-# listed: they also expose ingest/create/drop/build operations and therefore
-# deliberately retain the mutation fallback.
+# Operations carry their parameters in a JSON body, so a read is a POST too.
+# Keep this an exact list: an unreviewed POST never inherits the read floor.
 # POSTs that carry reads and writes: the handler reads the operation from the
 # body and requires ``kg:write`` for a write itself. ``kg:read`` only reaches
 # the handler, and the origin check of a write applies to every call.
@@ -215,27 +207,6 @@ _READ_ONLY_POST_PATHS = frozenset(
         '/api/v1/ops/fleet.catalog.list',
         # Canonical runs.current_plan is Effect.READ; run visibility stays downstream.
         '/api/v1/ops/runs.current_plan',
-        '/api/graph/ask',
-        '/api/graph/ask-data',
-        '/api/graph/catalog',
-        '/api/graph/code-nav',
-        '/api/graph/federated-search',
-        '/api/graph/projection',
-        '/api/graph/query',
-        '/api/graph/query/federated',
-        '/api/graph/search',
-        '/api/graph/search/analogy',
-        '/api/graph/search/concept',
-        '/api/graph/search/dci',
-        '/api/graph/search/discover',
-        '/api/graph/search/memory',
-        '/api/graph/search-synthesis',
-        '/api/graph/logs',
-        '/api/graph/promql',
-        '/api/graph/sql-schema',
-        '/api/graph/traces',
-        '/api/graph/nl-query',
-        '/api/sparql',
     }
 )
 
