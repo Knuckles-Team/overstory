@@ -22,6 +22,7 @@ Sign-in with Okta was not tested against a live Okta organisation in this releas
 ### Changed
 - Arbora City comes from the `@knuckles-team/arbora-city` package.
 - Pages reserve their space, so no screen shifts while data loads.
+- The sign-in page of an installation without an administrator shows the command that creates one. It no longer shows a form with a setup code, because no server accepted it.
 
 ### Fixed
 - An identity change ends every live stream and clears the state of other tabs. Drafts stay.

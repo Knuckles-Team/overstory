@@ -74,6 +74,7 @@ Explicit opt-in with missing prerequisites must fail, not skip.
 |---|---|
 | OVERSTORY-IDENTITY-R004.1 | Render the real Work entry with the existing account menu. Verify its labeled compact trigger, keyboard opening, Escape and focus restoration. With fixture identity and mocked HTTP responses, verify sign-out posts with same-origin credentials and CSRF, redirects only after success and visibly reports refusal. |
 | OVERSTORY-IDENTITY-R004.2 | Exercise every original parent account flow against installed browser and native producer versions. Prove session-fixation resistance, CSRF refusal, logout and cookie replay refusal, bounded one-use recovery and no browser-persisted credentials. |
+| OVERSTORY-IDENTITY-R004.3 | Render the sign-in panel for a session answer with `setup_required`. The panel shows the state and the command, has no input field and sends no request. |
 
 The R004.1 source tests are in `UserMenu.test.tsx` and `AppWorkspaceEntry.test.tsx`. They do not establish native session revocation, installed authentication, measured mobile layout or full screen-reader/accessibility acceptance. The R004 parent and R009 retain those separate obligations.
 
@@ -84,6 +85,7 @@ These tests do not exist yet. Each row keeps its cited name until the test lands
 | Test | Requirement | Level and setup | Expected observation |
 |---|---|---|---|
 | `tests/qualification/test_local_accounts.py::test_local_account_session_flows` (planned) | OVERSTORY-IDENTITY-R004.2 | Installed register, login, logout, forgot, reset and change-password flows | Session fixation and CSRF refuse; no credential in browser storage. |
+| `src/components/__tests__/SignInPanel.test.tsx::shows the operator command and nothing else while no administrator exists` | OVERSTORY-IDENTITY-R004.3 | A session answer with `setup_required` and a tenant | Only the state and the command appear. |
 | `src/components/__tests__/ProfileDialog.test.tsx::local_mfa_enrollment` (planned) | OVERSTORY-IDENTITY-R005.2 | TOTP and WebAuthn enrollment, replay and lost device | Recovery codes work once. |
 
 ## Existing tests by row
@@ -125,6 +127,7 @@ These tests do not exist yet. Each row keeps its cited name until the test lands
 | `OVERSTORY-IDENTITY-R003.3.4` | OVERSTORY-IDENTITY-R003.3.4 (a non-JSON answer counts as transient). | OVERSTORY-IDENTITY-R003.3.4 (a network failure counts as transient). | OVERSTORY-IDENTITY-R008 (the shared session coordinates one read for all consumers). | OVERSTORY-IDENTITY-R003.3.4 (a 5xx never retires the identity). | OVERSTORY-IDENTITY-R003.3.4 (the backoff doubles and caps at 60 seconds). | OVERSTORY-IDENTITY-R003.3.4 (the backoff caps at 60 seconds). | OVERSTORY-IDENTITY-R003.3.4 (only a 401 or authenticated false signs out). | n/a: the change adds no stored state or setting. |
 | `OVERSTORY-IDENTITY-R004.1` | n/a: the menu takes no free input. | n/a: the menu reuses the session read and needs no other dependency. | n/a: the menu holds one sign-out request at a time. | OVERSTORY-IDENTITY-R004.1 (a refused sign-out shows a refusal and does not redirect). | OVERSTORY-IDENTITY-R004.1 (a refused sign-out can run again). | n/a: the menu sets no timeout and waits on the browser fetch. | OVERSTORY-IDENTITY-R004.1 (the sign-out posts same-origin credentials and the CSRF proof). | n/a: the menu stores no state to migrate. |
 | `OVERSTORY-IDENTITY-R004.2` | OVERSTORY-IDENTITY-R004.2 (a wrong or reused reset token returns a false outcome). | OVERSTORY-IDENTITY-R004.2 (an unavailable password recovery raises an error in the panel). | n/a: each flow is one request from one form. | OVERSTORY-IDENTITY-R004.2 (a refused change leaves the old password and the session in place). | OVERSTORY-IDENTITY-R004.2 (a recovery token is one-use, so a replay fails). | n/a: the flows set no timeout and wait on the browser fetch. | OVERSTORY-IDENTITY-R004.2 (each state-changing post carries the CSRF proof). | n/a: the flows store no state in the browser to migrate. |
+| `OVERSTORY-IDENTITY-R004.3` | n/a: the page takes no input. | n/a: an unreachable session read shows the identity-unavailable page of the same panel. | n/a: the page sends no request. | n/a: the page changes nothing on the server. | OVERSTORY-IDENTITY-R004.3 (the Reload button reads the session again). | n/a: the page starts no work that can time out. | OVERSTORY-IDENTITY-R004.3 (a stranger learns only that the installation is not finished). | n/a: the page stores no state to migrate. |
 
 ## Row test entries
 
