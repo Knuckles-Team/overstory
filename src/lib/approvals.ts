@@ -62,7 +62,11 @@ const CODE_TEXT: Record<string, string> = {
   SECOND_FACTOR_REQUIRED: 'This is a request of your own. Enter the code of your second factor to approve it.',
   SECOND_FACTOR_INVALID: 'The code was not accepted. Enter a new one.',
   SECOND_FACTOR_USED: 'This code was used already. Wait for the next one and enter that.',
+  SECOND_FACTOR_RECOVERY_NOT_ALLOWED:
+    'A recovery code does not count for this kind of change. It was not used up. Enter a code from your authenticator.',
+  SECOND_FACTOR_UNAVAILABLE: 'The code could not be checked and may be used up. Wait for the next one and enter that.',
 }
+const NOT_ALLOWED_TEXT = 'Only a person who is signed in directly can confirm this request with a second factor.'
 
 function waitText(details: Record<string, unknown>): string {
   const at = details.retry_at_ms
@@ -95,6 +99,9 @@ export function approvalRefusal(error: unknown): ApprovalRefusal {
       command: textOf(details.next_step) ?? ENROLL_COMMAND,
       asksForCode: false,
     }
+  if (answer.message === 'SECOND_FACTOR_NOT_ALLOWED') return plain(NOT_ALLOWED_TEXT)
+  if (answer.message.startsWith('SECOND_FACTOR_'))
+    return plain(`The second factor was not accepted (${answer.message}). Nothing was approved.`)
   const reason = textOf(details.reason)
   const next = textOf(details.next_step)
   return plain(

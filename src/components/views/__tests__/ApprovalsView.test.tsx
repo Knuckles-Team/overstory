@@ -93,6 +93,9 @@ describe('ApprovalsView', () => {
     ['SECOND_FACTOR_INVALID', {}, /not accepted/],
     ['SECOND_FACTOR_USED', {}, /used already/],
     ['SECOND_FACTOR_WAIT', { retry_at_ms: 1_800_000_000_000 }, /try again at/],
+    ['SECOND_FACTOR_WAIT', {}, /in a few minutes/],
+    ['SECOND_FACTOR_RECOVERY_NOT_ALLOWED', {}, /was not used up/],
+    ['SECOND_FACTOR_UNAVAILABLE', {}, /could not be checked/],
   ])('clears the code after %s and keeps the request', async (message, details, text) => {
     const user = await approve(refusal('SECOND_FACTOR_REQUIRED'), refusal(message, details))
     await user.type(await screen.findByLabelText(/Code from your authenticator/), CODE)
@@ -112,8 +115,18 @@ describe('ApprovalsView', () => {
   })
 
   it('names the command and shows no field while no second factor is set up', async () => {
-    await approve(refusal('SECOND_FACTOR_NOT_ENROLLED'))
-    expect(await screen.findByText('arbora-identity enroll-second-factor')).toBeInTheDocument()
+    const command = 'arbora-identity enroll-second-factor --provider demo --subject person-1'
+    await approve(refusal('SECOND_FACTOR_NOT_ENROLLED', { next_step: command }))
+    expect(await screen.findByText(command)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/Code from your authenticator/)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['SECOND_FACTOR_NOT_ALLOWED', /Only a person who is signed in directly/],
+    ['SECOND_FACTOR_NEW_RULE', /not accepted \(SECOND_FACTOR_NEW_RULE\)/],
+  ])('asks for no code after %s', async (message, text) => {
+    await approve(refusal(message, {}, 403))
+    expect(await screen.findByText(text)).toBeInTheDocument()
     expect(screen.queryByLabelText(/Code from your authenticator/)).not.toBeInTheDocument()
   })
 
