@@ -48,12 +48,7 @@ describe('DefaultOverviewPanel', () => {
       // Registry (`/api/enhanced/prompts`), not the separate KG-backed
       // `/api/enhanced/prompts/graph` collection.
       '/api/enhanced/prompts': { body: [{ name: 'a' }, { name: 'b' }, { name: 'c' }] },
-      '/api/enhanced/tools': {
-        body: {
-          source: 'medulla',
-          counts: { servers: 1, tools: 4, skills: 2, workflows: 1 },
-        },
-      },
+      '/api/v1/ops/fleet.servers': { body: served({ servers: [], total: 5 }) },
       '/auth/session': { body: { authenticated: true, csrf_token: 'csrf-test' } },
       '/api/v1/ops/models.list': { body: modelsEnvelope([{ id: 'gpt' }, { id: 'claude' }]) },
       '/api/v1/ops/graph.stats.read': {
@@ -74,7 +69,7 @@ describe('DefaultOverviewPanel', () => {
       expect(screen.getByText('43,579')).toBeInTheDocument() // KG nodes
     })
     expect(screen.getByText('3')).toBeInTheDocument() // prompts
-    expect(screen.getByText('7')).toBeInTheDocument() // tools + skills + workflows
+    expect(screen.getByText('5')).toBeInTheDocument() // connected servers
     expect(screen.getByText('2')).toBeInTheDocument() // models
     expect(screen.getByText('healthy')).toBeInTheDocument() // health status
     // No "unavailable" badge anywhere when every surface succeeded.
@@ -84,9 +79,7 @@ describe('DefaultOverviewPanel', () => {
   it('marks a tile unavailable — never a fabricated zero — when its backend call fails', async () => {
     global.fetch = mockFetch({
       '/api/enhanced/prompts': { body: [] },
-      '/api/enhanced/tools': {
-        body: { source: 'medulla', counts: { servers: 0, tools: 0, skills: 0, workflows: 0 } },
-      },
+      '/api/v1/ops/fleet.servers': { body: served({ servers: [], total: 0 }) },
       '/auth/session': { body: { authenticated: true, csrf_token: 'csrf-test' } },
       '/api/v1/ops/models.list': { body: modelsEnvelope([]) },
       '/api/v1/ops/graph.stats.read': { status: 503 },

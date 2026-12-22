@@ -1,202 +1,78 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import SkillsView, { catalogEntrySchema, toolsDataSchema } from '@/components/views/SkillsView'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import SkillsView from '@/components/views/SkillsView'
+import { callServed } from '@/lib/arbora-api/served'
 
-vi.mock('sonner', () => ({
-  toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() },
+vi.mock('@/lib/arbora-api/served', async (original) => ({
+  ...(await original<typeof import('@/lib/arbora-api/served')>()),
+  callServed: vi.fn(),
 }))
 
-const CATALOG = {
-  source: 'medulla' as const,
-  servers: [
-    {
-      server_id: 'server:search',
-      name: 'search-mcp',
-      url: 'https://search.example/mcp',
-      status: 'available' as const,
-      tool_count: 1,
-    },
-  ],
-  components: [
-    {
-      id: 'tool:search',
-      name: 'search',
-      kind: 'tool' as const,
-      description: 'Search indexed sources.',
-      status: 'active' as const,
-      authority: 'agent_component' as const,
-      server_name: 'search-mcp',
-      revision: 4,
-      definition_digest: 'sha256:tool',
-      content_digest: 'sha256:tool-content',
-    },
-    {
-      id: 'skill:research',
-      name: 'research',
-      kind: 'skill' as const,
-      description: 'Research a topic.',
-      status: 'active' as const,
-      authority: 'agent_component' as const,
-      server_name: null,
-      revision: 2,
-      definition_digest: 'sha256:skill',
-      content_digest: 'sha256:skill-content',
-    },
-    {
-      id: 'workflow:review',
-      name: 'review',
-      kind: 'workflow' as const,
-      description: 'Review a proposed change.',
-      status: 'active' as const,
-      authority: 'workflow_catalog' as const,
-      server_name: null,
-      revision: null,
-      definition_digest: null,
-      content_digest: null,
-    },
-  ],
-  counts: { servers: 1, tools: 1, skills: 1, workflows: 1 },
+const answers: Record<string, unknown> = {
+  'fleet.servers': {
+    value: { servers: [{ name: 'alpha', reachable: true, tool_count: 1, description: '1 tools' }], total: 1 },
+  },
+  'fleet.tools': { value: { tools: [{ name: 'alpha_read', description: 'Reads' }] } },
+  'fleet.catalog.list': { value: { items: [{ id: 's1', kind: 'skill', name: 'triage', description: 'Sorts' }] } },
 }
 
-function mockFetch(body: unknown) {
-  return vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status: 200 })))
+function serve(over: Record<string, unknown> = {}) {
+  vi.mocked(callServed).mockImplementation((op) =>
+    Promise.resolve((over[op] ?? { kind: 'ready', result: answers[op] }) as never),
+  )
 }
 
-describe('SkillsView catalog contract', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
+const ops = () => vi.mocked(callServed).mock.calls.map(([op]) => op)
+
+describe('tools page', () => {
+  beforeEach(() => {
+    vi.mocked(callServed).mockReset()
   })
 
-  it('accepts the provenance-bearing Arbora catalog projection', () => {
-    const parsed = toolsDataSchema.parse(CATALOG)
-    expect(parsed.source).toBe('medulla')
-    expect(parsed.counts).toEqual({ servers: 1, tools: 1, skills: 1, workflows: 1 })
-    expect(parsed.components[0]).toMatchObject({
-      kind: 'tool',
-      authority: 'agent_component',
-      revision: 4,
-      definition_digest: 'sha256:tool',
-    })
-  })
-
-  it('rejects the removed filesystem/builtin aggregation shape', () => {
-    expect(() =>
-      toolsDataSchema.parse({
-        mcp_tools: [],
-        builtin_tools: [],
-        skills: [],
-        skill_graphs: [],
-        skill_workflows: [],
-      }),
-    ).toThrow()
-  })
-
-  it('keeps workflow authority distinct from AgentComponent authority', () => {
-    expect(
-      catalogEntrySchema.parse({
-        id: 'workflow:review',
-        name: 'review',
-        kind: 'workflow',
-        description: 'Review changes.',
-        status: 'active',
-        authority: 'workflow_catalog',
-      }).authority,
-    ).toBe('workflow_catalog')
-  })
-
-  it('renders tools, skills, and workflows without a built-in or skill-graph bucket', async () => {
-    vi.stubGlobal('fetch', mockFetch(CATALOG))
+  // spec: OVERSTORY-API-R012.7
+  it('lists servers and reads tools only for an opened server', async () => {
+    serve()
     render(<SkillsView />)
-    await waitFor(() => {
-      expect(screen.getByText('Component Catalog')).toBeInTheDocument()
-    })
-    fireEvent.click(screen.getByText('Component Catalog'))
-    await waitFor(() => {
-      expect(screen.getByText('research')).toBeInTheDocument()
-    })
-    expect(screen.getByRole('heading', { level: 3, name: 'Tools' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 3, name: 'Skills' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 3, name: 'Workflows' })).toBeInTheDocument()
-    expect(screen.queryByText('Built-in Tools')).not.toBeInTheDocument()
-    expect(screen.queryByText('Skill Graphs')).not.toBeInTheDocument()
-  })
-})
-
-describe('SkillsView MCP server catalog', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
+    const server = await screen.findByRole('button', { name: 'alpha' })
+    expect(ops()).not.toContain('fleet.tools')
+    fireEvent.click(server)
+    expect(await screen.findByText('alpha_read')).toBeTruthy()
   })
 
-  it('does not load server tools until the live server is expanded', async () => {
-    const fetchMock = vi.fn((url: string) => {
-      if (url.includes('/api/enhanced/mcp/servers/search-mcp/tools')) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              tools: [{ name: 'search', description: 'Search', input_schema: {}, enabled: true }],
-              total: 1,
-              offset: 0,
-              limit: 100,
-              has_more: false,
-            }),
-            { status: 200 },
-          ),
-        )
-      }
-      return Promise.resolve(new Response(JSON.stringify(CATALOG), { status: 200 }))
-    })
-    vi.stubGlobal('fetch', fetchMock)
+  it('adds a server with its address', async () => {
+    serve({ 'fleet.servers.register': { kind: 'ready', result: { value: { name: 'beta' } } } })
     render(<SkillsView />)
-    await waitFor(() => {
-      expect(screen.getByText('search-mcp')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Add MCP Server' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'beta' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Address (URL)' }), {
+      target: { value: 'https://beta.example/mcp' },
     })
-    expect(fetchMock.mock.calls.some(([url]) => url.includes('/search-mcp/tools'))).toBe(false)
-    fireEvent.click(screen.getByText('Manage MCP Tools'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => {
-      expect(screen.getByText('Search')).toBeInTheDocument()
+      expect(callServed).toHaveBeenCalledWith(
+        'fleet.servers.register',
+        { name: 'beta', config: { url: 'https://beta.example/mcp' } },
+        expect.anything(),
+        expect.anything(),
+      )
     })
-    expect(fetchMock.mock.calls.some(([url]) => url.includes('/search-mcp/tools'))).toBe(true)
   })
 
-  it('shows a truthful empty state when the authoritative catalog has no registrations', async () => {
-    vi.stubGlobal('fetch', mockFetch({ ...CATALOG, servers: [], counts: { ...CATALOG.counts, servers: 0 } }))
+  it('says in words that a confirmation is missing and keeps the form', async () => {
+    serve({ 'fleet.servers.register': { kind: 'pending', code: 'CONFIRMATION_REQUIRED' } })
     render(<SkillsView />)
-    await waitFor(() => {
-      expect(screen.getByText('No MCP servers registered.')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Add MCP Server' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'beta' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Address (URL)' }), {
+      target: { value: 'https://beta.example/mcp' },
     })
-    expect(screen.getByText(/authoritative fleet catalog has no live server registrations/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('needs your confirmation')
   })
 
-  it('shows the shared loading status message (OVERSTORY-DESIGN-R006) before the catalog resolves', () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => new Promise(() => undefined)),
-    )
+  it('shows an unserved server list as unavailable', async () => {
+    serve({ 'fleet.servers': { kind: 'unavailable', code: 'UNAVAILABLE' } })
     render(<SkillsView />)
-    expect(screen.getByText('Querying graph registry...')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toBeInTheDocument()
-  })
-
-  it('shows the shared empty status message (OVERSTORY-DESIGN-R006) when an expanded server exposes no tools', async () => {
-    const fetchMock = vi.fn((input: RequestInfo | URL) => {
-      const url = String(input)
-      if (url.includes('/mcp/servers/') && url.includes('/tools')) {
-        return Promise.resolve(
-          new Response(JSON.stringify({ tools: [], total: 0, offset: 0, limit: 100, has_more: false }), {
-            status: 200,
-          }),
-        )
-      }
-      return Promise.resolve(new Response(JSON.stringify(CATALOG), { status: 200 }))
-    })
-    vi.stubGlobal('fetch', fetchMock)
-    render(<SkillsView />)
-    await waitFor(() => {
-      expect(screen.getByText('search-mcp')).toBeInTheDocument()
-    })
-    fireEvent.click(screen.getByText('Manage MCP Tools'))
-    await waitFor(() => {
-      expect(screen.getByText('No tools exposed by this MCP server.')).toBeInTheDocument()
-    })
+    expect(await screen.findByText(/is not served yet/)).toBeTruthy()
   })
 })

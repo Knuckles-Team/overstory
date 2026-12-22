@@ -5,6 +5,7 @@
  * tile reads by itself, and a failed read shows "unavailable", never a zero.
  */
 
+import { countServers } from '@/lib/arbora-api/fleet-catalog'
 import { useEffect, useState, type ComponentType } from 'react'
 import { FileText, Wrench, Layers, Cpu, Share2, HeartPulse, RefreshCw } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -18,16 +19,6 @@ import { listModels } from '@/lib/arbora-api/models'
 import { z } from 'zod'
 
 /* ── Schemas (loose — count-only consumers tolerate extra/missing fields) ── */
-
-const toolsCountsSchema = z.object({
-  source: z.literal('medulla'),
-  counts: z.object({
-    servers: z.number(),
-    tools: z.number(),
-    skills: z.number(),
-    workflows: z.number(),
-  }),
-})
 
 const graphStatsSchema = z.object({
   value: z.object({
@@ -152,19 +143,13 @@ export default function DefaultOverviewPanel() {
     })()
 
     void (async () => {
-      const r = await apiGet('/enhanced/tools', toolsCountsSchema)
+      const r = await countServers()
       if (flag.cancelled) return
-      if (r.ok && r.data) {
-        const total = r.data.counts.tools + r.data.counts.skills + r.data.counts.workflows
-        setTools({
-          loading: false,
-          value: String(total),
-          detail: `${String(r.data.counts.servers)} servers · ${String(r.data.counts.tools)} tools · ${String(r.data.counts.skills)} skills · ${String(r.data.counts.workflows)} workflows`,
-          unavailable: false,
-        })
-      } else {
-        setTools({ loading: false, value: null, detail: r.error ?? null, unavailable: true })
-      }
+      setTools(
+        r.kind === 'ready'
+          ? { loading: false, value: String(r.result), detail: 'connected servers', unavailable: false }
+          : { loading: false, value: null, detail: r.code, unavailable: true },
+      )
     })()
 
     const show = async (read: Parameters<typeof readTile>[0], set: (state: TileState) => void) => {
