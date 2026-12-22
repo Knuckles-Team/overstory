@@ -769,6 +769,22 @@ def _policy_with_style_nonce(policy: bytes, nonce: str) -> bytes:
     return b'; '.join(directives)
 
 
+def _policy_with_webassembly(policy: bytes) -> bytes:
+    """Let ``script-src`` compile WebAssembly (OVERSTORY-CITYHOST-R007.5).
+
+    ``'wasm-unsafe-eval'`` allows WebAssembly only; ``eval`` stays refused.
+    """
+
+    keyword = b"'wasm-unsafe-eval'"
+    return b'; '.join(
+        directive + b' ' + keyword
+        if directive.split(b' ', 1)[0] == b'script-src'
+        and keyword not in directive.split(b' ')
+        else directive
+        for directive in policy.split(b'; ')
+    )
+
+
 def _is_html_response_start(message: Any) -> bool:
     """Whether a response start message announces an HTML document."""
 
@@ -818,6 +834,9 @@ class SecurityHeadersMiddleware:
         self.app = app
         self.isolated_route_patterns = tuple(isolated_route_patterns)
         self.content_security_policy = content_security_policy.encode('ascii')
+        # The city's engines are WebAssembly. Only its isolated page and the
+        # worker scripts, which carry a policy of their own, may compile it.
+        self.webassembly_policy = _policy_with_webassembly(self.content_security_policy)
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         if scope.get('type') != 'http':
@@ -846,7 +865,11 @@ class SecurityHeadersMiddleware:
                         _with_isolation_headers(
                             list(message.get('headers') or []), path, is_html=False
                         ),
-                        content_security_policy=self.content_security_policy,
+                        content_security_policy=(
+                            self.webassembly_policy
+                            if _MODULE_WORKER_PATH.match(path)
+                            else self.content_security_policy
+                        ),
                         no_store=no_store,
                     ),
                 }
@@ -869,7 +892,9 @@ class SecurityHeadersMiddleware:
             if message.get('type') == 'http.response.body'
         )
         headers, body, policy = _nonce_html_document(
-            start, body, self.content_security_policy
+            start,
+            body,
+            self.webassembly_policy if isolated else self.content_security_policy,
         )
         await send(
             {

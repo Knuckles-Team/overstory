@@ -555,6 +555,10 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
         run: pnpm run build
 
+      # The build holds what the city page loads (OVERSTORY-CITYHOST-R002, R002.2, R003).
+      - name: Prove the city ships whole
+        run: pnpm run city:chunk:test
+
       # Two builds of one tree give identical bytes (OVERSTORY-RELEASE-R001.2).
       - name: Prove the site build repeats
         env:

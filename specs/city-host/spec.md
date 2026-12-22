@@ -60,12 +60,12 @@ A maintainer must find the city code in one place. Old trailers must still resol
 ## Requirements
 
 - **FR-001**: The city route, its surface and its sandbox stay in overstory. Rows: `OVERSTORY-CITYHOST-R001`, `OVERSTORY-CITYHOST-R001.1`.
-- **FR-002**: Overstory depends on the package, ships its operation list and fetches the kit at build. Rows: `OVERSTORY-CITYHOST-R002`, `OVERSTORY-CITYHOST-R002.1`.
+- **FR-002**: Overstory depends on the package, ships its operation list and fetches the kit at build. Rows: `OVERSTORY-CITYHOST-R002`, `OVERSTORY-CITYHOST-R002.1`, `OVERSTORY-CITYHOST-R002.2`.
 - **FR-003**: The page mounts and disposes the engine with one call each. Rows: `OVERSTORY-CITYHOST-R003`.
 - **FR-004**: The browser transport posts to the host gateway only. Rows: `OVERSTORY-CITYHOST-R004`.
 - **FR-005**: Every operator capability is a WebMCP tool over the engine handle. Rows: `OVERSTORY-CITYHOST-R005`.
 - **FR-006**: The gateway allowlists the package operations and strips secret-named keys. Rows: `OVERSTORY-CITYHOST-R006`, `OVERSTORY-CITYHOST-R006.1`.
-- **FR-007**: Only the city document is cross-origin isolated. Rows: `OVERSTORY-CITYHOST-R007`, `OVERSTORY-CITYHOST-R007.1`, `OVERSTORY-CITYHOST-R007.2`, `OVERSTORY-CITYHOST-R007.3`, `OVERSTORY-CITYHOST-R007.4`.
+- **FR-007**: Only the city document is cross-origin isolated. Rows: `OVERSTORY-CITYHOST-R007`, `OVERSTORY-CITYHOST-R007.1`, `OVERSTORY-CITYHOST-R007.2`, `OVERSTORY-CITYHOST-R007.3`, `OVERSTORY-CITYHOST-R007.4`, `OVERSTORY-CITYHOST-R007.5`.
 - **FR-008**: The moved code and specs leave overstory with one alias per row. Rows: `OVERSTORY-CITYHOST-R008`.
 
 ## Success Criteria
