@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import FilesView from '@/components/views/FilesView'
 import { PageContextProvider } from '@/lib/page-context'
 import { renderWithProviders } from '@/__tests__/fixtures'
+import { listFolder, readWorkspaceFile } from '@/lib/arbora-api/files'
 
 // usePageContextPublisher throws without a PageContextProvider ancestor (see
 // GraphView.test.tsx / TemporalGraphView.test.tsx for the same pattern).
@@ -14,36 +15,25 @@ function renderFilesView() {
   )
 }
 
-const LISTING = [
-  { name: 'docs', size: 0, modified_iso: '2026-01-01T00:00:00Z', is_dir: true },
-  { name: 'docs/guide.md', size: 200, modified_iso: '2026-01-01T00:00:00Z', is_dir: false },
-  { name: 'docs/nested', size: 0, modified_iso: '2026-01-01T00:00:00Z', is_dir: true },
-  { name: 'docs/nested/deep.md', size: 50, modified_iso: '2026-01-01T00:00:00Z', is_dir: false },
-  { name: 'README.md', size: 10, modified_iso: '2026-01-01T00:00:00Z', is_dir: false },
-]
-
-function mockFilesFetch() {
-  global.fetch = vi.fn((input: RequestInfo | URL) => {
-    const url = typeof input === 'string' ? input : input.toString()
-    if (url.startsWith('/api/enhanced/files')) {
-      return Promise.resolve({
-        ok: true,
-        status: 200,
-        json: () => Promise.resolve(LISTING),
-      } as unknown as Response)
-    }
-    return Promise.resolve({
-      ok: true,
-      status: 200,
-      json: () => Promise.resolve({}),
-    } as unknown as Response)
-  }) as unknown as typeof fetch
+const entry = (name: string, isDir = false) => ({ name, isDir, size: isDir ? 0 : 10, modified: '' })
+const FOLDERS: Record<string, ReturnType<typeof entry>[]> = {
+  '': [entry('docs', true), entry('README.md')],
+  docs: [entry('docs/guide.md'), entry('docs/nested', true)],
+  'docs/nested': [entry('docs/nested/deep.md')],
 }
+
+vi.mock('@/lib/arbora-api/files', async (original) => ({
+  ...(await original<typeof import('@/lib/arbora-api/files')>()),
+  listFolder: vi.fn(),
+  readWorkspaceFile: vi.fn(),
+}))
 
 describe('FilesView collapsible tree', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    mockFilesFetch()
+    vi.mocked(listFolder).mockReset()
+    vi.mocked(listFolder).mockImplementation((path) =>
+      Promise.resolve({ kind: 'ready' as const, result: FOLDERS[path] ?? [] }),
+    )
   })
 
   it('renders top-level entries collapsed by default', async () => {
@@ -111,63 +101,42 @@ describe('FilesView collapsible tree', () => {
   })
 
   it('selecting a file previews it', async () => {
-    global.fetch = vi.fn((input: RequestInfo | URL) => {
-      const url = typeof input === 'string' ? input : input.toString()
-      if (url === '/api/enhanced/files') {
-        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(LISTING) } as unknown as Response)
-      }
-      if (url === '/api/enhanced/files/README.md') {
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: () => Promise.resolve({ content: 'hello workspace' }),
-        } as unknown as Response)
-      }
-      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) } as unknown as Response)
-    }) as unknown as typeof fetch
-
+    vi.mocked(readWorkspaceFile).mockResolvedValue({
+      kind: 'ready',
+      result: { bytes: new TextEncoder().encode('hello workspace'), mediaType: 'text/markdown' },
+    })
     const { user } = renderFilesView()
 
-    await waitFor(() => {
-      expect(screen.getByText('README.md')).toBeInTheDocument()
-    })
-    await user.click(screen.getByText('README.md'))
+    await user.click(await screen.findByText('README.md'))
 
-    await waitFor(() => {
-      expect(screen.getByText('hello workspace')).toBeInTheDocument()
-    })
+    expect(await screen.findByText('hello workspace')).toBeInTheDocument()
   })
 
-  it('search auto-expands ancestor directories of a match and hides non-matches', async () => {
+  it('search shows the matches of the opened folders and hides the rest', async () => {
     const { user } = renderFilesView()
+    await user.click(await screen.findByText('docs'))
+    await user.click(await screen.findByText('nested'))
+    await screen.findByText('deep.md')
 
-    await waitFor(() => {
-      expect(screen.getByText('docs')).toBeInTheDocument()
-    })
+    await user.type(screen.getByPlaceholderText('Search files...'), 'deep.md')
 
-    const search = screen.getByPlaceholderText('Search files...')
-    await user.type(search, 'deep.md')
-
-    await waitFor(() => {
-      expect(screen.getByText('deep.md')).toBeInTheDocument()
-    })
-    // Ancestors of the match are visible (auto-expanded); the unrelated
-    // top-level file is filtered out entirely.
     expect(screen.getByText('nested')).toBeInTheDocument()
     expect(screen.queryByText('README.md')).not.toBeInTheDocument()
     expect(screen.queryByText('guide.md')).not.toBeInTheDocument()
   })
 
   it('shows an empty-tree message when the workspace has no files', async () => {
-    global.fetch = vi.fn(() =>
-      Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) } as unknown as Response),
-    ) as unknown as typeof fetch
-
+    vi.mocked(listFolder).mockResolvedValue({ kind: 'ready', result: [] })
     renderFilesView()
+    expect(await screen.findByText('No files found.')).toBeInTheDocument()
+  })
 
-    await waitFor(() => {
-      expect(screen.getByText('No files found.')).toBeInTheDocument()
-    })
+  // spec: OVERSTORY-API-R012.8
+  it('says that no workspace is set instead of showing no files', async () => {
+    vi.mocked(listFolder).mockResolvedValue({ kind: 'unavailable', code: 'UNAVAILABLE' })
+    renderFilesView()
+    expect(await screen.findByText(/No workspace is set/)).toBeInTheDocument()
+    expect(screen.queryByText('No files found.')).not.toBeInTheDocument()
   })
 
   it('renders the tree inside an accessible tree role', async () => {
