@@ -12,6 +12,8 @@ export const UNKNOWN_WORKFLOW_FORM = 'The workflow service answered in a form th
 
 export class WorkflowFormError extends Error {}
 
+export const NEEDS_CONFIRMATION = 'This needs your confirmation, and this page cannot ask for it yet. Nothing was changed.'
+
 const replySchema = z.object({ value: z.unknown() })
 const savedSchema: z.ZodType<SavedWorkflow> = z.object({
   id: z.string(),
@@ -31,7 +33,7 @@ async function workflowOp(op: string, params: Record<string, unknown>, write: bo
   } catch (error) {
     if (!(error instanceof ArboraApiError)) throw error
     const status = error.code.endsWith('UNAVAILABLE') ? 501 : error.status
-    throw new ApiError(status, error.code)
+    throw new ApiError(status, status === 428 ? NEEDS_CONFIRMATION : error.code)
   }
 }
 
