@@ -88,8 +88,6 @@ _MAX_SESSION_TURNS = 256
 _MAX_SESSION_REPLY_BYTES = 64 * 1024
 _MAX_GRAPH_QUERY_ROWS = 1000
 _MAX_LIST_FILES = 5000
-_MAX_WORKFLOW_RECORDS = 256
-_MAX_WORKFLOW_ID_BYTES = 512
 _MAX_DELEGATION_FANOUT = 20
 _SAFE_GRAPH_LABEL = re.compile(r'^[A-Za-z_][A-Za-z0-9_]{0,63}$')
 _MAX_SYNC_WORKERS = 4
@@ -8005,133 +8003,6 @@ async def autocomplete_slash_command(query: str = ''):
 # ---------------------------------------------------------------------------
 
 
-def _workflow_steps(steps_raw: Any) -> list[Any]:
-    """A workflow's steps, whether stored as a CSV string or a list."""
-    if isinstance(steps_raw, str):
-        return [s for s in steps_raw.split(',') if s]
-    return list(steps_raw or [])
-
-
-async def _workflow_orchestrates(engine: Any, workflow_id: str) -> list[str]:
-    """Resolve a workflow's ORCHESTRATES targets; a lookup failure yields []."""
-    try:
-        erows = await invoke_governed_helper(
-            engine.backend.execute,
-            'MATCH (w:Workflow)-[:ORCHESTRATES]->(t) '
-            'WHERE w.id = $workflow_id RETURN t '
-            f'LIMIT {_MAX_EXTERNAL_COLLECTION_ITEMS}',
-            {'workflow_id': workflow_id},
-            deadline=15.0,
-        )
-    except FastAPIHTTPException:
-        raise
-    except Exception as edge_err:  # noqa: BLE001
-        _log_failure('resolve_workflow_orchestration', edge_err, level=logging.DEBUG)
-        return []
-    return _orchestrated_target_ids(erows)
-
-
-def _orchestrated_target_ids(erows: Any) -> list[str]:
-    """The ids of the nodes a workflow ORCHESTRATES, skipping malformed rows."""
-    targets: list[str] = []
-    for er in erows:
-        target = er.get('t', {})
-        if isinstance(target, dict) and target.get('id'):
-            targets.append(target['id'])
-    return targets
-
-
-def _decode_workflow_canvas(crows: Any) -> Any:
-    """Decode a `:WorkflowCanvas` sidecar row's bounded canvas JSON."""
-    if not crows:
-        return None
-    cdata = crows[0].get('c', {})
-    raw = cdata.get('canvas') if isinstance(cdata, dict) else None
-    if not raw or not isinstance(raw, str):
-        return None
-    if len(raw.encode('utf-8')) > _MAX_EXTERNAL_RESULT_BYTES:
-        return None
-    return _bounded_external_value(json.loads(raw))
-
-
-async def _workflow_canvas(engine: Any, workflow_id: str) -> Any:
-    """Load the persisted canvas sidecar if present, else ``None``."""
-    try:
-        crows = await invoke_governed_helper(
-            engine.backend.execute,
-            'MATCH (c:WorkflowCanvas) '
-            'WHERE c.workflow_id = $workflow_id RETURN c LIMIT 1',
-            {'workflow_id': workflow_id},
-            deadline=15.0,
-        )
-    except FastAPIHTTPException:
-        raise
-    except Exception as canvas_err:  # noqa: BLE001
-        _log_failure('load_workflow_canvas', canvas_err, level=logging.DEBUG)
-        return None
-    return _decode_workflow_canvas(crows)
-
-
-async def _workflow_record(engine: Any, wdata: dict[str, Any]) -> dict[str, Any] | None:
-    """One `:Workflow` node as an API record, or ``None`` if its id is oversized."""
-    workflow_id = str(wdata.get('id') or f'workflow:{wdata.get("name", "")}')
-    if len(workflow_id.encode('utf-8')) > _MAX_WORKFLOW_ID_BYTES:
-        return None
-    return {
-        'id': workflow_id,
-        'name': wdata.get('name', ''),
-        'steps': _workflow_steps(wdata.get('steps', '')),
-        'orchestrates': await _workflow_orchestrates(engine, workflow_id),
-        'canvas': await _workflow_canvas(engine, workflow_id),
-    }
-
-
-@router.get('/workflows')
-async def list_workflows() -> list[dict[str, Any]]:
-    """List saved workflows from the Knowledge Graph.
-
-    Returns a list of ``{id, name, steps, orchestrates, canvas}`` dicts. The
-    canvas (editor node/edge/layout JSON) is loaded from the sibling
-    ``:WorkflowCanvas`` node when present so the editor round-trips exactly.
-    A genuinely empty graph returns ``[]``; a backend failure (D-W5WR-4)
-    raises ``HTTPException(503)`` instead of masquerading as ``[]``.
-    """
-    try:
-        engine = await get_engine_bounded()
-        rows = await invoke_governed_helper(
-            engine.backend.execute,
-            f'MATCH (w:Workflow) RETURN w LIMIT {_MAX_WORKFLOW_RECORDS}',
-            deadline=15.0,
-        )
-        workflows: list[dict[str, Any]] = []
-        for row in rows:
-            wdata = row.get('w', {})
-            if not isinstance(wdata, dict):
-                continue
-            record = await _workflow_record(engine, wdata)
-            if record is not None:
-                workflows.append(record)
-        return workflows
-    except FastAPIHTTPException:
-        raise
-    except Exception as e:  # noqa: BLE001
-        # D-W5WR-4 / D-WD-7: this used to swallow ANY backend failure --
-        # including the authorization rejection (`PlacementAuthorityError`)
-        # confirmed live once D-WD-7 wired this route to the real engine --
-        # into a bare `[]`, indistinguishable from a genuinely empty
-        # Workflows list to both this route's caller and to
-        # WorkflowEditorView.tsx (same class of bug D-W6-10 already fixed
-        # for `/graph/nodes` and `/graph/relationships`). Raise instead, so
-        # the frontend's `loadWorkflowList` can show a typed error instead of
-        # silently rendering an empty canvas that looks identical to "no
-        # workflows saved yet".
-        _log_failure('list_workflows', e)
-        raise HTTPException(
-            status_code=503,
-            detail='Knowledge Graph workflow query failed',
-        ) from e
-
-
 @dataclass(frozen=True)
 class _WorkflowSaveRequest:
     """A validated ``POST /workflows`` body."""
@@ -8141,31 +8012,6 @@ class _WorkflowSaveRequest:
     orchestrates: list[Any]
     canvas: Any
     canvas_payload: str | None
-
-
-@router.post('/workflows')
-async def save_workflow(request: Request) -> dict[str, Any]:
-    """Persist a workflow as a canonical ``WorkflowSpec`` + canvas sidecar.
-
-    Body: ``{name, steps:[str], orchestrates:[str], nodes?, edges?, layout?,
-    canvas?}``. Builds a ``WorkflowSpec`` and persists it via the canonical
-    ``workflow_to_batch`` path, then stores the editor's node/edge/layout JSON
-    on a sibling ``:WorkflowCanvas`` node keyed by the workflow id so the
-    canvas round-trips exactly. Returns ``{id, saved}``.
-    """
-    raise unavailable('Workflows', 'workflows.run')
-
-
-@router.post('/workflows/{wid:path}/run')
-async def run_workflow(request: Request) -> dict[str, Any]:
-    """Run a saved workflow by dispatching it through the orchestration engine.
-
-    Loads the workflow, builds a ``WorkflowSpec`` and dispatches it via
-    ``AgentOrchestrationEngine(...).dispatch(task=spec, mode="workflow")``.
-    Wraps failures so an error returns ``{status: "error", error}`` instead of
-    a 500. Returns ``{run_id, status, result/summary}``.
-    """
-    raise unavailable('Workflows', 'workflows.run')
 
 
 # ---------------------------------------------------------------------------

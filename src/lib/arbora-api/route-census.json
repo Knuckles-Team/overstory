@@ -873,33 +873,6 @@
     "migration_state": "pending-arbora-operation"
   },
   {
-    "route": "GET /api/enhanced/workflows",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
-    "scope": "workflow domain; retirement is pending a generated Arbora operation; preserve workflow callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "POST /api/enhanced/workflows",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
-    "scope": "workflow domain; retirement is pending a generated Arbora operation; preserve workflow callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "POST /api/enhanced/workflows/{wid:path}/run",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
-    "scope": "workflow domain; retirement is pending a generated Arbora operation; preserve workflow callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
     "route": "GET /api/enhanced/atlas/sources",
     "disposition": "retire",
     "owning_operation": null,
