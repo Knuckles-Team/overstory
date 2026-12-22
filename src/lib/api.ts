@@ -973,14 +973,7 @@ class ApiClient {
   saveOntologyObjectView = (type: string, layout: unknown) =>
     this.post<Record<string, unknown>>(`/api/enhanced/ontology/object-view/${encodeURIComponent(type)}`, layout)
 
-  // Fleet supervisory plane (CONCEPT:OS-5.10) — swarm health, topology,
-  // emergency containment, and the mutation/risk approval queue.
-  getFleetHealth = () => this.getValidated('/api/fleet/health', fleetHealthSchema)
-  getFleetTopology = () => this.getValidated('/api/fleet/topology', fleetTopologySchema)
-  pauseFleet = (target: { domain?: string; session_ids?: string[] }) =>
-    this.post<FleetActionResult>('/api/fleet/pause', target)
-  killFleet = (target: { domain?: string; session_ids?: string[] }) =>
-    this.post<FleetActionResult>('/api/fleet/kill', target)
+  // The approval queue.
   getFleetApprovals = () => this.getValidated('/api/fleet/approvals', fleetApprovalsSchema)
   /** `code` goes only into the request body: never a URL, storage or a message. */
   grantFleetApproval = (jobId: string, decision: 'approved' | 'denied', code?: string) =>
@@ -1126,37 +1119,6 @@ export interface UsageTraces {
   traces: { session_id: string; project: string; url: string }[]
 }
 
-export interface FleetDomainHealth {
-  total: number
-  active: number
-  errored: number
-  error_rate: number
-}
-export interface FleetHealth {
-  generated_at: number
-  sessions: { total: number; by_status: Record<string, number> }
-  goals: { active: number; tracked: number }
-  domains: Record<string, FleetDomainHealth>
-}
-export interface FleetTopologySession {
-  id: string
-  status: string
-  background: boolean
-  needs_input: boolean
-  updated_at: number
-}
-export interface FleetTopology {
-  domains: { domain: string; sessions: FleetTopologySession[] }[]
-  goals: unknown[]
-  totals: { domains: number; sessions: number }
-}
-export interface FleetActionResult {
-  status: string
-  action: string
-  affected: string[]
-  count: number
-}
-
 // ---------------------------------------------------------------------------
 // Validated-method schemas (PROGRAM.md R2 / D-WUI-7..25). One zod schema per
 // endpoint actually implicated in a hostile-payload crash, structurally
@@ -1251,30 +1213,6 @@ const savedWorkflowSchema: z.ZodType<SavedWorkflow> = z.object({
 // unguarded `.domains`; also crashes on the well-formed fixture via a test-shim gap, see
 // the register item — validating here means an unexpected shape throws inside the
 // existing `.catch(() => null)` at the call site instead of becoming a bad `health`.)
-const fleetDomainHealthSchema: z.ZodType<FleetDomainHealth> = z.object({
-  total: z.number(),
-  active: z.number(),
-  errored: z.number(),
-  error_rate: z.number(),
-})
-const fleetHealthSchema: z.ZodType<FleetHealth> = z.object({
-  generated_at: z.number(),
-  sessions: z.object({ total: z.number(), by_status: z.record(z.string(), z.number()) }),
-  goals: z.object({ active: z.number(), tracked: z.number() }),
-  domains: z.record(z.string(), fleetDomainHealthSchema),
-})
-const fleetTopologySessionSchema: z.ZodType<FleetTopologySession> = z.object({
-  id: z.string(),
-  status: z.string(),
-  background: z.boolean(),
-  needs_input: z.boolean(),
-  updated_at: z.number(),
-})
-const fleetTopologySchema: z.ZodType<FleetTopology> = z.object({
-  domains: looseArray(z.object({ domain: z.string(), sessions: looseArray(fleetTopologySessionSchema) })),
-  goals: looseArray(z.unknown()),
-  totals: z.object({ domains: z.number(), sessions: z.number() }),
-})
 const fleetApprovalsSchema = z.object({
   pending: looseArray(z.unknown()),
   note: z.string().optional(),
