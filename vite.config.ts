@@ -166,8 +166,43 @@ export function earthKitCesium(): Plugin {
   }
 }
 
+/** The one ES module every `import 'react'` of a build resolves to. */
+const REACT_MODULE = '\0overstory:react'
+
+/**
+ * Give React one ES module (OVERSTORY-RELEASE-R001.2). React ships CommonJS
+ * only, and the bundler wraps it twice: once for importers that Node reads as
+ * ES modules and once for the rest. Which copy a module used changed between
+ * runs, so the same tree gave different chunk hashes. With one module there is
+ * one copy. A `require('react')` still gets React itself.
+ */
+export function singleReactModule(): Plugin {
+  const react = createRequire(import.meta.url).resolve('react')
+  return {
+    name: 'overstory:single-react-module',
+    apply: 'build',
+    enforce: 'pre',
+    resolveId(source, importer, options) {
+      if (source !== 'react' || importer === REACT_MODULE) return null
+      return (options as { kind?: string }).kind === 'require-call' ? null : REACT_MODULE
+    },
+    load(id) {
+      if (id !== REACT_MODULE) return null
+      const names = Object.keys(createRequire(import.meta.url)('react') as object).filter((name) =>
+        /^[A-Za-z]\w*$/.test(name),
+      )
+      return [
+        `import React from ${JSON.stringify(react)}`,
+        'export default React',
+        ...names.map((name) => `export const ${name} = /* @__PURE__ */ (() => React.${name})()`),
+      ].join('\n')
+    },
+  }
+}
+
 export default defineConfig(() => ({
   plugins: [
+    singleReactModule(),
     react(),
     tailwindcss(),
     tsconfigPaths({ root: import.meta.dirname }),
@@ -229,11 +264,6 @@ export default defineConfig(() => ({
     outDir: 'agent/overstory/dist.tmp',
     emptyOutDir: true,
     assetsDir: 'assets',
-    // OVERSTORY-RELEASE-R001.2: the bundler links CommonJS imports (react) in an order that changes between
-    // runs, so the same tree gave different helper arguments and symbol names, hence different chunk hashes
-    // and different import specifiers in every chunk that names them. A strict execution order fixes the
-    // link order, so a release rebuilds from its commit with identical bytes.
-    rolldownOptions: { output: { strictExecutionOrder: true } },
   },
   server: {
     port: 9000,
