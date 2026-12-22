@@ -188,6 +188,6 @@ Entry point: the operator starts the server, `_configure_served_boundary` (agent
 
 ## Cross-repo seams
 
-- Approver notices: a row of arbora that lands next, a row of arbora that lands next, a row of arbora that lands next, a row of arbora that lands next and `ARBORA-OPS-R918.12` provide the texts and operations for `OVERSTORY-IDENTITY-R011` and `OVERSTORY-IDENTITY-R012`. Contract: [contracts/approver-notices.md](contracts/approver-notices.md).
+- Approver notices: `ARBORA-OPS-R945.7`, `ARBORA-IDENTITY-R034`, `ARBORA-IDENTITY-R036`, `ARBORA-OPS-R945.10` and `ARBORA-OPS-R918.12` provide the texts and operations for `OVERSTORY-IDENTITY-R011` and `OVERSTORY-IDENTITY-R012`. Contract: [contracts/approver-notices.md](contracts/approver-notices.md).
 
 The generated Arbora client in src/lib/arbora-api is the only boundary, and arbora owns its contract through ARBORA-IDENTITY-R004 to ARBORA-IDENTITY-R007.

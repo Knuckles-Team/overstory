@@ -2,7 +2,10 @@
 
 The two texts and the two operations are owned by arbora; this file is the client side.
 
+Provider: arbora ARBORA-IDENTITY-R034
 Provider: arbora ARBORA-OPS-R918.12
+Provider: arbora ARBORA-OPS-R945.10
+Provider: arbora ARBORA-IDENTITY-R036
 Consumer: overstory OVERSTORY-IDENTITY-R011
 Consumer: overstory OVERSTORY-IDENTITY-R012
 

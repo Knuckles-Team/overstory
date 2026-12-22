@@ -1400,6 +1400,7 @@ Run revision rows reach `RunRevisionsPanel` (`src/components/run/RunRevisionsPan
 
 ## Cross-repo seams
 
+- Approver notices: `ARBORA-OPS-R945.7`, `ARBORA-IDENTITY-R034` and `ARBORA-OPS-R918.12` provide the texts and operations for `OVERSTORY-APPS-R060`. Contract: [contracts/approver-notices.md](contracts/approver-notices.md).
 - Served run and graph operations: `ARBORA-OPS-R008`, `ARBORA-OPS-R009` and `ARBORA-OPS-R013`; contract in [contracts/arbora-served-operations.md](contracts/arbora-served-operations.md).
 - Graph edit write authority in the engine: `MEDULLA-DURABLE-KERNEL-R084.3` and `MEDULLA-DURABLE-KERNEL-R084.4`; contract in [contracts/engine-graph-edit.md](contracts/engine-graph-edit.md).
 - Versioned memory files: `MEDULLA-DURABLE-KERNEL-R085.1` and `ARBORA-OPS-R024.4.1`; contract in [contracts/memory-files.md](contracts/memory-files.md).
