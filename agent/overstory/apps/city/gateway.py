@@ -37,6 +37,7 @@ import asyncio
 import hashlib
 import json
 import time
+import uuid
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -44,7 +45,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from ...host import bound_actor
+from ...host import PlanIssued, bound_actor
 from .operations import CityOperation, strip_secret_keys
 
 #: How long a normalized fleet read is trusted (browser boots may run on a
@@ -205,7 +206,7 @@ class CityGateway:
 
     def __init__(
         self,
-        invoke: Callable[[str, dict[str, Any]], Awaitable[Any]],
+        invoke: Callable[..., Awaitable[Any]],
         *,
         cache_ttl_s: float = CACHE_TTL_S,
         clock: Callable[[], float] = time.time,
@@ -218,6 +219,7 @@ class CityGateway:
         self._invoke = invoke
         self._operations = operations
         self._allowed = frozenset(o.op for o in operations or ())
+        self._writes = frozenset(o.op for o in operations or () if o.verb == 'write')
         self._invoke_timeout_s = invoke_timeout_s
         self._catalog_cache: dict[tuple[str, str, str], tuple[Any, float]] = {}
         self._catalog_inflight: dict[tuple[str, str, str], asyncio.Task[Any]] = {}
@@ -250,6 +252,8 @@ class CityGateway:
             raise CityUnavailable('The city operations list is not available')
         if op not in self._allowed:
             raise CityOpNotAllowed(op)
+        if op in self._writes:
+            return strip_secret_keys(await self._write(op, params))
         if op != CACHED_OPERATION:
             return strip_secret_keys(await self._bounded(op, params))
         digest = hashlib.sha256(
@@ -280,15 +284,45 @@ class CityGateway:
 
         return done
 
-    async def _bounded(self, op: str, params: dict[str, Any]) -> Any:
+    async def _write(self, op: str, params: dict[str, Any]) -> Any:
+        """One write in the package's two steps (R006.2).
+
+        The package sends the plan controls ``execute`` and ``plan_ref`` among
+        the params and reads a ``preview`` or a ``done`` outcome. Arbora takes
+        the plan reference and the idempotency key beside the params, and
+        answers an unconfirmed write with the plan it issued.
+        """
+
+        sent = {k: v for k, v in params.items() if k not in ('execute', 'plan_ref')}
+        plan_ref = params.get('plan_ref')
+        if plan_ref is not None and not (isinstance(plan_ref, str) and plan_ref):
+            raise CityRefused('INVALID_ARGUMENT')
+        keys: dict[str, str] = {'idempotency_key': uuid.uuid4().hex}
+        if plan_ref:
+            # The key names the plan, so a repeated confirm is the same write.
+            digest = hashlib.sha256(plan_ref.encode()).hexdigest()
+            keys = {'idempotency_key': digest, 'plan_ref': plan_ref}
+        try:
+            value = await self._bounded(op, sent, **keys)
+        except PlanIssued as plan:
+            return {'status': 'preview', 'plan_ref': plan.plan_ref, 'summary': op}
+        # ``execute`` with no plan is a write that has none: the package reads
+        # its own reply, not an outcome.
+        if params.get('execute') is True and not plan_ref:
+            return value
+        return {'status': 'done', 'value': value}
+
+    async def _bounded(self, op: str, params: dict[str, Any], **keys: str) -> Any:
         """One upstream call under the bound, its failures mapped to the three
         stated outcomes: unavailable, refused with a code, or timed out."""
 
         try:
             async with asyncio.timeout(self._invoke_timeout_s):
-                return await self._invoke(op, params)
+                return await self._invoke(op, params, **keys)
         except TimeoutError as error:
             raise CityTimeout(op) from error
+        except PlanIssued:
+            raise
         except HTTPException as error:
             if error.status_code in (501, 503):
                 raise CityUnavailable('The operation is not available') from error

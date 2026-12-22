@@ -8,10 +8,12 @@ import logging
 from pathlib import Path
 from typing import Any
 
+import httpx
 import overstory.apps.city.gateway as gw
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from overstory import host
 from overstory.apps import AppBackend, build_apps_router
 from overstory.apps.city import CityGateway, build_city_router
 from overstory.apps.city.operations import (
@@ -43,8 +45,13 @@ class Recorder:
         return self.answer
 
 
+class Keyed(Recorder):
+    async def __call__(self, op: str, params: dict[str, Any], **keys: str) -> Any:
+        return await super().__call__(op, params)
+
+
 def _client(
-    fake: Recorder, operations: tuple[CityOperation, ...] | None = OPS, **kw: Any
+    fake: Any, operations: tuple[CityOperation, ...] | None = OPS, **kw: Any
 ) -> TestClient:
     gateway = CityGateway(invoke=fake, operations=operations, **kw)
     app = FastAPI()
@@ -225,3 +232,63 @@ def test_secret_named_keys_are_stripped_at_every_depth_and_never_logged(
     assert 'duration_ms=' in logged
     assert 'PARAM-MARKER' not in logged
     assert '"keep"' not in logged and 'plain' not in logged
+
+
+# spec: OVERSTORY-CITYHOST-R006.2
+def test_a_write_previews_its_plan_and_the_confirm_runs_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    plan = 'arbora_plan:' + 'a' * 48
+    sent: list[tuple[dict[str, Any], str | None, str | None]] = []
+
+    def arbora(request: httpx.Request) -> httpx.Response:
+        """Arbora's own rules: a key on each write, and the plan in a header."""
+        key = request.headers.get('idempotency-key')
+        ref = request.headers.get('arbora-plan-ref')
+        sent.append((json.loads(request.content), key, ref))
+        meta = {'registry_digest': 'test', 'api_version': 'v1'}
+        if key and ref == plan:
+            stored = {'value': {'version': 1, 'actor': 'me'}}
+            return httpx.Response(
+                200, json={'ok': True, 'result': stored, 'meta': meta}
+            )
+        code, details = 'INVALID_ARGUMENT', {}
+        if key:
+            code = 'PLAN_EXPIRED' if ref else 'CONFIRMATION_REQUIRED'
+            details = {} if ref else {'plan_ref': plan, 'op': 'x', 'effect': 'write'}
+        error = {'code': code, 'details': details}
+        return httpx.Response(428, json={'ok': False, 'error': error, 'meta': meta})
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        host.httpx,
+        'AsyncClient',
+        lambda **kw: real_client(**{**kw, 'transport': httpx.MockTransport(arbora)}),
+    )
+    client = _client(host.served)
+    put, params = 'fleet.city.edit_layer.put', {'edits': [{'cell': 'c'}]}
+
+    preview = _post(client, put, params)
+    assert preview.json() == {
+        'result': {'status': 'preview', 'plan_ref': plan, 'summary': put}
+    }
+    confirm = {**params, 'plan_ref': plan, 'execute': True}
+    for _ in range(2):
+        assert _post(client, put, confirm).json() == {
+            'result': {'status': 'done', 'value': {'version': 1, 'actor': 'me'}}
+        }
+    # The plan controls never travel as params, and a repeated confirm is one write.
+    assert [body for body, _, _ in sent] == [params] * 3
+    assert [ref for _, _, ref in sent] == [None, plan, plan]
+    assert sent[1][1] == sent[2][1] != sent[0][1]
+
+    expired = _post(client, put, {**confirm, 'plan_ref': 'arbora_plan:gone'})
+    assert (expired.status_code, expired.json()) == (409, {'refusal': 'PLAN_EXPIRED'})
+    malformed = _post(client, put, {**confirm, 'plan_ref': 7})
+    assert malformed.json() == {'refusal': 'INVALID_ARGUMENT'}
+    assert len(sent) == 4
+
+    # A write that has no plan answers its own reply.
+    receipt = _client(Keyed({'accepted': True, 'revision': 7}))
+    beat = _post(receipt, put, {'x': 1, 'execute': True})
+    assert beat.json() == {'result': {'accepted': True, 'revision': 7}}

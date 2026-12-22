@@ -64,7 +64,7 @@ A maintainer must find the city code in one place. Old trailers must still resol
 - **FR-003**: The page mounts and disposes the engine with one call each. Rows: `OVERSTORY-CITYHOST-R003`.
 - **FR-004**: The browser transport posts to the host gateway only. Rows: `OVERSTORY-CITYHOST-R004`.
 - **FR-005**: Every operator capability is a WebMCP tool over the engine handle. Rows: `OVERSTORY-CITYHOST-R005`.
-- **FR-006**: The gateway allowlists the package operations and strips secret-named keys. Rows: `OVERSTORY-CITYHOST-R006`, `OVERSTORY-CITYHOST-R006.1`.
+- **FR-006**: The gateway allowlists the package operations and strips secret-named keys. Rows: `OVERSTORY-CITYHOST-R006`, `OVERSTORY-CITYHOST-R006.1`, `OVERSTORY-CITYHOST-R006.2`.
 - **FR-007**: Only the city document is cross-origin isolated. Rows: `OVERSTORY-CITYHOST-R007`, `OVERSTORY-CITYHOST-R007.1`, `OVERSTORY-CITYHOST-R007.2`, `OVERSTORY-CITYHOST-R007.3`, `OVERSTORY-CITYHOST-R007.4`.
 - **FR-008**: The moved code and specs leave overstory with one alias per row. Rows: `OVERSTORY-CITYHOST-R008`.
 

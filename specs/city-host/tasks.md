@@ -12,6 +12,7 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [x] T006 [US1] OVERSTORY-CITYHOST-R001.1 Implement and bind the test for An explicit anonymous local sandbox mounts the labelled demo.
 - [x] T007 [US1] OVERSTORY-CITYHOST-R005 Implement and bind the test for The WebMCP tools dispatch through the engine handle.
 - [x] T008 [US2] OVERSTORY-CITYHOST-R006.1 Implement and bind the test for No credential or identity reaches the browser.
+- [x] T017 [US2] OVERSTORY-CITYHOST-R006.2 Implement and bind the test for A city write previews its plan and the confirm runs it.
 - [x] T009 [US3] OVERSTORY-CITYHOST-R007.1 Implement and bind the test for The route manifest names the isolated routes.
 - [x] T010 [US3] OVERSTORY-CITYHOST-R007.2 Implement and bind the test for Only isolated documents get the isolation headers.
 - [x] T011 [US3] OVERSTORY-CITYHOST-R007.3 Implement and bind the test for Crossing the isolation boundary loads a new document.

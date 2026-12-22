@@ -10,6 +10,7 @@ Provider: arbora-city CITY-SOURCE-R001.3
 Provider: arbora-city CITY-PACKAGE-R002.1
 Provider: arbora-city CITY-PACKAGE-R002.3
 Provider: arbora-city CITY-SOURCE-R003
+Provider: arbora-city CITY-SOURCE-R008
 Provider: arbora-city CITY-KIT-R015
 Consumer: overstory OVERSTORY-CITYHOST-R001.1
 Consumer: overstory OVERSTORY-CITYHOST-R002
@@ -18,6 +19,7 @@ Consumer: overstory OVERSTORY-CITYHOST-R003
 Consumer: overstory OVERSTORY-CITYHOST-R004
 Consumer: overstory OVERSTORY-CITYHOST-R005
 Consumer: overstory OVERSTORY-CITYHOST-R006
+Consumer: overstory OVERSTORY-CITYHOST-R006.2
 Consumer: overstory OVERSTORY-CITYHOST-R008
 
 ## Wire shape
@@ -27,6 +29,7 @@ Consumer: overstory OVERSTORY-CITYHOST-R008
 - `@knuckles-team/arbora-city/source/operations.json`: a list of `{ op, verb }`, `verb` `ask` or `write`. The host copies it to `<dist>/city-operations.json` and allowlists exactly it.
 - `arbora-city-kit --out public/city-kit`: exit 0 on success, 2 usage, 3 digest mismatch, 4 download failure; a failure leaves no output directory.
 - Host gateway: `POST /api/apps/city/invoke` with `{ op, params }` answers 200 `{ result }`, or an error body `{ refusal }`.
+- For a `write` operation, `result` is `{ status: 'preview', plan_ref, summary }` until the plan is confirmed. The package confirms with the same params and `{ plan_ref, execute: true }`, and `result` is `{ status: 'done', value }`. `execute: true` without `plan_ref` answers the reply of the operation itself.
 - `SourceConnectionMachine` (`CITY-SOURCE-R003`) owns retry and the `Degraded` state; the host transport adds no retry and the page never falls back to the demo source.
 - The blender asset reference moves to arbora-city's `skills/arbora-city-kit/` (`CITY-KIT-R015`).
 - The move: arbora-city's extraction (`CITY-PACKAGE-R002.1`) and overstory's deletion (`OVERSTORY-CITYHOST-R008`) land in one change window.

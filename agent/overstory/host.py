@@ -561,10 +561,13 @@ class HttpOperationTransport:
         params: Mapping[str, Any],
         *,
         idempotency_key: str | None = None,
+        plan_ref: str | None = None,
     ) -> Mapping[str, Any]:
         headers = {'Accept': 'application/json'}
         if idempotency_key:
             headers['Idempotency-Key'] = idempotency_key
+        if plan_ref:
+            headers['Arbora-Plan-Ref'] = plan_ref
         if self._credential:
             headers['Authorization'] = f'Bearer {self._credential}'
         url = f'{self._base_url}/ops/{op_id}'
@@ -585,14 +588,16 @@ class HttpOperationTransport:
 
 
 class _KeyedTransport:
-    """Attach one idempotency key to the next served-operation call."""
+    """Attach one idempotency key, and the plan it confirms, to the next call."""
 
-    def __init__(self, inner: Any, key: str) -> None:
+    def __init__(self, inner: Any, key: str, plan_ref: str | None = None) -> None:
         self._inner = inner
-        self._key = key
+        self._keys = {'idempotency_key': key}
+        if plan_ref:
+            self._keys['plan_ref'] = plan_ref
 
     async def invoke(self, op_id: str, params: Mapping[str, Any]) -> Mapping[str, Any]:
-        return await self._inner.invoke(op_id, params, idempotency_key=self._key)
+        return await self._inner.invoke(op_id, params, **self._keys)
 
 
 async def invoke_operation(
@@ -601,13 +606,17 @@ async def invoke_operation(
     *,
     transport: Any = None,
     idempotency_key: str | None = None,
+    plan_ref: str | None = None,
 ) -> Mapping[str, Any]:
     """Invoke one served Arbora operation as the bound actor.
 
     ``arbora.client`` validates the operation ID and the registry digest
-    when the host provides it.
+    when the host provides it. ``plan_ref`` confirms the plan of an earlier
+    call and needs an idempotency key.
     """
 
+    if plan_ref and not idempotency_key:
+        raise ValueError('a confirmed plan needs an idempotency key')
     if transport is None:
         actor = bound_actor()
         transport = HttpOperationTransport(
@@ -615,7 +624,7 @@ async def invoke_operation(
             credential=actor.credential if actor is not None else None,
         )
     if idempotency_key:
-        transport = _KeyedTransport(transport, idempotency_key)
+        transport = _KeyedTransport(transport, idempotency_key, plan_ref)
     try:
         from arbora.client.invoke import invoke as client_invoke
     except ImportError:
@@ -642,15 +651,35 @@ def _error_code(payload: Mapping[str, Any]) -> str:
     return str(error or 'INTERNAL')
 
 
+class PlanIssued(HTTPException):
+    """Arbora ran nothing: it issued a plan that the same call must confirm."""
+
+    def __init__(self, plan_ref: str) -> None:
+        super().__init__(status_code=502, detail='CONFIRMATION_REQUIRED')
+        self.plan_ref = plan_ref
+
+
+def _plan_ref(payload: Mapping[str, Any]) -> str | None:
+    error = payload.get('error')
+    details = error.get('details') if isinstance(error, Mapping) else None
+    reference = details.get('plan_ref') if isinstance(details, Mapping) else None
+    return reference if isinstance(reference, str) and reference else None
+
+
 def operation_value(payload: Mapping[str, Any]) -> Any:
     """Return the ``value`` of one Arbora operation envelope.
 
     A refusal envelope becomes an :class:`HTTPException` with the matching
     status. The detail carries the Arbora error code, never its message.
+    An unconfirmed write becomes :class:`PlanIssued`, which also carries the
+    reference of the plan.
     """
 
     if payload.get('ok') is False:
         code = _error_code(payload)
+        plan_ref = _plan_ref(payload) if code == 'CONFIRMATION_REQUIRED' else None
+        if plan_ref:
+            raise PlanIssued(plan_ref)
         raise HTTPException(status_code=_ERROR_STATUS.get(code, 502), detail=code)
     result = payload.get('result', payload)
     if isinstance(result, Mapping) and 'value' in result:
@@ -663,6 +692,7 @@ async def served(
     params: Mapping[str, Any] | None = None,
     *,
     idempotency_key: str | None = None,
+    plan_ref: str | None = None,
     transport: Any = None,
 ) -> Any:
     """Invoke one served Arbora operation and return its value."""
@@ -673,6 +703,7 @@ async def served(
             params or {},
             transport=transport,
             idempotency_key=idempotency_key,
+            plan_ref=plan_ref,
         )
     except httpx.HTTPStatusError as exc:
         try:
