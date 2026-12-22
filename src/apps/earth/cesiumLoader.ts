@@ -24,6 +24,15 @@ export const NATURAL_EARTH_CREDIT = 'Natural Earth II imagery (public domain), n
 /** The CesiumJS namespace the page uses. */
 export type CesiumNamespace = typeof Cesium
 
+/**
+ * How the page makes its base layer. CesiumJS documents `ImageryProvider` as the interface every provider
+ * implements, but its declarations make it an unrelated class, so the parameter names the provider class the
+ * page really passes.
+ */
+interface BaseLayerFactory {
+  fromProviderAsync: (provider: Promise<Cesium.TileMapServiceImageryProvider>) => Cesium.ImageryLayer
+}
+
 /** The viewer handle the page keeps. */
 export type CesiumViewer = Cesium.Viewer
 
@@ -62,8 +71,9 @@ export function mountGlobe(cesium: CesiumNamespace, container: HTMLElement): Ces
   const imagery = cesium.TileMapServiceImageryProvider.fromUrl(cesium.buildModuleUrl(NATURAL_EARTH_PATH), {
     credit: NATURAL_EARTH_CREDIT,
   })
+  const layers: BaseLayerFactory = cesium.ImageryLayer
   return new cesium.Viewer(container, {
-    baseLayer: cesium.ImageryLayer.fromProviderAsync(imagery),
+    baseLayer: layers.fromProviderAsync(imagery),
     animation: false,
     baseLayerPicker: false,
     geocoder: false,

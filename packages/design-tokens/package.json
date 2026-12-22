@@ -1,6 +1,6 @@
 {
   "name": "@knuckles-team/arbora-design-tokens",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Canonical design tokens for every Arbora front end: DTCG source, generated CSS custom properties, typed module and terminal colour fallbacks.",
   "license": "MIT",
   "repository": {

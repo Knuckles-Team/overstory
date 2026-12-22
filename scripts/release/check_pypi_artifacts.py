@@ -238,7 +238,7 @@ def run_publication(args: argparse.Namespace, name: str, version: str) -> int:
         action = publication_action(local, pypi_artifact_digests(name, version))
     except PublicationMismatch as error:
         print(
-            f'::error::PyPI {name}=={version} exists with non-identical artifacts: {error}. '
+            f'::error::ARTIFACT_MISMATCH PyPI {name}=={version} exists with non-identical artifacts: {error}. '
             'Bump the project version; refusing to hide an immutable-release mismatch.',
             file=sys.stderr,
         )

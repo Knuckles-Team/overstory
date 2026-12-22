@@ -2,7 +2,7 @@ name: Release design tokens
 
 # A pushed design-tokens-v* tag publishes the design-token package through the
 # shared npm lane (OVERSTORY-DESIGN-R015.6). The lane reads the tag as
-# <tag-prefix>-v<version>, so the tag of version 0.1.0 is design-tokens-v0.1.0
+# <tag-prefix>-v<version>, so the tag of version 0.2.0 is design-tokens-v0.2.0
 # and it checks the tag against the package manifest version before publishing.
 # The package's own prepack step compiles the typed module at pack time; the
 # dist directory is build output and is never committed. The lane runs every

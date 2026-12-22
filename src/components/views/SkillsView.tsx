@@ -156,7 +156,7 @@ const catalogEntrySchema: z.ZodType<CatalogEntry> = z
     content_digest: z.string().nullable().optional(),
   })
   .refine(catalogAuthorityMatchesKind, {
-    message: 'catalog entry kind does not match its authority',
+    error: 'catalog entry kind does not match its authority',
     path: ['authority'],
   })
 const toolsDataSchema: z.ZodType<ToolsData> = z.object({

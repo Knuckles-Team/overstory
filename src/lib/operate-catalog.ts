@@ -23,7 +23,7 @@ const component = z
     content_digest: z.string().nullable().optional(),
   })
   .refine((entry) => (entry.kind === 'workflow') === (entry.authority === 'workflow_catalog'), {
-    message: 'Catalog kind and authority disagree',
+    error: 'Catalog kind and authority disagree',
   })
 export type OperateComponent = z.infer<typeof component>
 export const OperateCatalogSchema = z
@@ -33,13 +33,13 @@ export const OperateCatalogSchema = z
     components: z.array(component),
   })
   .refine(({ servers }) => new Set(servers.map((item) => item.server_id)).size === servers.length, {
-    message: 'Duplicate catalog server identity',
+    error: 'Duplicate catalog server identity',
   })
   .refine(({ servers }) => new Set(servers.map((item) => item.name)).size === servers.length, {
-    message: 'Ambiguous catalog server name',
+    error: 'Ambiguous catalog server name',
   })
   .refine(({ components }) => new Set(components.map((item) => item.id)).size === components.length, {
-    message: 'Duplicate catalog component identity',
+    error: 'Duplicate catalog component identity',
   })
 export function readOperateCatalog(signal?: AbortSignal) {
   return fetchValidated('/api/enhanced/tools', OperateCatalogSchema, {
