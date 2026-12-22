@@ -21,7 +21,7 @@ Decision: the page connects streams to a same-origin path. The host relays the u
 - Elevation views: `OVERSTORY-IDENTITY-R007` renders the elevation request that `OVERSTORY-IDE-R001.4` links to.
 - Hosting model: `OVERSTORY-CITYHOST-R003` mounts and disposes a package engine with one call each, and `OVERSTORY-CITYHOST-R001.1` is the sandbox row this spec follows.
 - Retired rows: the history shows `OVERSTORY-APPS-R001.4` and `OVERSTORY-APPS-R034` with children `.1` to `.6` in the `Spec:` trailers of commits `4e51d50a`, `fa64dc9c`, `76c003e0`, `c25ba541` and `9a3309dd`. Those commits landed the compatibility panel and the served-contract test files. The aliases in `.config/spec-aliases.toml` keep every old trailer resolvable.
-- Cross-repo rows: `IDE-PACKAGE-R001.2`, `IDE-PACKAGE-R003.1` to `IDE-PACKAGE-R003.4`, `ARBORA-OPS-R996.1` to `ARBORA-OPS-R996.6` and `ARBORA-OPS-R996.10`.
+- Cross-repo rows: `IDE-PACKAGE-R001.2`, `IDE-PACKAGE-R003.1` to `IDE-PACKAGE-R003.4`, `ARBORA-OPS-R946.1` to `ARBORA-OPS-R946.6` and `ARBORA-OPS-R946.10`.
 - Contracts: `contracts/ide-host.md:1` and `contracts/workspace-operations.md:1`.
 
 ## Assumptions
@@ -30,12 +30,12 @@ Decision: the page connects streams to a same-origin path. The host relays the u
 - A-2: The overstory host proxy that carries `/api/v1` can relay a WebSocket upgrade. Status: decided D-2. Decision: the relay is a new file, `agent/overstory/workspace_channel.py`. The host holds a WebSocket route for browser control (`agent/overstory/browser_control.py:25`) and no `/api/v1` relay today.
 - A-3: The retired compatibility rows have commit trailers that name them. Status: resolved-by-fact `.config/spec-aliases.toml:229` and commit `4e51d50a`. Decision: the aliases keep those trailers resolvable.
 - A-4: The old frame deployment has no consumer after the cutover. Status: decided D-3. Decision: the plan records that the separately deployed browser editor service is retired with the cutover. Its removal is an operations task outside this repository.
-- A-5: Arbora enforces trust, elevation and tenancy; the page only shows the state. Status: resolved-by-fact `ARBORA-OPS-R996.3` and `ARBORA-OPS-R996.4`. Decision: no row of this spec decides trust.
+- A-5: Arbora enforces trust, elevation and tenancy; the page only shows the state. Status: resolved-by-fact `ARBORA-OPS-R946.3` and `ARBORA-OPS-R946.4`. Decision: no row of this spec decides trust.
 
 ## Decisions
 
 - D-1: Rows for the unbuilt package and the unbuilt operations keep their specified shape. Status stays computed. Rejected: waiting for the package before writing the host rows. The cutover and the aliases must land in one reviewed change.
-- D-2: The channel path is same-origin and relayed by the host. Rejected: a direct browser connection to arbora. It adds a second origin, and the one-door rule keeps every browser call on the host. The relay is needed. The host has no `/api/v1` WebSocket route today. Arbora issues the ticket (`ARBORA-OPS-R996.2`), so the relay only forwards the upgrade, the subprotocol and the frames.
+- D-2: The channel path is same-origin and relayed by the host. Rejected: a direct browser connection to arbora. It adds a second origin, and the one-door rule keeps every browser call on the host. The relay is needed. The host has no `/api/v1` WebSocket route today. Arbora issues the ticket (`ARBORA-OPS-R946.2`), so the relay only forwards the upgrade, the subprotocol and the frames.
 - D-3: The cutover deletes the old frame rather than keeping a fallback. Rejected: a flag that keeps the frame for one release, because hard cutover leaves no legacy path.
 - D-4: The IDE is a `nav-registry` route and not an `AppSurface`. Rejected: moving it under `/apps/ide`, because the route `/ide` and its navigation entry already exist and carry bookmarks.
 
@@ -58,7 +58,7 @@ Decision: the page connects streams to a same-origin path. The host relays the u
 - constitution: none found. `R-I` holds because the page sends operations only through `callServed`. `R-IV` binds apps, not this route (decided D-4).
 - ecosystem-boundaries: C-3 below
 - C-1: `OVERSTORY-API-R012.11` listed `editor-context` in the allowed host routes, while `OVERSTORY-IDE-R001.2` deletes the route. Resolution: decided D-3. The row now omits it.
-- C-2: The cross-repo ID index does not yet list `IDE-PACKAGE-R001.2` or `ARBORA-OPS-R996.1`, because the owning rows are written in parallel. Resolution: decided D-1.
+- C-2: The cross-repo ID index does not yet list `IDE-PACKAGE-R001.2` or `ARBORA-OPS-R946.1`, because the owning rows are written in parallel. Resolution: decided D-1.
 - C-3: The boundaries table lists no `arbora-ide` row, so the import of `@knuckles-team/arbora-ide` by overstory has no row to cite. Resolution: decided D-1; the pipelines change adds the row in the same program.
 
 ## Alternatives
@@ -78,7 +78,7 @@ Decision: the page connects streams to a same-origin path. The host relays the u
 - R-4: Long sentences in `R001.1`, `R001.2`, `R001.5` and `R001.8`, and a product name in the nav blurb text. The rows are split into shorter sentences and name no product. Closed by: OVERSTORY-IDE-R001.5
 - R-5: A-4 and `R001.2` disagreed on who tears down the old service. `R001.2` now says this repository drops the origin and settings and that the teardown is an operations task. Closed by: decided D-3
 - R-6: `R001.3` refused `HOST_ORIGIN_REFUSED` for a wrong bundle version. The package emits `HOST_CONTRACT_UNSUPPORTED` for that case (`IDE-PACKAGE-R003.4`) and `HOST_ORIGIN_REFUSED` only for an undeclared origin in the embed page. Closed by: OVERSTORY-IDE-R001.3
-- R-7: The channel route was singular and the row ignored the ticket. Arbora serves `/api/v1/workspaces/{id}/channel/{kind}` and the upgrade presents `arbora.channel.<channel_id>` as its subprotocol (`ARBORA-OPS-R996.2`). Closed by: OVERSTORY-IDE-R001.1
+- R-7: The channel route was singular and the row ignored the ticket. Arbora serves `/api/v1/workspaces/{id}/channel/{kind}` and the upgrade presents `arbora.channel.<channel_id>` as its subprotocol (`ARBORA-OPS-R946.2`). Closed by: OVERSTORY-IDE-R001.1
 - R-8: The host contract lists the events `detach` and `confirm`, the platform kinds, the actions and `workspace.changeset.list`, and no row used them. The rows and contracts now name each. Closed by: OVERSTORY-IDE-R001.3, OVERSTORY-IDE-R001.4, OVERSTORY-IDE-R001.6
 - R-9: `OVERSTORY-API-R012.11` still listed `editor-context` as allowed. The row is edited in the same commit. Closed by: OVERSTORY-IDE-R001.2
 - R-10: The contract omitted `PATH_ESCAPE`, `FILE_NOT_FOUND`, `FILE_TOO_LARGE`, `CHANNEL_STATE_ILLEGAL`, `HOST_CONTRACT_UNSUPPORTED` and `RECORD_INVALID`. Closed by: OVERSTORY-IDE-R001.1

@@ -71,7 +71,7 @@ Land the package dependency and the transport first. Then land the page and the 
 
 #### 2026-12-17: the remote editor compatibility rows retire
 
-The application surface spec held two remote editor compatibility rows, each with six children. They described compatibility of the embedded frame with extensions and keyboard shortcuts. This change deletes them from `specs/arbora-app-surface`. The browser no longer embeds a second editor. `workspace.capabilities.get` (`ARBORA-OPS-R996.6`) replaces the compatibility manifest. Exact aliases in `.config/spec-aliases.toml` map each deleted ID to the row here. Both parents map to `R001`. The model rows and the wiring rows map to `R001.1`. The behaviour rows map to `R001.3`. The refusal rows map to `R001.4`. The evidence rows map to `R001.6`. The served acceptance rows map to `R001.8`. The allowed-route sentence of `OVERSTORY-API-R012.11` no longer lists the editor-context route. The same change that adds this family edits that row.
+The application surface spec held two remote editor compatibility rows, each with six children. They described compatibility of the embedded frame with extensions and keyboard shortcuts. This change deletes them from `specs/arbora-app-surface`. The browser no longer embeds a second editor. `workspace.capabilities.get` (`ARBORA-OPS-R946.6`) replaces the compatibility manifest. Exact aliases in `.config/spec-aliases.toml` map each deleted ID to the row here. Both parents map to `R001`. The model rows and the wiring rows map to `R001.1`. The behaviour rows map to `R001.3`. The refusal rows map to `R001.4`. The evidence rows map to `R001.6`. The served acceptance rows map to `R001.8`. The allowed-route sentence of `OVERSTORY-API-R012.11` no longer lists the editor-context route. The same change that adds this family edits that row.
 
 ## Complexity Tracking
 
@@ -88,4 +88,4 @@ Gates: `pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm build`, `pytest
 ## Cross-repo seams
 
 - `IDE-PACKAGE-R001.2` and `IDE-PACKAGE-R003.1` to `R003.4` provide the mount, the host embedding and the shell bridge that `R001.1` and `R001.3` consume. Contract: [contracts/ide-host.md](contracts/ide-host.md).
-- `ARBORA-OPS-R996.1` to `R996.6` provide the operations, the channel endpoint, the exec rights, the anonymous refusal, the context operations and the capabilities read. `R001.1`, `R001.4`, `R001.5`, `R001.6` and `R001.7` consume them. Contract: [contracts/workspace-operations.md](contracts/workspace-operations.md).
+- `ARBORA-OPS-R946.1` to `R996.6` provide the operations, the channel endpoint, the exec rights, the anonymous refusal, the context operations and the capabilities read. `R001.1`, `R001.4`, `R001.5`, `R001.6` and `R001.7` consume them. Contract: [contracts/workspace-operations.md](contracts/workspace-operations.md).
