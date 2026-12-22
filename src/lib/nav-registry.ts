@@ -307,9 +307,9 @@ export const ROUTES: readonly RouteDef[] = [
     section: 'control-plane',
     blurb: 'Watch the health of every agent group and pause or stop them in an emergency.',
     icon: Activity,
-    // BUG-023: every read this view makes (getFleetHealth/getFleetTopology/
-    // getFleetApprovals) hits `/api/fleet/*`, `kg:admin` on every method
-    // (`_ADMIN_ROUTE_PREFIXES`). Nav raised to match backend policy.
+    // BUG-023: every read this view makes (getFleetHealth/getFleetTopology)
+    // hits `/api/fleet/*`, `kg:admin` on every method (`_ADMIN_ROUTE_PREFIXES`).
+    // Nav raised to match backend policy.
     minRole: 'admin',
     mobile: 'adapted',
     actions: [
@@ -317,6 +317,20 @@ export const ROUTES: readonly RouteDef[] = [
       { id: 'control-plane.fleet.domain-health', role: 'tab', name: 'Domain Health' },
     ],
     element: lazy(() => import('@/components/views/FleetView')),
+  },
+  {
+    id: 'control-plane.approvals',
+    path: '/approvals',
+    label: 'Approvals',
+    section: 'control-plane',
+    blurb: 'Read what an agent or a service asks for, and approve or deny it.',
+    icon: ShieldCheck,
+    // An approver needs no administrator role. The server asks for the scopes
+    // `approvals:read` and `approvals:decide`, and the page says when they lack.
+    minRole: 'reader',
+    mobile: 'adapted',
+    actions: [{ id: 'control-plane.approvals.refresh', role: 'button', name: 'Refresh' }],
+    element: lazy(() => import('@/components/views/ApprovalsView')),
   },
   {
     id: 'control-plane.proposals',

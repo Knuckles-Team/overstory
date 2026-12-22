@@ -14,6 +14,7 @@ Each destination retains its role/capability restriction, compatible URL and dee
 | `workspace.ide` | `/ide` | user | unsupported | `@/components/views/WorkspaceIDEView` |
 | `control-plane.sessions` | `/sessions` | user | adapted | `@/components/views/SessionsView` |
 | `control-plane.fleet` | `/fleet` | admin | adapted | `@/components/views/FleetView` |
+| `control-plane.approvals` | `/approvals` | reader | adapted | `@/components/views/ApprovalsView` |
 | `control-plane.goals` | `/goals` | admin | adapted | `@/components/views/GoalsView` |
 | `control-plane.workflows` | `/workflows` | admin | unsupported | `@/components/views/WorkflowEditorView` |
 | `control-plane.prompts` | `/prompts` | admin | adapted | `@/components/views/PromptsView` |
@@ -143,6 +144,7 @@ OVERSTORY-APPS-R049.1 owns this migration. All 58 app destinations below become 
 | `workspace.ide` | `/ide` | Work. | Task assets / editor. | Editor tool over selected repository/file. |
 | `control-plane.sessions` | `/sessions` | Work. | Session / run history. | Session switcher and run timeline. |
 | `control-plane.fleet` | `/fleet` | Operate. | Fleet / selected host or agent. | Fleet collection and entity inspector. |
+| `control-plane.approvals` | `/approvals` | Operate. | Approval request. | Request queue and decision. |
 | `control-plane.goals` | `/goals` | Work. | Goal / plan. | Goal tree and execution plan. |
 | `control-plane.workflows` | `/workflows` | Work. | Plan / workflow editor. | Plan topology tool, not separate app. |
 | `control-plane.prompts` | `/prompts` | Work. | Build assets / prompt. | Typed prompt editor. |
