@@ -9,7 +9,7 @@ A skip is not acceptance evidence. Ordinary runner regression tests exercise
 isolation and failure propagation without claiming installed qualification.
 An explicitly requested harness run fails when prerequisites are absent; no test in it skips.
 
-The `loopback-arbora` job runs this harness on every change, with the built wheel and arbora main.
+The `loopback-sign-in` job runs this harness on every change, with the built wheel and arbora main.
 The same job signs in with an account of a real engine (`e2e/loopback_engine_login_test.py`) and
 through a real Keycloak in a container (`e2e/loopback_keycloak_test.py`). Both start their own
 servers and create their own accounts. They never read a provider address from the environment.

@@ -35,16 +35,16 @@ Exercise real enhanced file/config/editor handlers in no-auth: the interim imple
 | Child | Source evidence or remaining acceptance |
 |---|---|
 | OVERSTORY-IDENTITY-R003.1.1 | `tests/test_explicit_auth_modes.py` checks explicit anonymous policy and refusal, not positive governed effects. Register probe routes through `application_composer` before the SPA mount so the same checks run against installed candidate wheels with packaged assets. |
-| OVERSTORY-IDENTITY-R003.1.2 | `tests/qualification/test_composed_modes.py::test_installed_anonymous_journeys` runs in the `loopback-arbora` job with the built wheel. Installed anonymous journeys, UI/WebMCP parity and native effects remain open. |
+| OVERSTORY-IDENTITY-R003.1.2 | `tests/qualification/test_composed_modes.py::test_installed_anonymous_journeys` runs in the `loopback-sign-in` job with the built wheel. Installed anonymous journeys, UI/WebMCP parity and native effects remain open. |
 | OVERSTORY-IDENTITY-R003.1.3 | `tests/test_explicit_auth_modes.py::test_exported_anonymous_read_routes_are_exact_and_generated` builds the app in explicit no-auth with the exported set. It asserts 200 for each member, 403 for a non-member and for every write, no member under a reserved prefix, and that a newly mounted app route joins the set without a hand edit. |
 | OVERSTORY-IDENTITY-R003.1.3.1 | `tests/test_explicit_auth_modes.py::test_none_mode_session_read_answers_the_fixed_descriptor` and `::test_other_modes_session_read_is_unchanged` cover the server. `src/lib/__tests__/auth.test.ts::resolves_mode_none_without_sign_in_prompt` covers the shell rendering the labelled demo state. |
-| OVERSTORY-IDENTITY-R003.1.4 | `e2e/loopback_browser_boundary_test.py` starts the server with the boundary that the real arbora issues, on a real engine process. The `loopback-arbora` job runs it against arbora main and the built wheel. |
+| OVERSTORY-IDENTITY-R003.1.4 | `e2e/loopback_browser_boundary_test.py` starts the server with the boundary that the real arbora issues, on a real engine process. The `loopback-sign-in` job runs it against arbora main and the built wheel. |
 | OVERSTORY-IDENTITY-R003.3.3 | `tests/test_jwks_private_ca.py` covers the private-CA fetch, the distinct TLS refusal reason and the warning log. |
 | OVERSTORY-IDENTITY-R003.3.4 | `src/lib/__tests__/identity-no-spurious-signout.test.tsx` covers a 503 session read, a CSRF-less session and a real 401. |
 | OVERSTORY-IDENTITY-R003.2.1 | `tests/test_explicit_auth_modes.py` refuses missing or untyped EG owners. |
-| OVERSTORY-IDENTITY-R003.2.2 | `e2e/loopback_engine_login_test.py::test_an_engine_account_signs_in_and_out` runs arbora's own browser harness with the built wheel in the `loopback-arbora` job. WebSocket qualification remains open. |
+| OVERSTORY-IDENTITY-R003.2.2 | `e2e/loopback_engine_login_test.py::test_an_engine_account_signs_in_and_out` runs arbora's own browser harness with the built wheel in the `loopback-sign-in` job. WebSocket qualification remains open. |
 | OVERSTORY-IDENTITY-R003.3.1 | `tests/test_explicit_auth_modes.py` refuses incompatible EG ownership and incomplete browser OIDC setup. |
-| OVERSTORY-IDENTITY-R003.3.2 | `e2e/loopback_keycloak_test.py::test_a_browser_signs_in_and_out_through_keycloak` signs in through a real Keycloak container in the `loopback-arbora` job. `e2e/okta_sign_in_test.py` is run by hand and has not run yet. |
+| OVERSTORY-IDENTITY-R003.3.2 | `e2e/loopback_keycloak_test.py::test_a_browser_signs_in_and_out_through_keycloak` signs in through a real Keycloak container in the `loopback-sign-in` job. `e2e/okta_sign_in_test.py` is run by hand and has not run yet. |
 
 The source markers cover only configuration and refusal behavior. R003.1, R003.2 and R003.3 retain every original parent requirement. R010 renewal and mode-transition acceptance is bound to `identity-lifecycle.test.tsx::session_renewal`.
 
