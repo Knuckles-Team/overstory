@@ -1,13 +1,25 @@
 """Direct HTTP status contract for React Router pages and the custom 404."""
 
+import re
 from pathlib import Path
 
+import pytest
+from _overstory_shared_fixtures import authenticated_asgi_app
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from overstory.server import SPAStaticFiles, _load_spa_route_manifest
+from overstory.server import (
+    SPAStaticFiles,
+    _load_spa_route_manifest,
+    create_agent_web_app,
+)
+from pydantic_ai import Agent
+from pydantic_ai.models.test import TestModel
+from starlette.routing import Mount
 
 _REPOSITORY_ROOT = Path(__file__).parents[3]
 _SPA_SHELL_MARKER = '<div id="root"></div>'
+_ROUTES = _load_spa_route_manifest(_REPOSITORY_ROOT / 'public').routes
+_PAGES = [route for route in _ROUTES if '*' not in route]
 
 
 def _client() -> TestClient:
@@ -22,7 +34,7 @@ def _client() -> TestClient:
         SPAStaticFiles(
             directory=str(_REPOSITORY_ROOT),
             html=True,
-            route_patterns=_load_spa_route_manifest(_REPOSITORY_ROOT / 'public').routes,
+            route_patterns=_ROUTES,
         ),
         name='dashboard',
     )
@@ -80,3 +92,31 @@ def test_head_preserves_status_without_a_response_body() -> None:
     assert unknown.status_code == 404
     assert known.content == b''
     assert unknown.content == b''
+
+
+@pytest.fixture
+def server(served_identity_config: object) -> TestClient:
+    """The real server with every API route it owns, and the shell behind them."""
+    app = create_agent_web_app(Agent(TestModel()), workspace_helpers={})
+    shell = SPAStaticFiles(
+        directory=str(_REPOSITORY_ROOT), html=True, route_patterns=_ROUTES
+    )
+    app.router.routes[:] = [
+        route
+        for route in app.router.routes
+        if not (isinstance(route, Mount) and route.name == 'dashboard')
+    ] + [Mount('/', app=shell, name='dashboard')]
+    return TestClient(authenticated_asgi_app(app))
+
+
+# spec: OVERSTORY-CITYHOST-R007.3
+@pytest.mark.parametrize('route', _PAGES)
+def test_every_declared_page_opens_and_reloads_by_its_address(
+    server: TestClient, route: str
+) -> None:
+    path = re.sub(r':[^/]+', 'demo', route)
+    navigation = {'Accept': 'text/html,*/*;q=0.8', 'Sec-Fetch-Mode': 'navigate'}
+    for extra in ({}, {'Cache-Control': 'max-age=0'}):
+        page = server.get(path, headers={**navigation, **extra}, follow_redirects=False)
+        assert page.status_code == 200, f'{path}: {page.status_code} {page.text[:120]}'
+        assert _SPA_SHELL_MARKER in page.text
