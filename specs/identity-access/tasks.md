@@ -44,3 +44,23 @@ The parent OVERSTORY-IDENTITY-R004 remains incomplete while its installed child 
 - [x] T021 OVERSTORY-IDENTITY-R001 implement and prove: Release-qualification identity test client supports a live sign-in probe
 - [x] T024 OVERSTORY-IDENTITY-R003.3.3 JWKS fetching honours the configured CA bundle and reports why it failed. Touches `agent/overstory/host.py`, `agent/overstory/server.py`, `tests/test_jwks_private_ca.py`.
 - [x] T025 OVERSTORY-IDENTITY-R003.3.4 Only a real 401 or a signed-out session body signs the browser out. Touches `src/lib/arbora-api/invoke.ts`, `src/lib/auth-api.ts`, `src/lib/auth.ts`, `src/lib/identity-session.ts`, `src/lib/__tests__/identity-no-spurious-signout.test.tsx`.
+- [ ] T028 OVERSTORY-IDENTITY-R011 The only person of a new system is asked once whether they approve every kind themselves.
+  - Files: new: `src/components/OwnerApproverQuestion.tsx`, new: `src/lib/owner-approvers.ts`, `src/App.tsx`, new: `src/components/__tests__/OwnerApproverQuestion.test.tsx`.
+  - Wire: `identity.owner_approvers.get`, `approvals.reauth` and `identity.owner_approvers.choose` with `{choice, list_digest}`. Wire change: no.
+  - Refusal triggers: the four codes come from the producer and are shown with its message; the client adds no code.
+  - Machine: the state is the producer's; the client holds only whether the question is open.
+  - Storage: n/a: nothing is stored, also not that the question was closed.
+  - Semantics: one answer in flight at a time; the digest sent is the one of the list on the screen.
+  - Limits: the question shows up to 64 groups and scrolls.
+  - Security: the second factor is checked by the producer; the client never claims it; a session of an agent never gets the question.
+  - Out of scope: the membership of more people and the text of the question (ARBORA-IDENTITY-R034).
+  - Accept: `uv run pnpm run test -- src/components/__tests__/OwnerApproverQuestion.test.tsx`.
+- [ ] T029 OVERSTORY-IDENTITY-R012 Sign-in shows what waits after an upgrade or a recovery.
+  - Files: new: `src/components/SignInNotices.tsx`, `src/App.tsx`, new: `src/components/__tests__/SignInNotices.test.tsx`.
+  - Wire: reads `governed.kinds.pending` and the session field `security_notice`. Wire change: no.
+  - Machine: n/a: the client holds only whether the second notice is closed for this session.
+  - Storage: n/a: nothing is stored.
+  - Limits: each sentence has at most 500 characters; a longer one is cut and marked as cut.
+  - Security: plain text, never read as markup; the client decides nothing.
+  - Out of scope: the texts and the request (arbora).
+  - Accept: `uv run pnpm run test -- src/components/__tests__/SignInNotices.test.tsx`.

@@ -53,6 +53,16 @@ No unknowns. The caller chain, shape and test of every row come from the current
 
 The design keeps the server authoritative for identity and the browser a presenter. The sections below keep the existing design notes.
 
+### Design answers
+
+- **Owner:** overstory owns what a person sees; arbora owns identity, sessions, groups and approvals.
+- **Cohesion:** the sign-in state and the forms that change it sit together in `src/lib` and `src/components`; the host boundary in `agent/overstory` changes for other reasons and stays apart.
+- **Dependency direction:** components import `src/lib`, and `src/lib` imports the generated arbora client; nothing imports a component back.
+- **Interface depth:** the question to the first owner needs two functions in `src/lib/owner-approvers.ts` and one component; no other row adds an interface.
+- **Special cases:** an absent operation, a refused read and an answered question all end in the same result: no question is shown.
+- **State:** the server holds the session and the answer of the first owner; the browser holds only whether the question is open.
+- **Environment:** the auth mode, the issuer and the certificate bundle are configuration of the host; no row reads a deployment name in the browser.
+
 ### Browser identity architecture
 
 ### Existing seams
@@ -178,4 +188,6 @@ Entry point: the operator starts the server, `_configure_served_boundary` (agent
 
 ## Cross-repo seams
 
-None. The generated Arbora client in src/lib/arbora-api is the only boundary, and arbora owns its contract through ARBORA-IDENTITY-R004 to ARBORA-IDENTITY-R007.
+- Approver notices: a row of arbora that lands next, a row of arbora that lands next, a row of arbora that lands next, a row of arbora that lands next and `ARBORA-OPS-R918.12` provide the texts and operations for `OVERSTORY-IDENTITY-R011` and `OVERSTORY-IDENTITY-R012`. Contract: [contracts/approver-notices.md](contracts/approver-notices.md).
+
+The generated Arbora client in src/lib/arbora-api is the only boundary, and arbora owns its contract through ARBORA-IDENTITY-R004 to ARBORA-IDENTITY-R007.
