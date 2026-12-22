@@ -1,5 +1,3 @@
-INHERIT: .pipeline-theme/templates/mkdocs-theme/base.mkdocs.yml
-
 site_name: Overstory
 site_description: The browser workspace for governed agents, workflows, and knowledge in Arbora.
 site_url: https://knuckles-team.github.io/overstory/
@@ -8,6 +6,9 @@ repo_url: https://github.com/Knuckles-Team/overstory
 edit_uri: edit/main/docs/
 docs_dir: docs
 copyright: Copyright &copy; Knuckles-Team — MIT licensed
+
+theme:
+  name: material
 
 plugins:
   - search
@@ -29,8 +30,6 @@ markdown_extensions:
   - pymdownx.snippets
 
 extra:
-  ecosystem:
-    current: overstory
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/Knuckles-Team/overstory

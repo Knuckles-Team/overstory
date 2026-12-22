@@ -34,6 +34,12 @@ describe('client display identity', () => {
     expect(read('README.md')).toMatch(/browser workspace for Arbora/)
   })
 
+  it('builds the docs site from its own configuration, with nothing read from another repository', () => {
+    const mkdocs = read('mkdocs.yml')
+    expect(mkdocs).toMatch(/^theme:\n {2}name: material$/m)
+    expect(mkdocs).not.toMatch(/INHERIT:|\.pipeline-theme/)
+  })
+
   it('keeps package, consent and storage identifiers on the component identity', () => {
     expect((JSON.parse(read('package.json')) as { name: string }).name).toBe('overstory')
     expect(read('pyproject.toml')).toMatch(/^name = "overstory"$/m)

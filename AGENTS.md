@@ -167,7 +167,7 @@ environmental blocker.
 For documentation changes, build Pages:
 
 ```bash
-mkdocs build --strict
+uvx --with "mkdocs-material>=9.8,<10" mkdocs build --strict
 ```
 
 For frontend behavior, pair unit coverage with a test that reaches the rendered
