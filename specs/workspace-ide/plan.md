@@ -88,4 +88,4 @@ Gates: `pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm build`, `pytest
 ## Cross-repo seams
 
 - `IDE-PACKAGE-R001.2` and `IDE-PACKAGE-R003.1` to `R003.4` provide the mount, the host embedding and the shell bridge that `R001.1` and `R001.3` consume. Contract: [contracts/ide-host.md](contracts/ide-host.md).
-- `ARBORA-OPS-R946.1` to `R996.6` provide the operations, the channel endpoint, the exec rights, the anonymous refusal, the context operations and the capabilities read. `R001.1`, `R001.4`, `R001.5`, `R001.6` and `R001.7` consume them. Contract: [contracts/workspace-operations.md](contracts/workspace-operations.md).
+- `ARBORA-OPS-R946.1` to `ARBORA-OPS-R946.6` provide the operations, the channel endpoint, the exec rights, the anonymous refusal, the context operations and the capabilities read. `R001.1`, `R001.4`, `R001.5`, `R001.6` and `R001.7` consume them. Contract: [contracts/workspace-operations.md](contracts/workspace-operations.md).
