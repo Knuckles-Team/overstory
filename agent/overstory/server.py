@@ -2587,11 +2587,13 @@ class SPAStaticFiles(StaticFiles):
         try:
             return await super().get_response(path, scope)
         except _errors.HTTPException as exc:
-            first_segment = path.partition('/')[0]
-            if exc.status_code != 404 or first_segment in _SPA_FALLBACK_EXEMPT_PREFIXES:
+            if exc.status_code != 404:
                 raise
+            # A declared page wins over an API prefix of the same name: `/chat`
+            # is a page, and only an undeclared path below it is a missing API.
             known_route = _matches_spa_route(path, self._route_patterns)
-            if not known_route and '.' in path:
+            exempt = path.partition('/')[0] in _SPA_FALLBACK_EXEMPT_PREFIXES
+            if not known_route and (exempt or '.' in path):
                 raise
             response = await super().get_response('index.html', scope)
             if not known_route:

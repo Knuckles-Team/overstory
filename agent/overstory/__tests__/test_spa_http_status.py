@@ -59,6 +59,18 @@ def test_missing_asset_and_api_prefix_do_not_use_spa_fallback() -> None:
     assert _SPA_SHELL_MARKER not in missing_api.text
 
 
+# spec: OVERSTORY-CITYHOST-R007.3
+def test_a_declared_page_below_an_api_prefix_opens_directly() -> None:
+    with _client() as client:
+        page = client.get('/chat')
+        missing_api = client.get('/chat/no-such-endpoint')
+
+    assert page.status_code == 200
+    assert _SPA_SHELL_MARKER in page.text
+    assert missing_api.status_code == 404
+    assert _SPA_SHELL_MARKER not in missing_api.text
+
+
 def test_head_preserves_status_without_a_response_body() -> None:
     with _client() as client:
         known = client.head('/privacy')
