@@ -7,7 +7,7 @@
 import uqlAdapter, { parseUql } from '@/lib/atlas/adapters/uql'
 import { DEFAULT_ATLAS_CONTEXT } from '@/lib/atlas/types'
 import type { Param, Panel } from './model'
-import { atlasGet } from '@/lib/atlas/transport'
+import { readTypeCounts } from '@/lib/arbora-api/graph'
 import { resolveQuery } from './params'
 import { runEgOp, runFleetCall, runNlQuery } from './query-kinds'
 
@@ -45,10 +45,10 @@ export async function runPanelQuery(
     const ctx = { ...DEFAULT_ATLAS_CONTEXT, limit: PANEL_ROW_LIMIT }
     const query = parseUql({ text, ctx })
     const result = await uqlAdapter.execute({ query, ctx, signal })
-    if (result.degraded !== null && result.payload.rows.length === 0) {
+    if (result.degraded !== null && result.payload.length === 0) {
       return { state: 'error', error: result.degraded }
     }
-    const rows = result.payload.rows.map((row) =>
+    const rows = result.payload.map((row) =>
       Object.fromEntries(Object.entries(row).map(([key, value]) => [key, cell(value)])),
     )
     if (rows.length === 0) return { state: 'empty', note: 'The query returned no rows.' }
@@ -59,15 +59,7 @@ export async function runPanelQuery(
   }
 }
 
-const NODE_TYPES_ROUTE = '/api/enhanced/graph/node-types'
-
 /** The graph node types a panel query can read, most common first. Reads through arbora. */
 export async function listNodeTypes(signal: AbortSignal): Promise<{ name: string; count: number }[]> {
-  const response = await atlasGet<{ by_type?: Record<string, number> }>(NODE_TYPES_ROUTE, signal)
-  const byType = response.ok ? response.data?.by_type : undefined
-  if (!byType) throw new Error('node types unavailable')
-  return Object.entries(byType)
-    .filter(([, count]) => Number.isFinite(count))
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([name, count]) => ({ name, count }))
+  return (await readTypeCounts(signal)).map(({ type, count }) => ({ name: type, count }))
 }

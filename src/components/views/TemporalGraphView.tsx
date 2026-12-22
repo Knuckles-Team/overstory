@@ -5,86 +5,28 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Slider } from '@/components/ui/slider'
 import { toast } from 'sonner'
-import { z } from 'zod'
-import { fetchValidated, looseArray } from '@/lib/api-validation'
-import { runUql } from '@/lib/arbora-api/uql'
+import { readEdges, readNodes, type EdgeRow } from '@/lib/arbora-api/graph'
 import { GraphCanvas, edgeKey } from '../knowledge-graph/GraphCanvas'
-import type { GraphNode, GraphRelationship } from '../knowledge-graph/GraphAdapter'
+import type { GraphNode } from '../knowledge-graph/GraphAdapter'
 import { usePageContextPublisher, type PageContextContribution } from '@/lib/page-context'
 import { UnavailableNotice } from '@/components/ui/unavailable-notice'
 
-// D-WUI-6 (hostile-payload update) — TemporalGraphView shares GraphView's
-// crash class: `(await res.json()) as GraphNode[]` / `as GraphRelationship[]`
-// asserted the shape without checking it, and neither fetch checked `res.ok`.
-const graphNodeSchema: z.ZodType<GraphNode> = z.object({
-  id: z.string(),
-  labels: looseArray(z.string()),
-  properties: z.record(z.string(), z.unknown()),
-})
-const graphRelationshipSchema: z.ZodType<GraphRelationship> = z.object({
-  source: z.string(),
-  type: z.string(),
-  target: z.string(),
-})
-const asOfRowSchema = z.looseObject({
-  source: z.string().optional(),
-  target: z.string().optional(),
-  valid_until: z.string().nullable().optional(),
-})
-
 /**
- * Temporal graph scrubber (Graphiti+Opik Track D / D1).
- *
- * A thin entrypoint over the existing GraphCanvas: it loads the current graph,
- * then lets the user scrub a timestamp. On each change it re-issues the base UQL
- * with `|> AS OF @<ts>` appended (the engine's bi-temporal filter, KG-2.250) and
- * greys/dashes edges that are no longer live at that instant.
- *
- * All business logic stays on the backend; this view only adapts the slider
- * position into a query suffix and the response into edge styling.
+ * The graph over time (OVERSTORY-API-R012.13): each edge says when it starts and stops to hold.
+ * The slider picks an instant; an edge that does not hold then is greyed and dashed.
  */
 
-const BASE_UQL = 'MATCH (n) RETURN n LIMIT 200'
-
-interface AsOfRow {
-  // The AS OF read returns rows describing the live edges at <ts>. We only need
-  // enough to identify which (source, target) edges remain live; everything not
-  // returned is treated as expired and rendered greyed/dashed.
-  source?: string
-  target?: string
-  valid_until?: string | null
-  [k: string]: unknown
-}
-
-/** Append the bi-temporal `|> AS OF @<ts>` operator to a UQL query string. */
-export const withAsOf = (query: string, isoTs: string): string => `${query.trim()} |> AS OF @${isoTs}`
-
-/**
- * Given the full edge set and the rows the AS OF query returned live at <ts>,
- * compute the set of edge keys that are expired (present in full, absent from
- * the live set, or carrying a valid_until <= ts).
- */
-export const computeExpiredEdges = (all: GraphRelationship[], liveRows: AsOfRow[], isoTs: string): Set<string> => {
-  const liveKeys = new Set<string>()
-  for (const r of liveRows) {
-    if (typeof r.source === 'string' && typeof r.target === 'string') {
-      // Honor an explicit valid_until on the row, otherwise count it as live.
-      const vu = typeof r.valid_until === 'string' ? r.valid_until : null
-      if (!vu || vu > isoTs) liveKeys.add(edgeKey(r.source, r.target))
-    }
-  }
-  const expired = new Set<string>()
-  for (const e of all) {
-    if (!liveKeys.has(edgeKey(e.source, e.target))) {
-      expired.add(edgeKey(e.source, e.target))
-    }
-  }
-  return expired
+/** The keys of the edges that do not hold at this instant; an edge without a bound is open on that side. */
+export function expiredEdgesAt(edges: EdgeRow[], atMs: number): Set<string> {
+  const holds = ({ validFrom, validUntil }: EdgeRow) =>
+    (validFrom === undefined || validFrom <= atMs) && (validUntil === undefined || atMs < validUntil)
+  const live = new Set(edges.filter(holds).map((edge) => edgeKey(edge.source, edge.target)))
+  return new Set(edges.map((edge) => edgeKey(edge.source, edge.target)).filter((key) => !live.has(key)))
 }
 
 export default function TemporalGraphView() {
   const [nodes, setNodes] = useState<GraphNode[]>([])
-  const [relationships, setRelationships] = useState<GraphRelationship[]>([])
+  const [relationships, setRelationships] = useState<EdgeRow[]>([])
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null)
   const [loading, setLoading] = useState(true)
   // BUG-008 (dashboard-wide follow-on, GOC-28-W06): `nodes`/`relationships`
@@ -92,7 +34,6 @@ export default function TemporalGraphView() {
   // fires), so "No graph data loaded." rendered identically for a genuinely
   // empty temporal graph and a fetch failure.
   const [graphUnavailable, setGraphUnavailable] = useState(false)
-  const [expiredEdges, setExpiredEdges] = useState<Set<string>>(new Set())
 
   // Scrubber range: last 30 days → now, expressed as a 0..100 slider position.
   const range = useMemo(() => {
@@ -111,6 +52,7 @@ export default function TemporalGraphView() {
   )
 
   const currentTs = tsForPos(sliderPos)
+  const expiredEdges = useMemo(() => expiredEdgesAt(relationships, Date.parse(currentTs)), [relationships, currentTs])
 
   const pageContext = useMemo<PageContextContribution>(
     () => ({
@@ -134,7 +76,7 @@ export default function TemporalGraphView() {
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
       allowedActions: [
-        { id: 'query-as-of', label: 'Query the graph at the selected time', kind: 'read' },
+        { id: 'query-as-of', label: 'Show the graph at the selected time', kind: 'read' },
         { id: 'refresh-graph', label: 'Refresh temporal graph data', kind: 'read' },
         ...(selectedNode ? [{ id: 'inspect-node', label: 'Inspect the selected node', kind: 'read' as const }] : []),
       ],
@@ -151,8 +93,8 @@ export default function TemporalGraphView() {
     setLoading(true)
     try {
       const [nodesData, relsData] = await Promise.all([
-        fetchValidated('/api/enhanced/graph/nodes', looseArray(graphNodeSchema)).catch(() => null),
-        fetchValidated('/api/enhanced/graph/relationships', looseArray(graphRelationshipSchema)).catch(() => null),
+        readNodes(null).catch(() => null),
+        readEdges().catch(() => null),
       ])
       if (nodesData) setNodes(nodesData)
       if (relsData) setRelationships(relsData)
@@ -163,22 +105,6 @@ export default function TemporalGraphView() {
       setLoading(false)
     }
   }
-
-  // Re-issue the AS OF query whenever the scrubber settles on a timestamp.
-  const applyAsOf = useCallback(async (isoTs: string, rels: GraphRelationship[]) => {
-    try {
-      const liveRows = looseArray(asOfRowSchema).parse(await runUql(withAsOf(BASE_UQL, isoTs)))
-      setExpiredEdges(computeExpiredEdges(rels, liveRows, isoTs))
-    } catch (err) {
-      toast.error('Temporal query failed')
-      console.error(err)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (loading) return
-    void applyAsOf(currentTs, relationships)
-  }, [sliderPos, loading, relationships, applyAsOf, currentTs])
 
   const handleUpdateNode = (id: string, properties: Record<string, unknown>) => {
     setNodes((prev) => prev.map((n) => (n.id === id ? { ...n, properties: { ...n.properties, ...properties } } : n)))

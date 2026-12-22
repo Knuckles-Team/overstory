@@ -86,6 +86,7 @@ describe('UserMenu', () => {
     const logout = within(menu).getByRole('menuitem', { name: /Log out/ })
     expect(logout.tagName).toBe('A')
     expect(logout).toHaveAttribute('href', '/auth/logout')
+    expect(logout).toHaveTextContent('Your running agents continue.')
   })
 
   it('offers Sign in instead of Log out when the session has expired', async () => {
@@ -98,7 +99,7 @@ describe('UserMenu', () => {
     const signIn = within(menu).getByRole('menuitem', { name: /Sign in/ })
     expect(signIn.tagName).toBe('A')
     expect(signIn).toHaveAttribute('href', '/')
-    expect(within(menu).queryByRole('menuitem', { name: /^Log out$/ })).not.toBeInTheDocument()
+    expect(within(menu).queryByRole('menuitem', { name: /^Log out/ })).not.toBeInTheDocument()
   })
 
   it('disables Log out and explains why when the identity service is unavailable', async () => {
@@ -174,7 +175,7 @@ describe('workspace account control', () => {
     )
     const { user } = renderUserMenu(true)
     await user.click(screen.getByRole('button', { name: /^Alice Example/ }))
-    const action = await screen.findByRole('menuitem', { name: 'Log out' })
+    const action = await screen.findByRole('menuitem', { name: /^Log out/ })
     expect(action.tagName).not.toBe('A')
     await user.click(action)
     await waitFor(() => {

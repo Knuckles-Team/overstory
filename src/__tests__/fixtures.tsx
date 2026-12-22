@@ -40,7 +40,7 @@ export const mockGraphStats = {
   total_relationships: 200,
 }
 
-// The per-type breakdown is its own endpoint (`/graph/node-types`) and its own
+// The per-type breakdown is its own read and its own
 // fixture: it is a real engine-side GROUP BY over ALL nodes, not a grouping of
 // whatever node page the canvas happens to hold. Note the counts sum to
 // `mockGraphStats.total_nodes` on purpose — an aggregate that does not is a
@@ -54,10 +54,6 @@ export const mockGraphNodeTypes = {
   type_count: 3,
   total_typed_nodes: 100,
   truncated: false,
-  available: true,
-  source_graphs: ['tenant__test____commons__'],
-  degraded_graphs: [],
-  partial: false,
 }
 
 export const mockGraphNodes = [

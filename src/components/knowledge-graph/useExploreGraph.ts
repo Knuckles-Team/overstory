@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError } from '@/lib/api-validation'
 import {
+  isDenied,
   readGraphNodes,
   readGraphRelationships,
   readGraphStats,
@@ -65,7 +65,7 @@ export function useExploreGraph(active: boolean, type: string | null, limitsOver
         if (current()) setSnapshot((previous) => ({ ...previous, [key]: value }))
       } catch (error) {
         if (!current()) return
-        if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+        if (isDenied(error)) {
           // Do not wait for slower successful siblings before withdrawing protected data.
           ++generation.current
           abort.abort()

@@ -11,24 +11,18 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
+import { graphFetch, graphReadOf } from '@/__tests__/graph-ops'
+
 import { AtlasWorkbench } from '../AtlasWorkbench'
 
-const graph3dBody = {
+const GRAPH = {
+  types: { Service: 1 },
+  totals: { nodes: 2, edges: 1 },
+  edges: [{ source: 'n1', target: 'n2', type: 'RUNS_ON' }],
   nodes: [
-    { id: 'n1', type: 'Service', name: 'alpha' },
-    { id: 'n2', type: 'Host', name: 'beta' },
+    { id: 'n1', labels: ['Service'], properties: { name: 'alpha' } },
+    { id: 'n2', labels: ['Host'], properties: { name: 'beta' } },
   ],
-  edges: [{ s: 0, t: 1, r: 'RUNS_ON', w: 1 }],
-  total_nodes: 2,
-  total_relationships: 1,
-  engine_total_nodes: 2,
-  engine_total_relationships: 1,
-  connected_nodes: 2,
-  isolated_nodes: 0,
-  truncated: false,
-  source_graphs: ['__commons__'],
-  degraded_graphs: [],
-  available: true,
 }
 
 function jsonResponse(body: unknown): Response {
@@ -42,10 +36,9 @@ function jsonResponse(body: unknown): Response {
 
 /** Route the two adapters' endpoints to fixtures; anything else is an explicit failure. */
 function stubBackend(): void {
-  global.fetch = vi.fn((input: RequestInfo | URL) => {
+  global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
-    if (url.includes('node-types')) return Promise.resolve(jsonResponse({ by_type: { Service: 1 }, available: true }))
-    if (url.includes('graph3d')) return Promise.resolve(jsonResponse(graph3dBody))
+    if (url === '/auth/session' || graphReadOf(url, init)) return graphFetch(({ kind }) => GRAPH[kind])(input, init)
     if (url.includes('/api/sparql')) {
       return Promise.resolve(
         jsonResponse({

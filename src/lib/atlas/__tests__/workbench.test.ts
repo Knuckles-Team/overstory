@@ -98,7 +98,7 @@ describe('atlasReducer', () => {
 
 describe('defaultAdapterId', () => {
   it('prefers the graph adapter regardless of discovery order', () => {
-    expect(defaultAdapterId([{ id: 'cypher' }, { id: 'sparql' }, { id: 'graph' }])).toBe('graph')
+    expect(defaultAdapterId([{ id: 'property-graph' }, { id: 'sparql' }, { id: 'graph' }])).toBe('graph')
   })
 
   it('falls back to the first available adapter when graph is unavailable', () => {

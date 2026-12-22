@@ -1,16 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import MemoryView from '@/components/views/MemoryView'
-import { api } from '@/lib/api'
-import { renderWithProviders, mockMemoryNode } from '@/__tests__/fixtures'
-
-// Mock API calls. The component imports the `api` instance from '@/lib/api',
-// so the factory must expose an `api` object carrying the spied methods.
-vi.mock('@/lib/api', () => ({
-  api: {
-    getGraphNodes: vi.fn(() => Promise.resolve([mockMemoryNode])),
-  },
-}))
+import { renderWithProviders } from '@/__tests__/fixtures'
 
 describe('MemoryView Component', () => {
   beforeEach(() => {
@@ -167,19 +158,13 @@ describe('MemoryView Component', () => {
   })
 
   it('handles empty memories gracefully', async () => {
-    // MemoryView loads via fetch('/api/enhanced/graph/nodes?node_type=Memory');
-    // drive the real data path with an empty backend response. The api spies are
-    // mocked above (`vi.mocked(api)`) for the suite contract; here we override
-    // fetch to assert the genuine empty-state branch.
-    vi.mocked(api).getGraphNodes.mockResolvedValueOnce([])
-    global.fetch = vi.fn(() =>
-      Promise.resolve({
-        ok: true,
-        status: 200,
-        json: () => Promise.resolve([]),
-        text: () => Promise.resolve('[]'),
-      } as unknown as Response),
-    ) as unknown as typeof fetch
+    const served = global.fetch
+    const meta = { registry_digest: 'digest', api_version: 'v1' }
+    global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).endsWith('memory.list')
+        ? Promise.resolve(Response.json({ ok: true, result: { value: { entries: [], next_cursor: null } }, meta }))
+        : served(input, init),
+    )
 
     renderWithProviders(<MemoryView />)
 

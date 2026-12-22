@@ -40,7 +40,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Boxes, Crosshair, Eye, Filter, Layers, Orbit, RefreshCw, ScanSearch, Sparkles, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { z } from 'zod'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -48,11 +47,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { fetchValidated, looseArray } from '@/lib/api-validation'
+import { fetchValidated } from '@/lib/api-validation'
 import { Graph3DCanvas } from '@/components/knowledge-graph-3d/Graph3DCanvas'
 import { neighbourhood, neighbours } from '@/components/knowledge-graph-3d/model'
 import type { EffectSettings } from '@/components/knowledge-graph-3d/scene'
 import { NodeTypeBreakdown, type NodeTypeBreakdownData } from '@/components/knowledge-graph/NodeTypeBreakdown'
+import { readGraphNodeTypes } from '@/components/knowledge-graph/graph-read'
 import { cssColorToHex, nodeTypeColor, useIsDarkMode } from '@/components/knowledge-graph/theme-colors'
 import { HttpLodTransport } from '@/lib/kg-lod/httpTransport'
 import { lodScopeResponseSchema } from '@/lib/kg-lod/contract'
@@ -157,17 +157,6 @@ async function loadLodPreview(signal: AbortSignal): Promise<LodPreviewLoadResult
 
 const HOP_CHOICES = [1, 2, 3] as const
 const DEFAULT_HOPS = 2
-
-const nodeTypeBreakdownSchema: z.ZodType<NodeTypeBreakdownData> = z.object({
-  by_type: z.record(z.string(), z.number()),
-  type_count: z.number(),
-  total_typed_nodes: z.number(),
-  truncated: z.boolean(),
-  available: z.boolean(),
-  source_graphs: looseArray(z.string()),
-  degraded_graphs: looseArray(z.string()),
-  partial: z.boolean(),
-})
 
 const numberFormat = new Intl.NumberFormat()
 
@@ -927,7 +916,7 @@ export default function Graph3DLodView() {
   useEffect(() => {
     let cancelled = false
     setBreakdownLoading(true)
-    fetchValidated('/api/enhanced/graph/node-types', nodeTypeBreakdownSchema)
+    readGraphNodeTypes()
       .then((data) => {
         if (cancelled) return
         setBreakdown(data)

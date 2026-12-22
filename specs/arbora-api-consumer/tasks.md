@@ -47,5 +47,5 @@
 - [ ] T038 [US1] OVERSTORY-API-R012.11 Close: the end-condition test passes and no module exceeds the bound. Size: M, 3 PRs, 1 day. Depends: ARBORA-OPS-R922.
 - [ ] T039 [US1] OVERSTORY-API-R003.2.1 Add the action inventory and the join test that rejects an unlisted action. Size: S, 1 PR, 3 hours.
 - [ ] T045 [US1] OVERSTORY-API-R012.12 The browser calls only addresses that answer. Size: M, 4 PRs, 1 day. Depends: OVERSTORY-API-R012.
-- [ ] T046 [US1] OVERSTORY-API-R012.13 The property graph page reads through UQL. Size: M, 2 PRs, 1 day. Depends: OVERSTORY-API-R012.12.
+- [x] T046 [US1] OVERSTORY-API-R012.13 The property graph page reads through UQL. Size: M, 2 PRs, 1 day. Depends: OVERSTORY-API-R012.12.
 - [ ] T047 [US1] OVERSTORY-API-R012.14 Pages without an operation are not in the navigation. Size: S, 1 PR, 2 hours. Depends: OVERSTORY-API-R012.12.
