@@ -72,7 +72,7 @@ remains the shared baseline.
 
 The package publishes under the organization npm scope through the pipelines
 `npm_pipeline.yml` reusable workflow. A pushed `design-tokens-v<version>` tag
-(e.g. `design-tokens-v0.1.0`) publishes the tagged version from a
+(e.g. `design-tokens-v0.2.0`) publishes the tagged version from a
 GitHub-hosted job with provenance; no other ref publishes. The compiled module
 is not committed: the package's own `prepack` step runs `tokens:compile` at
 pack time, so every packed or published tarball carries freshly compiled
