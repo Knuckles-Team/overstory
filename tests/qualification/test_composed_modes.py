@@ -152,8 +152,8 @@ def test_installed_anonymous_journeys(monkeypatch):
         body = session.json()
         assert body.get('authenticated') is not True
         assert 'subject' not in body or body['subject'] in (None, 'anonymous')
-    # Journey 5 — adversarial: forged identity headers and cookies never
-    # authenticate a governed route.
+    # Journey 5 — adversarial: a presented credential is refused as such, with
+    # 401, never ignored; it does not authenticate a governed route.
     forged = client.post(
         '/api/governed-effect',
         headers={
@@ -162,129 +162,5 @@ def test_installed_anonymous_journeys(monkeypatch):
             'X-User-Id': 'admin',
         },
     )
-    assert forged.status_code == 403
+    assert forged.status_code == 401
     assert calls == []
-
-
-# spec: OVERSTORY-IDENTITY-R003.2.2
-def test_installed_eg_identity_journeys(monkeypatch):
-    """Installed real EG login, session and logout journeys through Arbora.
-
-    The server composes the session from the EG owner under the served
-    boundary; the WebUI stores no graph credential. The qualification
-    environment supplies the real installed EG boundary through
-    ``WEBUI_QUALIFICATION_EG_BOUNDARY_FACTORY``; a synthetic authority is not
-    login support, so explicit opt-in with missing prerequisites fails here,
-    never skips.
-    """
-    import os
-
-    from fastapi.testclient import TestClient
-    from overstory import host
-    from overstory.server import create_agent_web_app
-    from pydantic_ai import Agent
-    from pydantic_ai.models.test import TestModel
-
-    try:
-        from arbora.webui_host.session_boundary import identity_factory_kwargs
-    except ImportError as exc:  # explicit opt-in: fail, never skip
-        pytest.fail(
-            'installed EG identity qualification prerequisites absent: '
-            f'arbora webui_host boundary unavailable ({exc}); see '
-            'tests/qualification/README.md'
-        )
-
-    required = {
-        'WEBUI_QUALIFICATION_EG_BOUNDARY_FACTORY': 'the installed callable that '
-        'builds the real EG browser boundary (identity_mode == "eg")',
-        'WEBUI_QUALIFICATION_USERNAME': 'the real EG qualification username',
-        'WEBUI_QUALIFICATION_CREDENTIAL': 'a real EG credential',
-    }
-    missing = [name for name in required if not os.environ.get(name)]
-    if missing:
-        pytest.fail(
-            'installed EG identity qualification prerequisites absent: '
-            + ', '.join(f'{name} ({required[name]})' for name in missing)
-            + '; a source configuration refusal is not login support'
-        )
-
-    boundary = _load_installed_eg_boundary()
-    assert getattr(boundary, 'identity_mode', None) == 'eg', (
-        'the installed boundary factory must build the real EG boundary'
-    )
-
-    monkeypatch.setattr(host.config, 'allowed_hosts', 'testserver', raising=False)
-    monkeypatch.setattr(host.config, 'gateway_rate_limit', 0, raising=False)
-    monkeypatch.setattr(host.config, 'gateway_rate_burst', 0, raising=False)
-    app = create_agent_web_app(
-        Agent(TestModel()),
-        {'get_path': lambda value: value},
-        listener_host='127.0.0.1',
-        **identity_factory_kwargs('eg', boundary, factory=create_agent_web_app),
-    )
-
-    @app.get('/api/lifecycle')
-    def lifecycle():
-        actor = host.current_actor()
-        return {
-            'subject': actor.actor_id,
-            'authenticated': actor.authenticated,
-            'tenant': actor.tenant_id,
-        }
-
-    http = TestClient(app)
-    # Journey 1 — anonymous access is protected: no fabricated session.
-    assert http.get('/api/lifecycle').status_code == 401
-    assert http.get('/auth/session').json() == {'authenticated': False}
-    # Journey 2 — login through the EG owner composes the session.
-    login = http.post(
-        '/auth/login',
-        json={
-            'username': os.environ['WEBUI_QUALIFICATION_USERNAME'],
-            'password': os.environ['WEBUI_QUALIFICATION_CREDENTIAL'],
-        },
-    )
-    assert login.status_code in (200, 204, 302)
-    # Journey 3 — the session and the HTTP context contract carry the EG
-    # subject and tenant; no response leaks a graph credential.
-    session = http.get('/auth/session')
-    assert session.status_code == 200
-    body = session.json()
-    assert body.get('authenticated') is True
-    assert 'access_token' not in body and 'refresh_token' not in body
-    credential = os.environ['WEBUI_QUALIFICATION_CREDENTIAL']
-    assert credential not in session.text
-    # Journey 4 — logout clears the session; the protected route refuses again.
-    logout = http.get('/auth/logout', follow_redirects=False)
-    assert logout.status_code in (200, 204, 302)
-    assert http.get('/auth/session').json() == {'authenticated': False}
-    assert http.get('/api/lifecycle').status_code == 401
-
-
-def _load_installed_eg_boundary():
-    """Resolve the installed EG boundary factory named by the environment."""
-    import importlib
-    import os
-
-    target = os.environ['WEBUI_QUALIFICATION_EG_BOUNDARY_FACTORY']
-    module_name, _, attribute = target.rpartition(':')
-    if not module_name or not attribute:
-        pytest.fail(
-            'WEBUI_QUALIFICATION_EG_BOUNDARY_FACTORY must be module:callable '
-            'naming the installed EG boundary builder'
-        )
-    try:
-        module = importlib.import_module(module_name)
-    except ImportError as exc:
-        pytest.fail(
-            f'installed EG identity qualification prerequisites absent: '
-            f'cannot import {module_name} ({exc})'
-        )
-    factory = getattr(module, attribute, None)
-    if not callable(factory):
-        pytest.fail(
-            f'installed EG identity qualification prerequisites absent: '
-            f'{target} is not a callable boundary builder'
-        )
-    assert factory  # unreachable: pytest.fail raises; narrows for the type checker
-    return factory()

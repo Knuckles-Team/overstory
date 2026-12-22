@@ -68,7 +68,7 @@ jobs:
               *) code=true ;;
             esac
             case "$f" in
-              src/*|e2e/*|public/*|patches/*|scripts/*|index.html|package.json|pnpm-lock.yaml|vite.config.ts|vitest.config.ts|playwright.config.ts|tsconfig.json|.github/workflows/ci.yml) ui=true ;;
+              src/*|agent/*|e2e/*|public/*|patches/*|scripts/*|index.html|package.json|pnpm-lock.yaml|vite.config.ts|vitest.config.ts|playwright.config.ts|tsconfig.json|.github/workflows/ci.yml) ui=true ;;
             esac
           done <<< "$files"
           echo "code=$code ui=$ui"
@@ -270,12 +270,12 @@ jobs:
   loopback-arbora:
     name: loopback-arbora
     # Journeys that name a live loopback arbora run against the real arbora
-    # no-auth sandbox (arbora and its engine as local processes, from the commit
-    # pinned in e2e/fixtures/loopback-arbora/pin.json), never an in-process stand-in.
+    # no-auth sandbox (arbora and its engine as local processes, from the ref
+    # named in e2e/fixtures/loopback-arbora/pin.json), never an in-process stand-in.
     needs: [changes]
     if: ${{ always() && (github.event_name != 'push' && (github.event_name != 'pull_request' || needs.changes.outputs.ui == 'true')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -295,8 +295,42 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Install Chromium and system dependencies
         run: pnpm exec playwright install --with-deps chromium
-      - name: Install the pinned arbora and its engine
-        run: scripts/loopback-arbora-venv.sh "$RUNNER_TEMP/loopback-arbora"
+      - name: Build the wheel
+        run: |
+          set -euo pipefail
+          pnpm run build
+          uv build --wheel --out-dir "$RUNNER_TEMP/candidate"
+      - name: Install the wheel, arbora and its engine
+        run: scripts/loopback-arbora-venv.sh "$RUNNER_TEMP/loopback-arbora" "$RUNNER_TEMP"/candidate/overstory-*.whl
+      - name: Server contract with the real arbora objects
+        run: >-
+          "$RUNNER_TEMP/loopback-arbora/bin/python" -m pytest -o pythonpath=
+          e2e/loopback_browser_boundary_test.py
+      - name: Installed wheel qualification with the real arbora
+        run: >-
+          "$RUNNER_TEMP/loopback-arbora/bin/python" tests/qualification/run_installed.py
+          --python "$RUNNER_TEMP/loopback-arbora/bin/python"
+          --output "$RUNNER_TEMP/qualification"
+      - name: Browser sign-in through a real Keycloak
+        run: >-
+          "$RUNNER_TEMP/loopback-arbora/bin/python" -m pytest -o pythonpath=
+          e2e/loopback_keycloak_test.py
+      - name: Fetch the key store of the engine sign-in
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libnss3-tools
+          cd "$(mktemp -d)"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            https://releases.hashicorp.com/vault/1.20.4/vault_1.20.4_linux_amd64.zip -o vault.zip
+          echo 'fc5fb5d01d192f1216b139fb5c6af17e3af742aaeffc289fd861920ec55f2c9c  vault.zip' | sha256sum -c -
+          unzip -q vault.zip vault -d "$RUNNER_TEMP/key-store"
+      - name: Browser sign-in with an account of a real engine
+        env:
+          QUALIFICATION_VAULT_BINARY: ${{ runner.temp }}/key-store/vault
+        run: >-
+          "$RUNNER_TEMP/loopback-arbora/bin/python" -m pytest -o pythonpath=
+          e2e/loopback_engine_login_test.py
       - name: Live journeys against the loopback arbora
         id: loopback_journeys
         env:

@@ -44,3 +44,4 @@ The parent OVERSTORY-IDENTITY-R004 remains incomplete while its installed child 
 - [x] T021 OVERSTORY-IDENTITY-R001 implement and prove: Release-qualification identity test client supports a live sign-in probe
 - [x] T024 OVERSTORY-IDENTITY-R003.3.3 JWKS fetching honours the configured CA bundle and reports why it failed. Touches `agent/overstory/host.py`, `agent/overstory/server.py`, `tests/test_jwks_private_ca.py`.
 - [x] T025 OVERSTORY-IDENTITY-R003.3.4 Only a real 401 or a signed-out session body signs the browser out. Touches `src/lib/arbora-api/invoke.ts`, `src/lib/auth-api.ts`, `src/lib/auth.ts`, `src/lib/identity-session.ts`, `src/lib/__tests__/identity-no-spurious-signout.test.tsx`.
+- [x] T028 OVERSTORY-IDENTITY-R003.1.4 The server starts with the browser boundary its host issues. Touches `agent/overstory/local_browser_boundary.py`, `e2e/loopback_browser_boundary_test.py`, `scripts/loopback-arbora-venv.sh`, `.github/workflows/ci.yml`.

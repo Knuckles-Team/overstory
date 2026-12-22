@@ -17,7 +17,12 @@ def validate_local_browser_boundary(boundary: Any, mode: str) -> None:
             raise
         raise RuntimeError('Canonical local browser boundary is unavailable') from None
 
-    if mode != 'none' or type(boundary) is not LocalBrowserBoundary:
+    # The host issues a subclass: the public class itself cannot be built.
+    if not isinstance(boundary, LocalBrowserBoundary):
+        raise RuntimeError(
+            'Canonical local browser boundary must be issued by the arbora host'
+        )
+    if mode != 'none':
         raise RuntimeError(
             'Canonical local browser boundary requires explicit none mode'
         )
