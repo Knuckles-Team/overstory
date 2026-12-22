@@ -351,42 +351,6 @@
     "migration_state": "pending-arbora-operation"
   },
   {
-    "route": "GET /api/enhanced/sdd/constitution",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SDDView.tsx",
-    "scope": "spec-driven-development domain; retirement is pending a generated Arbora operation; preserve SDDView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/sdd/specs",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SDDView.tsx",
-    "scope": "spec-driven-development domain; retirement is pending a generated Arbora operation; preserve SDDView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/sdd/plans",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SDDView.tsx",
-    "scope": "spec-driven-development domain; retirement is pending a generated Arbora operation; preserve SDDView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/sdd/tasks",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SDDView.tsx",
-    "scope": "spec-driven-development domain; retirement is pending a generated Arbora operation; preserve SDDView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
     "route": "GET /api/enhanced/resources",
     "disposition": "retire",
     "owning_operation": null,

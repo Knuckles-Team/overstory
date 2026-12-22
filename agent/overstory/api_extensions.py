@@ -4554,49 +4554,6 @@ async def search_kb(query: str) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 
-@router.get('/sdd/constitution')
-async def get_constitution() -> dict[str, Any]:
-    """Retrieve the project constitution.
-
-    Returns:
-        Constitution data or null if not exists.
-    """
-    raise unavailable('Spec-driven development', 'sdd.documents.read')
-
-
-@router.get('/sdd/specs')
-async def list_specs() -> list[dict[str, Any]]:
-    """List all specifications.
-
-    Returns:
-        List of specification metadata.
-    """
-    raise unavailable('Spec-driven development', 'sdd.documents.read')
-
-
-@router.get('/sdd/plans')
-async def list_plans() -> list[dict[str, Any]]:
-    """List all implementation plans.
-
-    Returns:
-        List of plan metadata.
-    """
-    raise unavailable('Spec-driven development', 'sdd.documents.read')
-
-
-@router.get('/sdd/tasks')
-async def get_tasks() -> list[Any] | dict[str, Any]:
-    """Retrieve tasks for a plan or all tasks.
-
-    Args:
-        plan_id: Optional plan ID to filter tasks.
-
-    Returns:
-        Tasks data.
-    """
-    raise unavailable('Spec-driven development', 'sdd.documents.read')
-
-
 # ---------------------------------------------------------------------------
 # MAGMA and Advanced Query Endpoints
 # ---------------------------------------------------------------------------
