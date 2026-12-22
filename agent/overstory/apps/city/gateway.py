@@ -37,6 +37,7 @@ import asyncio
 import hashlib
 import json
 import time
+import uuid
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -44,7 +45,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from ...host import bound_actor
+from ...host import PlanIssued, bound_actor
 from .operations import CityOperation, strip_secret_keys
 
 #: How long a normalized fleet read is trusted (browser boots may run on a
@@ -87,6 +88,13 @@ TOOL_READ_TIMEOUT_S = 5.0
 #: One allowlisted call is bounded; past it the reply is the stated 504.
 INVOKE_TIMEOUT_S = 10.0
 
+#: The controls of the package's two-step write. They are never params.
+PLAN_CONTROLS = frozenset({'execute', 'plan_ref', 'require_plan'})
+
+#: The ``confirm`` values of an operation spec with which Arbora runs nothing
+#: before a confirmation.
+CONFIRMED = frozenset({'plan', 'console'})
+
 #: The one allowlisted operation whose answer is cached (R006).
 CACHED_OPERATION = CATALOG_OPERATION
 
@@ -114,6 +122,14 @@ class CityRefused(Exception):
     def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
+
+
+class CityPlanned(CityRefused):
+    """Arbora ran nothing and issued a plan for the call to confirm."""
+
+    def __init__(self, plan_ref: str) -> None:
+        super().__init__('CONFIRMATION_REQUIRED')
+        self.plan_ref = plan_ref
 
 
 @dataclass(frozen=True)
@@ -205,8 +221,9 @@ class CityGateway:
 
     def __init__(
         self,
-        invoke: Callable[[str, dict[str, Any]], Awaitable[Any]],
+        invoke: Callable[..., Awaitable[Any]],
         *,
+        describe: Callable[[str], Awaitable[Any]] | None = None,
         cache_ttl_s: float = CACHE_TTL_S,
         clock: Callable[[], float] = time.time,
         concurrency: int = FAN_OUT_CONCURRENCY,
@@ -218,6 +235,9 @@ class CityGateway:
         self._invoke = invoke
         self._operations = operations
         self._allowed = frozenset(o.op for o in operations or ())
+        self._writes = frozenset(o.op for o in operations or () if o.verb == 'write')
+        self._planless = frozenset(o.op for o in operations or () if not o.plan)
+        self._describe = describe
         self._invoke_timeout_s = invoke_timeout_s
         self._catalog_cache: dict[tuple[str, str, str], tuple[Any, float]] = {}
         self._catalog_inflight: dict[tuple[str, str, str], asyncio.Task[Any]] = {}
@@ -250,6 +270,8 @@ class CityGateway:
             raise CityUnavailable('The city operations list is not available')
         if op not in self._allowed:
             raise CityOpNotAllowed(op)
+        if op in self._writes:
+            return strip_secret_keys(await self._write(op, params))
         if op != CACHED_OPERATION:
             return strip_secret_keys(await self._bounded(op, params))
         digest = hashlib.sha256(
@@ -280,15 +302,67 @@ class CityGateway:
 
         return done
 
-    async def _bounded(self, op: str, params: dict[str, Any]) -> Any:
+    async def _write(self, op: str, params: dict[str, Any]) -> Any:
+        """One write in the package's two steps (R006.2).
+
+        The package sends the plan controls ``execute`` and ``plan_ref`` among
+        the params and reads a ``preview`` or a ``done`` outcome. Arbora takes
+        the plan reference and the idempotency key beside the params, and
+        answers an unconfirmed write with the plan it issued. Arbora runs an
+        unconfirmed write at once when the operation asks for no confirmation,
+        so such a write is refused before it is sent.
+        """
+
+        sent = {k: v for k, v in params.items() if k not in PLAN_CONTROLS}
+        plan_ref, execute = params.get('plan_ref'), params.get('execute', False)
+        if plan_ref is not None and not (isinstance(plan_ref, str) and plan_ref):
+            raise CityRefused('INVALID_ARGUMENT')
+        if not isinstance(execute, bool) or (plan_ref and not execute):
+            raise CityRefused('INVALID_ARGUMENT')
+        keys: dict[str, str] = {'idempotency_key': uuid.uuid4().hex}
+        if execute and not plan_ref:
+            if op not in self._planless:
+                raise CityRefused('CONFIRMATION_REQUIRED')
+            # The write has no plan, so the package reads its own reply.
+            return await self._bounded(op, sent, **keys)
+        # Arbora issues no plan for such an operation, so a reference sent with
+        # it is invented, and the write would run without a preview.
+        if not await self._asks_confirmation(op):
+            raise CityRefused('PREVIEW_UNAVAILABLE')
+        if plan_ref:
+            # The key names the plan, so a repeated confirm is the same write.
+            digest = hashlib.sha256(plan_ref.encode()).hexdigest()
+            keys = {'idempotency_key': digest, 'plan_ref': plan_ref}
+        try:
+            value = await self._bounded(op, sent, **keys)
+        except CityPlanned as plan:
+            return {'status': 'preview', 'plan_ref': plan.plan_ref, 'summary': op}
+        return {'status': 'done', 'value': value}
+
+    async def _asks_confirmation(self, op: str) -> bool:
+        """Whether the served operation asks for a confirmation before it runs."""
+
+        if self._describe is None:
+            return False
+        spec = await self._mapped(op, self._describe(op))
+        return isinstance(spec, Mapping) and spec.get('confirm') in CONFIRMED
+
+    async def _bounded(self, op: str, params: dict[str, Any], **keys: str) -> Any:
+        """One operation call under the bound of :meth:`_mapped`."""
+
+        return await self._mapped(op, self._invoke(op, params, **keys))
+
+    async def _mapped(self, op: str, call: Awaitable[Any]) -> Any:
         """One upstream call under the bound, its failures mapped to the three
         stated outcomes: unavailable, refused with a code, or timed out."""
 
         try:
             async with asyncio.timeout(self._invoke_timeout_s):
-                return await self._invoke(op, params)
+                return await call
         except TimeoutError as error:
             raise CityTimeout(op) from error
+        except PlanIssued as plan:
+            raise CityPlanned(plan.plan_ref) from plan
         except HTTPException as error:
             if error.status_code in (501, 503):
                 raise CityUnavailable('The operation is not available') from error
