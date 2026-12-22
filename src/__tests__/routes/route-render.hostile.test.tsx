@@ -43,11 +43,17 @@
  */
 import { lazy } from 'react'
 import { describe, expect, it, beforeEach, afterEach } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, waitFor } from '@testing-library/react'
+import { loadCesium } from '@/apps/earth/cesiumLoader'
 import { ROUTES } from './route-source'
 import { HOSTILE_FIXTURES, MOBILE_FIXTURE_IDS } from './hostile-fixtures'
 import { renderRoute, setViewport, flush, clearLeakedIntervals, DESKTOP_WIDTH, MOBILE_WIDTH } from './render-route'
 import { isKnownBroken, KNOWN_BROKEN_ROUTES, type Viewport } from './baseline'
+
+// The earth page loads the whole CesiumJS engine. Load it with this file: loaded inside the first test that mounts
+// the page, it took 15 s of that test's 5 s budget on a busy runner, and a mount checked before the engine arrives
+// proves nothing about the page.
+if (!(await loadCesium())) throw new Error('the CesiumJS engine did not load')
 
 // See render-route.tsx's `clearLeakedIntervals` doc comment: several views
 // leak a polling `setInterval`; force-clearing it after every test is what
@@ -196,18 +202,14 @@ describe('route registry coverage', () => {
       }
       const result = renderRoute(route)
       try {
-        // Sample the trip the same way the matrix samples a crash: the lazy
-        // resolve -> re-render -> ErrorBoundary commit chain is real-time work,
-        // and under CPU contention one flush window can miss it. "Tripped on at least one sample" is the verdict — a
-        // census that cannot detect a throw still fails here, so the assertion
-        // is unchanged. See HOSTILE_MATRIX_TEST_TIMEOUT_MS for the load
-        // accounting and the explicit budget on this test.
-        let tripped = false
-        for (let attempt = 0; attempt < MOUNT_ATTEMPTS && !tripped; attempt += 1) {
-          await flush()
-          tripped = result.tripped()
-        }
-        expect(tripped, 'the injected throwing view never tripped the real ErrorBoundary').toBe(true)
+        // The lazy resolve -> re-render -> ErrorBoundary commit chain has no fixed length, so wait for the
+        // fallback itself, inside this test's budget. A census that cannot detect a throw still fails here.
+        await waitFor(
+          () => {
+            expect(result.tripped(), 'the injected throwing view never tripped the real ErrorBoundary').toBe(true)
+          },
+          { timeout: HOSTILE_MATRIX_TEST_TIMEOUT_MS - 1_000 },
+        )
       } finally {
         result.cleanupQueryClient()
       }
