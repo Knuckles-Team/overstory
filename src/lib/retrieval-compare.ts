@@ -65,7 +65,7 @@ const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
 export const algorithmScoreSchema = z
   .object({ algorithm_id: z.string().min(1), numerator: count, denominator: count })
   .loose()
-  .refine((score) => score.numerator <= score.denominator, { message: 'numerator exceeds denominator' })
+  .refine((score) => score.numerator <= score.denominator, { error: 'numerator exceeds denominator' })
 export type AlgorithmScore = z.infer<typeof algorithmScoreSchema>
 
 const compareReadSchema = z.object({
@@ -138,7 +138,7 @@ export const contextSpanSchema = z
       span.match_end <= span.context_end &&
       span.context_end - span.context_start === new TextEncoder().encode(span.context_text).length &&
       span.context_end - span.context_start <= MAX_SPAN_BYTES,
-    { message: 'invalid byte map' },
+    { error: 'invalid byte map' },
   )
 export type ContextSpan = z.infer<typeof contextSpanSchema>
 

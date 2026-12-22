@@ -140,7 +140,7 @@ export const usageGroupSchema = z
   })
   .strict()
   .refine((group) => (group.cost_micro == null) === (group.currency == null), {
-    message: 'cost and currency are present together or not at all',
+    error: 'cost and currency are present together or not at all',
   })
 export type UsageGroup = z.infer<typeof usageGroupSchema>
 

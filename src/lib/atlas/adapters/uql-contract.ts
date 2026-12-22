@@ -53,7 +53,7 @@ export const UQL_EVIDENCE_BUNDLE_SCHEMA = z
       Object.keys(value).some((key) => EVIDENCE_SIGNAL_FIELDS.has(key)) ||
       (value.error !== null && value.error !== undefined),
     {
-      message: 'UQL response is not an EvidenceBundle or query result.',
+      error: 'UQL response is not an EvidenceBundle or query result.',
     },
   )
 
@@ -135,7 +135,7 @@ const UQL_STATUS_RESPONSE_SCHEMA = z
   })
   .loose()
   .refine((value) => ['error', 'failed', 'degraded'].includes(value.status.toLowerCase()), {
-    message: 'UQL status responses must name a failed or degraded operation.',
+    error: 'UQL status responses must name a failed or degraded operation.',
   })
 
 const UQL_BUNDLE_RESPONSE_SCHEMA = z

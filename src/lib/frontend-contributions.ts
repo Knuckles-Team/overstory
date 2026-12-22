@@ -152,10 +152,10 @@ export const frontendContributionSchema = z
     extensions: z.record(z.string(), z.unknown()).default({}),
   })
   .refine((value) => value.read_models.some((model) => model.id === 'health' || model.id === 'inventory'), {
-    message: "descriptor must include a 'health' or 'inventory' read model",
+    error: "descriptor must include a 'health' or 'inventory' read model",
   })
   .refine((value) => !containsUnsafeContent(value), {
-    message: 'descriptor contains unsafe/executable content',
+    error: 'descriptor contains unsafe/executable content',
   })
 
 export type FrontendContributionV1 = z.infer<typeof frontendContributionSchema>

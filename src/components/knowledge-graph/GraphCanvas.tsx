@@ -336,7 +336,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
     link.click()
   }
 
-  const noticeHere = scene.notice !== null && scene.notice.nodeId === scene.selectedId ? scene.notice : null
+  const noticeHere = scene.notice?.nodeId === scene.selectedId ? scene.notice : null
   const selectedHasRecord = scene.selectedId !== null && scene.extra.records.has(scene.selectedId)
   const modeLabel =
     effectiveMode === 'interactive'

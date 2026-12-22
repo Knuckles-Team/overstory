@@ -1893,7 +1893,7 @@ Available commands:
                 )}
               {message.role === 'assistant' && (
                 <ProgressTimeline
-                  events={extractProgressEvents(message.parts as unknown as MessagePart[])}
+                  events={extractProgressEvents(message.parts)}
                   isStreaming={
                     status === 'streaming' && throttledMessages.indexOf(message) === throttledMessages.length - 1
                   }
