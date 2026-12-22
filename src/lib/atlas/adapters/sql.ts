@@ -1,32 +1,13 @@
 /**
  * @file adapters/sql.ts
- * @description The SQL/catalog modality adapter for the Atlas workbench
- * (`ModalityAdapter`, `../adapter.ts`) — the plugin that lets `/explore` browse and
- * query the engine's SQL surface the same way it browses the KG or SPARQL.
- *
- * ⚠ **Provisional against a not-yet-merged interface.** `WD10-A-CORE` (sibling lane,
- * same wave) owns `src/lib/atlas/` and had not merged `adapter.ts`/`types.ts`/
- * `transport.ts`/`projection.ts`/`filters.ts` to `overstory` `main` when this file
- * was written — this lane read them directly out of A-CORE's own in-progress
- * worktree (`${XDG_STATE_HOME}/repository-worktrees/overstory/wD10-a-core`) rather
- * than inventing a competing shape, per the wave brief. This file therefore only
- * type-checks once A-CORE's core files land; the lane report has the exact
- * verification story (a temporary local copy of those files was used to confirm this
- * adapter compiles and its tests pass, then removed — never committed, since this
- * lane owns only `src/lib/atlas/adapters/sql.ts`, not the rest of `src/lib/atlas/`).
- *
- * Two transports, two trust levels — see `@/components/table-explorer/catalog-api.ts`'s
- * module doc for the full story (this adapter is a thin Atlas-shaped wrapper around
- * the same two routes that view already uses, so the two never drift):
- *  - `introspect()` -> `POST /graph/sql-schema`: no caller SQL, safe by construction.
- *  - `compile()`/`execute()`: a real SQL SELECT, run over `POST /graph/table
- *    {action:'query'}`. Filters `compile()` can express are pushed down into the
- *    catalog-listing query (`table_schema`/`table_name`/`table_type`); once a specific
- *    table is opened (via a table node's `seedQuery`) the console holds real SQL text
- *    and the facet filters step aside — same pattern `sparql.ts`/`graph.ts` document
- *    for their own pushdown limits.
+ * @description The SQL modality of the Atlas workbench: the catalog as a tree and any read as a
+ * table, through `query.sql` (OVERSTORY-API-R012.15). Filters go into the catalog listing; once a
+ * person opens a table the console holds that table's SELECT and the filters step aside.
  */
 import { Table2 } from 'lucide-react'
+
+import { readCatalog, type CatalogColumn, type CatalogRelation, type CatalogSchema } from '@/lib/arbora-api/catalog'
+import { runSql, sqlContains, sqlName, sqlStartsWith, sqlText } from '@/lib/arbora-api/sql'
 
 import type {
   CompileRequest,
@@ -37,7 +18,7 @@ import type {
   PivotRequest,
 } from '../adapter'
 import { rowsToGraph } from '../projection'
-import { atlasPost } from '../transport'
+import { refusalText } from './graph-rows'
 import type {
   AdapterCapabilities,
   Column,
@@ -54,41 +35,10 @@ import type {
 import { ALL_FILTER_OPERATORS, EMPTY_FILTER_SET } from '../types'
 
 const ID = 'sql'
-const SCHEMA_ROUTE = '/api/graph/sql-schema'
-const QUERY_ROUTE = '/api/graph/table'
 const DEFAULT_TABLE_LIMIT = 50
 
 export interface SqlQuery {
   text: string
-}
-
-interface RawSqlColumn {
-  name: string
-  data_type?: string
-  nullable?: boolean
-  primary_key?: boolean | null
-}
-
-interface RawSqlRelation {
-  catalog: string
-  schema: string
-  name: string
-  kind?: string
-  columns?: RawSqlColumn[]
-}
-
-interface RawSqlSchema {
-  schema: string
-  tables?: RawSqlRelation[]
-}
-
-interface RawSqlCatalog {
-  catalog: string
-  schemas?: RawSqlSchema[]
-}
-
-interface SqlSchemaResponse {
-  catalogs?: RawSqlCatalog[]
 }
 
 const CAPABILITIES: AdapterCapabilities = {
@@ -105,7 +55,7 @@ const CAPABILITIES: AdapterCapabilities = {
     filters:
       'Filters push down into the catalog listing (table_schema / table_name / table_type). Open a table to edit its SELECT directly — this modality has no column-level filter pushdown into arbitrary tables.',
     graphProjection:
-      'The catalog does not track foreign keys yet (design §4): columns named "*_id" are treated as heuristic links, not confirmed foreign keys.',
+      'Columns named "*_id" are treated as links to the row with that id; they are not confirmed foreign keys.',
   },
 }
 
@@ -126,7 +76,7 @@ function literalText(value: unknown): string {
 }
 
 function sqlLiteral(value: unknown): string {
-  return `'${literalText(value).replace(/'/g, "''")}'`
+  return sqlText(literalText(value))
 }
 
 function inClauseValues(value: FilterClause['value']): string {
@@ -139,8 +89,8 @@ type FragmentBuilder = (column: string, clause: FilterClause) => string
 const FRAGMENTS: Readonly<Record<FilterOperator, FragmentBuilder>> = {
   eq: (column, clause) => `${column} = ${sqlLiteral(clause.value)}`,
   neq: (column, clause) => `${column} != ${sqlLiteral(clause.value)}`,
-  contains: (column, clause) => `${column} ILIKE '%' || ${sqlLiteral(clause.value)} || '%'`,
-  startsWith: (column, clause) => `${column} ILIKE ${sqlLiteral(clause.value)} || '%'`,
+  contains: (column, clause) => sqlContains(column, literalText(clause.value)),
+  startsWith: (column, clause) => sqlStartsWith(column, literalText(clause.value)),
   gt: (column, clause) => `${column} > ${sqlLiteral(clause.value)}`,
   gte: (column, clause) => `${column} >= ${sqlLiteral(clause.value)}`,
   lt: (column, clause) => `${column} < ${sqlLiteral(clause.value)}`,
@@ -161,8 +111,7 @@ function clauseFragment(clause: FilterClause): string | null {
 function searchFragment(search: string): string | null {
   const trimmed = search.trim()
   if (trimmed === '') return null
-  const literal = sqlLiteral(trimmed)
-  return `(table_name ILIKE '%' || ${literal} || '%' OR table_schema ILIKE '%' || ${literal} || '%')`
+  return `(${sqlContains('table_name', trimmed)} OR ${sqlContains('table_schema', trimmed)})`
 }
 
 function whereClause(request: CompileRequest): string {
@@ -179,9 +128,7 @@ function orderClause(sort: CompileRequest['filters']['sort']): string {
   return `\nORDER BY ${sort.field} ${sort.direction.toUpperCase()}`
 }
 
-/** `FilterSet` -> a SELECT over `information_schema.tables`, the same catalog-listing
- * shape `table-explorer/catalog-api.ts`'s `fetchSchemaTree` reads via the safer
- * no-caller-SQL route — this is the browsable-as-a-table twin of that same listing. */
+/** `FilterSet` -> a SELECT over `information_schema.tables`. */
 export function compileSql(request: CompileRequest): SqlQuery {
   const limit = Math.min(request.filters.limit, request.ctx.limit)
   const text =
@@ -196,63 +143,56 @@ export function compileSql(request: CompileRequest): SqlQuery {
 // introspect
 // ---------------------------------------------------------------------------
 
-function relationSeedQuery(relation: RawSqlRelation, limit: number): string {
-  return `SELECT * FROM "${relation.schema}"."${relation.name}" LIMIT ${String(limit)}`
+function relationSeedQuery(relation: CatalogRelation, limit: number): string {
+  return `SELECT * FROM ${sqlName(relation.schema, relation.name)} LIMIT ${String(limit)}`
 }
 
-function columnFieldType(dataType: string | undefined): SchemaNode['dataType'] {
-  const normalized = (dataType ?? '').toLowerCase()
+function columnFieldType(dataType: string): SchemaNode['dataType'] {
+  const normalized = dataType.toLowerCase()
   if (normalized.includes('int') || normalized.includes('float') || normalized.includes('numeric')) return 'number'
   if (normalized.includes('bool')) return 'boolean'
   if (normalized.includes('timestamp') || normalized.includes('date')) return 'date'
   return normalized ? 'string' : 'unknown'
 }
 
-function columnNode(column: RawSqlColumn): SchemaNode {
-  return { id: `col:${column.name}`, label: column.name, kind: 'field', dataType: columnFieldType(column.data_type) }
+function columnNode(column: CatalogColumn): SchemaNode {
+  return { id: `col:${column.name}`, label: column.name, kind: 'field', dataType: columnFieldType(column.dataType) }
 }
 
-function relationNode(relation: RawSqlRelation, limit: number): SchemaNode {
+function relationNode(relation: CatalogRelation, limit: number): SchemaNode {
   return {
     id: `table:${relation.schema}.${relation.name}`,
     label: `${relation.schema}.${relation.name}`,
     kind: 'collection',
-    count: relation.columns?.length ?? null,
+    count: relation.columns.length,
     seedQuery: relationSeedQuery(relation, limit),
-    children: (relation.columns ?? []).map(columnNode),
+    children: relation.columns.map(columnNode),
   }
 }
 
-function schemaNode(schema: RawSqlSchema, limit: number): SchemaNode {
+function schemaNode(schema: CatalogSchema, limit: number): SchemaNode {
   return {
     id: `schema:${schema.schema}`,
     label: schema.schema,
     kind: 'source',
-    children: (schema.tables ?? []).map((relation) => relationNode(relation, limit)),
+    children: schema.tables.map((relation) => relationNode(relation, limit)),
   }
 }
 
-function allSchemaNodes(catalogs: RawSqlCatalog[], limit: number): SchemaNode[] {
-  return catalogs.flatMap((catalog) => (catalog.schemas ?? []).map((schema) => schemaNode(schema, limit)))
-}
-
-async function introspect(request: IntrospectRequest): Promise<SchemaTree> {
-  const res = await atlasPost<SqlSchemaResponse>(SCHEMA_ROUTE, {}, request.signal)
-  if (!res.ok || !res.data) {
-    return { adapterId: ID, roots: [], unavailable: true, note: res.error ?? 'The SQL catalog is not reachable.' }
+async function introspect({ ctx, signal }: IntrospectRequest): Promise<SchemaTree> {
+  try {
+    const schemas = await readCatalog(signal)
+    const limit = ctx.limit || DEFAULT_TABLE_LIMIT
+    return { adapterId: ID, roots: schemas.map((schema) => schemaNode(schema, limit)), unavailable: false }
+  } catch (error) {
+    if (signal.aborted) throw error
+    return { adapterId: ID, roots: [], unavailable: true, note: refusalText(error) }
   }
-  const roots = allSchemaNodes(res.data.catalogs ?? [], request.ctx.limit || DEFAULT_TABLE_LIMIT)
-  return { adapterId: ID, roots, unavailable: false }
 }
 
 // ---------------------------------------------------------------------------
 // execute
 // ---------------------------------------------------------------------------
-
-function looksReadOnly(text: string): boolean {
-  const head = text.trimStart().slice(0, 8).toUpperCase()
-  return head.startsWith('SELECT') || head.startsWith('WITH') || head.startsWith('EXPLAIN')
-}
 
 function emptyResult(degraded: string, elapsedMs: number): ResultSet<Row[]> {
   return {
@@ -265,21 +205,21 @@ function emptyResult(degraded: string, elapsedMs: number): ResultSet<Row[]> {
   }
 }
 
-async function execute(request: ExecuteRequest<SqlQuery>): Promise<ResultSet<Row[]>> {
+async function execute({ query, ctx, signal }: ExecuteRequest<SqlQuery>): Promise<ResultSet<Row[]>> {
   const started = Date.now()
-  if (!looksReadOnly(request.query.text)) {
-    return emptyResult('Only SELECT/WITH/EXPLAIN statements run here; use kg_write-backed surfaces for mutations.', 0)
-  }
-  const res = await atlasPost<unknown>(QUERY_ROUTE, { action: 'query', sql: request.query.text }, request.signal)
-  if (!res.ok) return emptyResult(res.error ?? 'The SQL engine surface is not reachable.', Date.now() - started)
-  const rows = Array.isArray(res.data) ? (res.data as Row[]) : []
-  return {
-    adapterId: ID,
-    shape: rows.length === 0 ? 'empty' : 'rows',
-    payload: rows,
-    stats: { elapsedMs: Date.now() - started, rowCount: rows.length, truncated: rows.length >= request.ctx.limit },
-    degraded: null,
-    sources: [],
+  try {
+    const rows = await runSql(query.text, signal)
+    return {
+      adapterId: ID,
+      shape: rows.length === 0 ? 'empty' : 'rows',
+      payload: rows,
+      stats: { elapsedMs: Date.now() - started, rowCount: rows.length, truncated: rows.length >= ctx.limit },
+      degraded: null,
+      sources: [],
+    }
+  } catch (error) {
+    if (signal.aborted) throw error
+    return emptyResult(refusalText(error), Date.now() - started)
   }
 }
 
@@ -296,9 +236,7 @@ function toRows(result: ResultSet<Row[]>): RowSet {
   return { columns: inferColumns(result.payload), rows: result.payload }
 }
 
-/** Column names ending in `_id` are the only foreign-key signal available (design §4:
- * `key_column_usage` is shaped but empty engine-side today) — a heuristic, not a
- * confirmed constraint; see `capabilities().notes.graphProjection`. */
+/** Columns that by their name hold the id of another row. */
 function heuristicLinkColumns(rows: Row[]): string[] {
   if (rows.length === 0) return []
   return Object.keys(rows[0]).filter((key) => /_id$/i.test(key))

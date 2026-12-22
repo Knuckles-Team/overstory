@@ -1,6 +1,8 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Refusal } from '@/__tests__/graph-ops'
+import { sqlFetch } from '@/__tests__/sql-ops'
 import TryItPanel from '../TryItPanel'
 import type { CatalogRelation } from '../types'
 
@@ -9,38 +11,21 @@ const relation: CatalogRelation = {
   schema: 'public',
   name: 'widgets',
   kind: 'table',
-  tableType: 'BASE TABLE',
-  columns: [{ name: 'id', position: 1, dataType: 'text', udtName: 'text', nullable: false, primaryKey: true }],
+  columns: [{ name: 'id', position: 1, dataType: 'text', udtName: 'text', primaryKey: true }],
 }
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: () => Promise.resolve(body),
-    text: () => Promise.resolve(JSON.stringify(body)),
-  } as unknown as Response
-}
-
-// spec: OVERSTORY-APPS-R001.1.3
+// spec: OVERSTORY-APPS-R001.1.3, OVERSTORY-API-R012.15
 describe('TryItPanel', () => {
-  beforeEach(() => {
-    vi.restoreAllMocks()
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('surfaces the engine\'s typed "no server-side text embedder is bound" error on the vector leg honestly, without hiding the BM25 leg', async () => {
-    let call = 0
-    global.fetch = vi.fn(() => {
-      call += 1
-      // First call: vector leg (fails, as expected when EG_UQL_TEXT_EMBEDDER is unset).
-      // Second call: BM25 leg (succeeds).
-      if (call === 1) {
-        return Promise.resolve(
-          jsonResponse({ status: 'error', message: 'no server-side text embedder is bound' }, 500),
-        )
-      }
-      return Promise.resolve(jsonResponse({ status: 'success', result: [{ id: '1', title: 'match' }] }))
-    }) as unknown as typeof fetch
+    const refused = new Refusal(400, 'no server-side text embedder is bound')
+    vi.stubGlobal(
+      'fetch',
+      sqlFetch((query) => (query.includes('medulla_embed') ? refused : [{ id: '1', title: 'match' }])),
+    )
 
     const user = userEvent.setup()
     render(<TryItPanel relation={relation} column="title" />)
@@ -55,9 +40,10 @@ describe('TryItPanel', () => {
   })
 
   it('shows engine retrieval quality as unavailable beside the SQL legs, never computing it from local fusion', async () => {
-    global.fetch = vi.fn(() =>
-      Promise.resolve(jsonResponse({ status: 'success', result: [{ id: '1', title: 'match' }] })),
-    ) as unknown as typeof fetch
+    vi.stubGlobal(
+      'fetch',
+      sqlFetch(() => [{ id: '1', title: 'match' }]),
+    )
     const user = userEvent.setup()
     render(<TryItPanel relation={relation} column="title" />)
     await user.type(screen.getByLabelText('Try it query'), 'leak')

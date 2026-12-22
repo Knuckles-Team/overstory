@@ -1,26 +1,9 @@
 /**
  * @file TryItPanel.tsx
- * @description Pane 4 (design §4/§6) — a query box that runs a vector search
- * (`ORDER BY col <=> eg_embed($q) LIMIT n`) and a BM25 lexical search
- * (`bm25_score(col, $q)`) over the SAME column side by side, plus a client-side RRF
- * fusion of both, so the user can see when vectors win and when they lose (design §6's
- * table: exact identifiers/enums/typos favor BM25/btree; paraphrase/synonym/concept
- * favor vector; hybrid is the honest default).
- *
- * ⚠ **Do not assume the vector leg works.** `eg_embed(text)`'s server-side embedder is
- * bound at the top of every SQL entry point (`bind_sql_text_embedder`, both the native
- * RPC path `handle_sql` AND, since BUG-CX-084's fix, the pgwire path
- * `bind_startup_from_client` — `agent-packages/medulla` `src/server/handlers/
- * query.rs` + `src/server/pgwire/mod.rs`, merge `2f7f3f3e`), but the embedder itself is
- * `EG_UQL_TEXT_EMBEDDER`-gated and that env var is **not set anywhere** in this
- * workspace's `services/` deployment manifests (checked before writing this file). So
- * on the currently deployed engine, the vector leg is expected to return the engine's
- * typed "no server-side text embedder is bound" error, not results — see the lane
- * report for the full trace of both documents' claims and why they are NOT actually in
- * conflict (BUG-CX-084 is about pgwire-only sessions; this view calls `graph_table`
- * action=query, which goes through the native `handle_sql` path either way and was never
- * affected by that bug). The panel renders that error honestly rather than a fake
- * "no results".
+ * @description One search text over one column, three ways side by side: the vector search
+ * (`medulla_embed`), the lexical search (`bm25_score`) and a fusion of both in the browser. An
+ * engine without a text embedder refuses the vector search; the panel shows that refusal and
+ * still shows the lexical results.
  */
 import { useState } from 'react'
 import { AlertCircle, Loader2, Play, Sparkles } from 'lucide-react'
@@ -29,8 +12,10 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { BlockedState } from '@/components/renderers/BlockedState'
+import { runSql } from '@/lib/arbora-api/sql'
+import { refusalText } from '@/lib/atlas/adapters/graph-rows'
 import { NO_INPUT } from '@/components/views/RetrievalComparison'
-import { buildBm25SearchSql, buildVectorSearchSql, rrfFuse, runCatalogQuery } from './catalog-api'
+import { buildBm25SearchSql, buildVectorSearchSql, rrfFuse } from './catalog-api'
 import type { CatalogRelation, LoadState } from './types'
 import type { FusedHit } from './catalog-api'
 
@@ -46,7 +31,7 @@ interface TryItResult {
 }
 
 function primaryKeyColumn(relation: CatalogRelation): string | null {
-  return relation.columns.find((c) => c.primaryKey === true)?.name ?? null
+  return relation.columns.find((c) => c.primaryKey)?.name ?? null
 }
 
 interface SearchLegsRequest {
@@ -55,26 +40,26 @@ interface SearchLegsRequest {
   queryText: string
 }
 
-function toLoadState(result: {
-  ok: boolean
-  data: Record<string, unknown>[] | null
-  error?: string
-}): LoadState<Record<string, unknown>[]> {
-  return result.ok
-    ? { status: 'loaded', data: result.data ?? [] }
-    : { status: 'error', message: result.error ?? 'unknown error' }
+async function runLeg(sql: string): Promise<LoadState<Record<string, unknown>[]>> {
+  try {
+    return { status: 'loaded', data: await runSql(sql) }
+  } catch (error) {
+    return { status: 'error', message: refusalText(error) }
+  }
 }
+
+const rowsOf = (leg: LoadState<Record<string, unknown>[]>) => (leg.status === 'loaded' ? leg.data : [])
 
 async function runSearchLegs(request: SearchLegsRequest): Promise<TryItResult> {
   const { relation, column, queryText } = request
   const searchRequest = { relation: { schema: relation.schema, table: relation.name }, column, queryText }
-  const [vectorRes, bm25Res] = await Promise.all([
-    runCatalogQuery(buildVectorSearchSql(searchRequest)),
-    runCatalogQuery(buildBm25SearchSql(searchRequest)),
+  const [vector, bm25] = await Promise.all([
+    runLeg(buildVectorSearchSql(searchRequest)),
+    runLeg(buildBm25SearchSql(searchRequest)),
   ])
   const pkColumn = primaryKeyColumn(relation)
-  const fused = rrfFuse({ vectorRows: vectorRes.data ?? [], bm25Rows: bm25Res.data ?? [], pkColumn })
-  return { vector: toLoadState(vectorRes), bm25: toLoadState(bm25Res), fused }
+  const fused = rrfFuse({ vectorRows: rowsOf(vector), bm25Rows: rowsOf(bm25), pkColumn })
+  return { vector, bm25, fused }
 }
 
 function RowPreview({ row }: { row: Record<string, unknown> }) {
@@ -153,7 +138,7 @@ export default function TryItPanel({ relation, column }: TryItPanelProps) {
           <span className="font-mono">
             {relation.schema}.{relation.name}.{column}
           </span>
-          . See design §6: this is the pane that shows when vectors help and when a plain keyword search wins instead.
+          . Compare them to see when vectors help and when a plain keyword search wins.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-1 overflow-auto space-y-3">
@@ -181,7 +166,7 @@ export default function TryItPanel({ relation, column }: TryItPanelProps) {
         </div>
         {result && (
           <div className="grid grid-cols-3 gap-3">
-            <LegResults title="Vector (eg_embed)" state={result.vector} />
+            <LegResults title="Vector (medulla_embed)" state={result.vector} />
             <LegResults title="BM25 (bm25_score)" state={result.bm25} />
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-muted-foreground">RRF fusion</p>

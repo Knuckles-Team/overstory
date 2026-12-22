@@ -1,28 +1,22 @@
+// spec: OVERSTORY-API-R012.15
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildBm25SearchSql, buildVectorSearchSql, fetchSchemaTree, rrfFuse, runCatalogQuery } from '../catalog-api'
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: () => Promise.resolve(body),
-    text: () => Promise.resolve(JSON.stringify(body)),
-  } as unknown as Response
-}
+import { Refusal } from '@/__tests__/graph-ops'
+import { sqlFetch } from '@/__tests__/sql-ops'
+import { buildBm25SearchSql, buildVectorSearchSql, fetchColumnStats, rrfFuse } from '../catalog-api'
 
 afterEach(() => {
-  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe('buildVectorSearchSql', () => {
-  it('builds a cosine-distance ORDER BY using eg_embed over a validated relation/column', () => {
+  it('builds a cosine-distance ORDER BY using medulla_embed over a validated relation/column', () => {
     const sql = buildVectorSearchSql({
       relation: { schema: 'public', table: 'widgets' },
       column: 'title',
       queryText: 'leak',
     })
     expect(sql).toContain('FROM "public"."widgets"')
-    expect(sql).toContain('"title" <=> eg_embed(\'leak\')')
+    expect(sql).toContain('"title" <=> medulla_embed(\'leak\')')
     expect(sql).toContain('ORDER BY distance LIMIT 10')
   })
 
@@ -32,7 +26,7 @@ describe('buildVectorSearchSql', () => {
       column: 'title',
       queryText: "o'brien",
     })
-    expect(sql).toContain("eg_embed('o''brien')")
+    expect(sql).toContain("medulla_embed('o''brien')")
   })
 
   it('bounds the limit to [1, 50]', () => {
@@ -79,61 +73,32 @@ describe('rrfFuse', () => {
   })
 })
 
-describe('fetchSchemaTree', () => {
-  it('adapts a successful /graph/sql-schema response into camelCase SchemaTreeData', async () => {
-    global.fetch = vi.fn(() =>
-      Promise.resolve(
-        jsonResponse({
-          status: 'success',
-          result: {
-            catalogs: [
-              {
-                catalog: 'eg',
-                schemas: [
-                  {
-                    schema: 'public',
-                    tables: [
-                      {
-                        catalog: 'eg',
-                        schema: 'public',
-                        name: 'widgets',
-                        kind: 'table',
-                        table_type: 'BASE TABLE',
-                        columns: [{ name: 'id', position: 1, data_type: 'text', nullable: false, primary_key: true }],
-                      },
-                    ],
-                  },
-                ],
-              },
-            ],
-            capabilities: { primary_keys: true, nullability: false },
-            counts: { catalogs: 1, schemas: 1, tables: 1, columns: 1 },
-          },
-        }),
-      ),
-    ) as unknown as typeof fetch
+describe('fetchColumnStats', () => {
+  const ref = { schema: 'public', table: 'widgets' }
 
-    const r = await fetchSchemaTree()
-    expect(r.ok).toBe(true)
-    expect(r.data?.catalogs[0].schemas[0].tables[0].columns[0].primaryKey).toBe(true)
-    expect(r.data?.counts.tables).toBe(1)
+  it('reads counts, samples and lengths of one column', async () => {
+    vi.stubGlobal(
+      'fetch',
+      sqlFetch((query) => {
+        if (query.includes('row_count')) return [{ row_count: 4, distinct_count: 2 }]
+        if (query.includes('bucket')) return [{ bucket: '<8', bucket_count: 4 }]
+        return [{ sample: 'leak' }]
+      }),
+    )
+    expect(await fetchColumnStats(ref, 'title')).toEqual({
+      rowCount: 4,
+      distinctCount: 2,
+      distinctRatio: 0.5,
+      sampleValues: ['leak'],
+      lengthHistogram: [{ bucket: '<8', count: 4 }],
+    })
   })
 
-  it('reports unavailable, not an error, on a 404', async () => {
-    global.fetch = vi.fn(() => Promise.resolve(jsonResponse({}, 404))) as unknown as typeof fetch
-    const r = await fetchSchemaTree()
-    expect(r.ok).toBe(false)
-    expect(r.unavailable).toBe(true)
-  })
-})
-
-describe('runCatalogQuery', () => {
-  it('unwraps the {status, result} envelope into a bare row array', async () => {
-    global.fetch = vi.fn(() =>
-      Promise.resolve(jsonResponse({ status: 'success', result: [{ a: 1 }] })),
-    ) as unknown as typeof fetch
-    const r = await runCatalogQuery('SELECT 1')
-    expect(r.ok).toBe(true)
-    expect(r.data).toEqual([{ a: 1 }])
+  it('gives no empty statistics when a read is refused', async () => {
+    vi.stubGlobal(
+      'fetch',
+      sqlFetch(() => new Refusal(403, 'not yours')),
+    )
+    await expect(fetchColumnStats(ref, 'title')).rejects.toThrow('refused')
   })
 })
