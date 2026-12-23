@@ -11,6 +11,7 @@ import pytest
 from overstory.oidc_session import (
     LOGOUT_PATH,
     OIDCBrowserSessionMiddleware,
+    OIDCConfigurationError,
     OIDCSettings,
     _session_cookie_headers,
 )
@@ -147,6 +148,25 @@ async def test_a_copied_cookie_opens_nothing_after_the_sign_out(
     other.cookie = browser.cookie
     await other.get()
     assert other.reached == ['']
+
+
+@pytest.mark.asyncio
+async def test_a_provider_that_is_away_does_not_hold_up_the_sign_out(
+    settings: OIDCSettings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    host = Host()
+    browser = Browser(host, settings)
+    ended_before_the_provider: list[bool] = []
+
+    async def away(_self: Any) -> dict[str, Any]:
+        ended_before_the_provider.append(await host.holder('secret') is None)
+        raise OIDCConfigurationError('no answer')
+
+    monkeypatch.setattr(OIDCBrowserSessionMiddleware, '_endpoints', away)
+    assert (await browser.get(LOGOUT_PATH))[0] in {302, 303, 307}
+    assert ended_before_the_provider == [True]
+    await browser.get()
+    assert 'Bearer token-1' not in browser.reached
 
 
 @pytest.mark.asyncio

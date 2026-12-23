@@ -21,6 +21,7 @@ Sign-in with Okta was not tested against a live Okta organisation in this releas
 
 ### Changed
 - The page asks before arbora changes something: it says what changes, and sends the change after your yes. Before, a new installation refused most changes.
+- Signing out ends the session itself, so a copy of its cookie opens nothing. This also works while the sign-in provider does not answer.
 - When a chat message gets no answer, the chat says why and names the request number. It names arbora's address when arbora can not be reached.
 - A local install without a sign-in gives its page a secret of its own. The address that `arbora open` prints works once; other programs on the computer get nothing. Without the secret the page says how to open it again.
 - **Action needed: update arbora together with this version.** With a sign-in provider, arbora now says who a person is and what they may do; rights in the provider's token are no longer read. With an older arbora the old rule stays, and a refused operation says that arbora needs an update.

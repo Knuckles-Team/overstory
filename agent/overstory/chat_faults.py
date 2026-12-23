@@ -36,7 +36,10 @@ _ENDED = MappingProxyType(
     {
         'CANCELLED_BY_PERSON': 'You stopped this run.',
         'CANCELLED': 'This run was stopped.',
-        'RUN_INTERRUPTED': 'A restart of arbora interrupted this run. Send the message again.',
+        'RUN_INTERRUPTED': (
+            'A restart of arbora interrupted this run. Look at the Work page to see what it '
+            'already did before you send the message again.'
+        ),
         'SESSIONS_ENDED': 'An administrator ended your sessions, and this run with them.',
         'PERSON_DISABLED': 'Your account is disabled, so this run ended.',
         'RIGHT_LOST': 'You lost a right that this run needs, so it ended.',

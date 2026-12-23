@@ -1922,19 +1922,24 @@ class OIDCBrowserSessionMiddleware:
             ],
         )
 
-    async def _end_session(self, scope: Any, document: dict[str, Any]) -> None:
-        """End the session here and give its renewal token back to the provider."""
+    async def _end_session(self, scope: Any) -> str:
+        """End the session here; its renewal token, which the provider may take back."""
         session = self._unseal(_read_session_cookie(_cookies(scope)))
         if session is None:
-            return
+            return ''
         if self.sessions is not None:
             await self.sessions.end(session)
         if self.people is not None:
             self.people.forget(str(session.get('access_token') or ''))
-        endpoint = _trusted_backchannel_url(document.get('revocation_endpoint'))
-        renewal = str(session.get('refresh_token') or '')
-        if endpoint and renewal:
-            await self._give_back(endpoint, renewal)
+        return str(session.get('refresh_token') or '')
+
+    async def _provider_after_sign_out(self) -> dict[str, Any]:
+        """The provider's addresses; none when it does not answer, for the person is out."""
+        try:
+            return await self._endpoints()
+        except OIDCConfigurationError:
+            logger.warning('signed out here; the provider did not answer')
+            return {}
 
     async def _give_back(self, endpoint: str, renewal: str) -> None:
         import httpx
@@ -1955,9 +1960,8 @@ class OIDCBrowserSessionMiddleware:
             logger.warning('the provider took no token back (%s)', answer.status_code)
 
     async def _handle_logout(self, scope: Any, send: Any) -> None:
-        document = await self._endpoints()
         try:
-            await self._end_session(scope, document)
+            renewal = await self._end_session(scope)
         except PersonRefused:
             # The cookie stays: it is still valid, and so the person can try again.
             await self._respond(
@@ -1966,6 +1970,10 @@ class OIDCBrowserSessionMiddleware:
                 body=b'{"detail":"You are still signed in. Try again in a minute."}',
             )
             return
+        document = await self._provider_after_sign_out()
+        endpoint = _trusted_backchannel_url(document.get('revocation_endpoint'))
+        if endpoint and renewal:
+            await self._give_back(endpoint, renewal)
         secure = is_secure(scope)
         cleared = [
             *_clear_session_cookie_headers(secure=secure),

@@ -60,7 +60,11 @@ def _ended(state: str, code: str | None) -> dict[str, Any]:
     ('state', 'code', 'said'),
     [
         ('failed', 'CANCELLED_BY_PERSON', 'You stopped this run.'),
-        ('failed', 'RUN_INTERRUPTED', 'A restart of arbora interrupted this run.'),
+        (
+            'failed',
+            'RUN_INTERRUPTED',
+            'Work page to see what it already did before you',
+        ),
         ('failed', 'SESSIONS_ENDED', 'An administrator ended your sessions'),
         ('failed', 'SOMETHING_NEW', 'ended without an answer'),
         ('completed', None, 'ended without an answer'),
