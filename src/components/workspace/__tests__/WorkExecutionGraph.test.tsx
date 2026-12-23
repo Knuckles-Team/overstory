@@ -8,6 +8,7 @@ import { PageContextProvider } from '@/lib/page-context'
 import { ApiError } from '@/lib/api-validation'
 import { workApi } from '@/lib/work-workspace'
 import fixture from '@/lib/__tests__/fixtures/execution-graph.json'
+import { workTask } from './work-task'
 import WorkWorkspace from '../WorkWorkspace'
 
 const state = vi.hoisted(() => ({ tenant: 'tenant-a', role: 'user', loading: false }))
@@ -74,11 +75,15 @@ beforeEach(() => {
     '',
     `/workspace/work?conversation=conversation-a&task=${fixture.task_id}&run=independent-trace`,
   )
-  vi.mocked(workApi.listTasks).mockResolvedValue([{ id: fixture.task_id }, { id: 'task-two' }])
-  vi.mocked(workApi.getTask).mockImplementation(async (taskId) => ({
-    id: taskId,
-    metadata: { arbora: { runId: taskId === fixture.task_id ? fixture.run_id : 'run-two', runTraceRef: 'not-a-run' } },
-  }))
+  vi.mocked(workApi.listTasks).mockResolvedValue([workTask({ id: fixture.task_id }), workTask({ id: 'task-two' })])
+  vi.mocked(workApi.getTask).mockImplementation(async (taskId) =>
+    workTask({
+      id: taskId,
+      metadata: {
+        arbora: { runId: taskId === fixture.task_id ? fixture.run_id : 'run-two', runTraceRef: 'not-a-run' },
+      },
+    }),
+  )
   operation = vi.fn(async () => success())
   vi.stubGlobal(
     'fetch',
@@ -134,10 +139,12 @@ describe('flat graph in the real Work selection path', () => {
       source: keys.get(edge.source)!,
       target: keys.get(edge.target)!,
     }))
-    vi.mocked(workApi.getTask).mockResolvedValueOnce({
-      id: fixture.task_id,
-      metadata: { arbora: { runId: value.run_id } },
-    })
+    vi.mocked(workApi.getTask).mockResolvedValueOnce(
+      workTask({
+        id: fixture.task_id,
+        metadata: { arbora: { runId: value.run_id } },
+      }),
+    )
     operation.mockResolvedValueOnce(success(value))
     mount()
     await screen.findByRole('list', { name: 'Execution step dependency list' })
@@ -152,10 +159,12 @@ describe('flat graph in the real Work selection path', () => {
     )
   })
   it('does not derive a run selector from trace IDs or missing task metadata', async () => {
-    vi.mocked(workApi.getTask).mockResolvedValueOnce({
-      id: fixture.task_id,
-      metadata: { arbora: { runTraceRef: fixture.run_id } },
-    })
+    vi.mocked(workApi.getTask).mockResolvedValueOnce(
+      workTask({
+        id: fixture.task_id,
+        metadata: { arbora: { runTraceRef: fixture.run_id } },
+      }),
+    )
     mount()
     await screen.findByText(/missing an authoritative run binding/)
     expect(operation).not.toHaveBeenCalled()

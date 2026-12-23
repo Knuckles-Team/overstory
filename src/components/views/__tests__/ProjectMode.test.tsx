@@ -31,7 +31,7 @@ describe('ProjectMode', () => {
     const { user, calls } = await load([
       servedOk({ repository: 'org/repo', mode: 'development', previous: null }),
       servedRefusal('CONFIRMATION_REQUIRED', 409, {
-        plan_ref: 'plan-abcdef12',
+        plan_ref: 'arbora_plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
         op: 'project.mode.set',
         effect: 'write',
       }),

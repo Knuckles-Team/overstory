@@ -509,7 +509,9 @@ def _verified_actor_parts(session: Any) -> tuple[str, str] | None:
         return None
     if str(getattr(actor, 'actor_type', '')) != 'human':
         return None
-    actor_id = str(getattr(actor, 'actor_id', '') or '').strip()
+    actor_id = str(
+        getattr(actor, 'provider_subject', '') or getattr(actor, 'actor_id', '') or ''
+    ).strip()
     tenant = str(getattr(session, 'tenant', '') or '').strip()
     if not actor_id or not tenant:
         return None

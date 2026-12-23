@@ -7,6 +7,7 @@ import type { WebMcpToolDefinition } from '@/lib/webmcp/types'
 import { ApiError } from '@/lib/api-validation'
 import { workApi } from '@/lib/work-workspace'
 import { readCurrentPlan } from '@/lib/current-plan'
+import { workTask } from './work-task'
 import WorkWorkspace from '../WorkWorkspace'
 const state = vi.hoisted(() => ({
   expires: 1,
@@ -40,8 +41,8 @@ vi.mock('@/lib/webmcp/provider', () => ({
 vi.mock('@/lib/work-workspace', async (original) => ({
   ...(await original<object>()),
   workApi: {
-    listTasks: vi.fn(async () => [{ id: 'task-a' }]),
-    getTask: vi.fn(async () => ({ id: 'task-a', status: { state: 'working' } })),
+    listTasks: vi.fn(async () => [(await import('./work-task')).workTask({ id: 'task-a' })]),
+    getTask: vi.fn(async () => (await import('./work-task')).workTask({ id: 'task-a' })),
     listRuns: vi.fn(async () => ({ ok: true, data: { result: [] } })),
     getRun: vi.fn(),
     cancelTask: vi.fn(),
@@ -68,7 +69,7 @@ function setup() {
 }
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(workApi.getTask).mockResolvedValue({ id: 'task-a', status: { state: 'working' } })
+  vi.mocked(workApi.getTask).mockResolvedValue(workTask({ id: 'task-a', status: { state: 'active' } }))
   state.tools.clear()
   state.expires = 1
   state.role = 'user'
@@ -81,7 +82,9 @@ describe('Work admission and authoritative task availability', () => {
   it.each(['principal', 'tenant', 'expiry', 'csrf'] as const)(
     'withdraws a current plan across observed %s admission changes',
     async (change) => {
-      vi.mocked(workApi.getTask).mockResolvedValue({ id: 'task-a', metadata: { arbora: { runId: 'run-a' } } })
+      vi.mocked(workApi.getTask).mockResolvedValue(
+        workTask({ id: 'task-a', metadata: { arbora: { runId: 'run-a' } } }),
+      )
       vi.mocked(readCurrentPlan).mockResolvedValueOnce({
         availability: 'available',
         snapshot: {
@@ -117,7 +120,7 @@ describe('Work admission and authoritative task availability', () => {
   )
   it('does not reuse a fresh cached task after observed admission renewal', async () => {
     const view = setup()
-    await screen.findByText('Status: working')
+    await screen.findByText('Status: Active')
     const held = state.tools.get('overstory.work.cancel-task.review')!
     vi.mocked(workApi.getTask).mockImplementationOnce(
       () =>
@@ -127,7 +130,7 @@ describe('Work admission and authoritative task availability', () => {
     )
     state.expires = 2
     view.rerender()
-    expect(screen.queryByText('Status: working')).not.toBeInTheDocument()
+    expect(screen.queryByText('Status: Active')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancel task…' })).not.toBeInTheDocument()
     expect(workApi.getTask).toHaveBeenCalledTimes(2)
     await expect(held.execute({}, { signal: new AbortController().signal })).rejects.toThrow('stale')
@@ -140,7 +143,7 @@ describe('Work admission and authoritative task availability', () => {
       await held.execute({}, { signal: new AbortController().signal })
     })
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    let resolve!: (value: { id: string; status: { state: string } }) => void
+    let resolve!: (value: ReturnType<typeof workTask>) => void
     vi.mocked(workApi.getTask).mockReturnValueOnce(
       new Promise((yes) => {
         resolve = yes
@@ -155,10 +158,10 @@ describe('Work admission and authoritative task availability', () => {
     expect(screen.getByRole('button', { name: 'Cancel task…' })).toBeDisabled()
     await expect(held.execute({}, { signal: new AbortController().signal })).rejects.toThrow('stale')
     await act(async () => {
-      resolve({ id: 'task-a', status: { state: 'completed' } })
+      resolve(workTask({ id: 'task-a', status: { state: 'done' } }))
       await refreshed
     })
-    await screen.findByText('Status: completed')
+    await screen.findByText('Status: Done')
     expect(screen.getByRole('button', { name: 'Cancel task…' })).toBeDisabled()
     expect(workApi.cancelTask).not.toHaveBeenCalled()
   })

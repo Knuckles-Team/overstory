@@ -1,7 +1,8 @@
 // spec: OVERSTORY-DESIGN-R004.1
 // spec: OVERSTORY-DESIGN-R004.1.2
 import { readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 import { useSyntheticWorkspace } from './fixtures/synthetic-workspace'
 
 /**

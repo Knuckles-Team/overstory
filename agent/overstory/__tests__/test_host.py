@@ -183,4 +183,4 @@ async def test_chat_turn_runs_through_served_agent_operation() -> None:
     op_id, params, key = calls[0]
     assert op_id == 'agents.run' and key
     assert params['message']['parts'] == [{'kind': 'text', 'text': 'hello'}]
-    assert params['message']['metadata']['agent'] == 'helper'
+    assert params['message']['metadata']['agent_name'] == 'helper'

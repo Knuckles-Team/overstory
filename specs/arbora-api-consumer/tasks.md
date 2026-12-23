@@ -46,3 +46,5 @@
 - [ ] T037 [US1] OVERSTORY-API-R012.10 Migrate fleet administration, schedule, workflow, code, command and resource routes. Size: M, 3 PRs, 6 hours. Depends: ARBORA-OPS-R913.
 - [ ] T038 [US1] OVERSTORY-API-R012.11 Close: the end-condition test passes and no module exceeds the bound. Size: M, 3 PRs, 1 day. Depends: ARBORA-OPS-R922.
 - [ ] T039 [US1] OVERSTORY-API-R003.2.1 Add the action inventory and the join test that rejects an unlisted action. Size: S, 1 PR, 3 hours.
+- [ ] T041 [US1] OVERSTORY-API-R011.6 Say why a chat message got no answer. Size: S, 1 PR, 2 hours.
+- [ ] T042 [US1] OVERSTORY-API-R011.7 Ask before arbora changes something. Size: M, 1 PR, 5 hours.

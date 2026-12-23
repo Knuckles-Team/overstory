@@ -29,6 +29,7 @@ import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { toast } from 'sonner'
 import { api, type ExtractionJob } from '@/lib/api'
+import { openEventStream, type EventStream } from '@/lib/event-stream'
 
 export interface Fact {
   subject: string
@@ -151,7 +152,7 @@ function useJobQueuePolling(): ExtractionJob[] {
 /** Owns the SSE connection to `/api/enhanced/extract/stream` and dispatches
  * its event taxonomy into the facts/status state the caller owns. */
 function useExtractionStream(setFacts: Dispatch<SetStateAction<Fact[]>>, setStatus: Dispatch<SetStateAction<string>>) {
-  const esRef = useRef<EventSource | null>(null)
+  const esRef = useRef<EventStream | null>(null)
 
   useEffect(() => {
     return () => {
@@ -162,12 +163,10 @@ function useExtractionStream(setFacts: Dispatch<SetStateAction<Fact[]>>, setStat
   const startStream = useCallback(
     (id: string) => {
       esRef.current?.close()
-      const es = new EventSource(api.extractionStreamUrl(id))
-      esRef.current = es
-      es.onmessage = (e: MessageEvent<string>) => {
+      const onEvent = (data: string) => {
         let ev: ExtractionEvent
         try {
-          ev = JSON.parse(e.data) as ExtractionEvent
+          ev = JSON.parse(data) as ExtractionEvent
         } catch {
           return
         }
@@ -178,12 +177,10 @@ function useExtractionStream(setFacts: Dispatch<SetStateAction<Fact[]>>, setStat
           setStatus(`round ${ev.round}…`)
         } else if (ev.type === 'job_done') {
           setStatus(ev.state === 'failed' ? 'failed' : 'done')
-          es.close()
+          esRef.current?.close()
         }
       }
-      es.onerror = () => {
-        es.close()
-      }
+      esRef.current = openEventStream(api.extractionStreamUrl(id), onEvent, () => undefined)
     },
     [setFacts, setStatus],
   )

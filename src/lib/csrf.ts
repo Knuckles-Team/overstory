@@ -13,10 +13,13 @@ import { observeIdentityStatus } from './identity-events'
  */
 
 export const CSRF_HEADER = 'X-CSRF-Token'
+/** Proves the page of a local install without a sign-in (`local-page.ts`). */
+export const PAGE_HEADER = 'X-Arbora-Page-Session'
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 let currentToken: string | null = null
+let pageSession: string | null = null
 /** Marks the wrapper, so installing twice never wraps twice (and a `fetch`
  *  replaced after installation is wrapped again on the next install). */
 const WRAPPED = Symbol.for('overstory.csrf-fetch')
@@ -44,10 +47,29 @@ export function needsCsrfToken(input: RequestInfo | URL, init?: RequestInit): bo
 /** `init` with the CSRF header added (never overriding an explicit one).
  *  A `Request` input's own headers are kept when `init` names none. */
 export function withCsrfToken(input: RequestInfo | URL, init: RequestInit | undefined, token: string): RequestInit {
+  return withHeader(input, init, CSRF_HEADER, token)
+}
+
+function withHeader(
+  input: RequestInfo | URL,
+  init: RequestInit | undefined,
+  name: string,
+  value: string,
+): RequestInit {
   const own = typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined
   const headers = new Headers(init?.headers ?? own)
-  if (!headers.has(CSRF_HEADER)) headers.set(CSRF_HEADER, token)
+  if (!headers.has(name)) headers.set(name, value)
   return { ...init, headers }
+}
+
+/** `init` with the proofs this request needs: none at all for another origin. */
+function withProofs(input: RequestInfo | URL, init?: RequestInit): RequestInit | undefined {
+  let prepared = init
+  if (currentToken && needsCsrfToken(input, init)) prepared = withCsrfToken(input, init, currentToken)
+  if (pageSession && requestUrl(input).origin === window.location.origin) {
+    prepared = withHeader(input, prepared, PAGE_HEADER, pageSession)
+  }
+  return prepared
 }
 
 /** The token currently attached (for tests and diagnostics). */
@@ -70,14 +92,21 @@ function observeResponse(input: RequestInfo | URL, response: Response): Response
  */
 export function installCsrfToken(token: string | null): void {
   currentToken = token
+  wrapFetch()
+}
+
+/** Send the session of a local page with every request to this origin. */
+export function installPageSession(session: string | null): void {
+  pageSession = session
+  wrapFetch()
+}
+
+function wrapFetch(): void {
   if (typeof window === 'undefined' || typeof window.fetch !== 'function') return
   if ((window.fetch as MarkedFetch)[WRAPPED]) return
   const original = window.fetch.bind(window)
-  const wrapped: MarkedFetch = (input: RequestInfo | URL, init?: RequestInit) => {
-    const token = currentToken
-    const prepared = token && needsCsrfToken(input, init) ? withCsrfToken(input, init, token) : init
-    return original(input, prepared).then((response) => observeResponse(input, response))
-  }
+  const wrapped: MarkedFetch = (input: RequestInfo | URL, init?: RequestInit) =>
+    original(input, withProofs(input, init)).then((response) => observeResponse(input, response))
   wrapped[WRAPPED] = true
   window.fetch = wrapped
 }

@@ -244,6 +244,7 @@ This change grants no session, arms no browser and changes no production authori
 - [x] T172 [US1] OVERSTORY-APPS-R050 Present the existing validated command catalog as native DOM branches and a flat searchable list.
 - [x] T173 [US1] OVERSTORY-APPS-R050 Nest only confirmed fleet capabilities and selected-trace nodes beneath their loaded parents.
 - [x] T174 [US1] OVERSTORY-APPS-R050 Restore breadcrumb focus, retain the branch while searching, and retire unavailable entries.
+- [ ] T309 [US1] OVERSTORY-APPS-R050.1 A stand-in for an arbora answer is one that arbora gives.
 
 This bounded source implementation uses main `c5c8ce0a3b5b9a09f30c5f9098a83407be396c22`.
 Branch drill-in is instantaneous native DOM navigation, not camera animation.

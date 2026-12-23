@@ -5,6 +5,7 @@
  * (OVERSTORY-DECIDE-R009.1, OVERSTORY-DECIDE-R010.1, OVERSTORY-DECIDE-R011).
  */
 import type { z } from 'zod'
+import { PLAN_REF } from './identity'
 import { ArboraApiError, invoke, type InvokeOptions } from './invoke'
 
 export type ServedReply<T> =
@@ -19,7 +20,6 @@ export type ServedReply<T> =
 /** The code of a reply that never produced a valid answer: network failure or wrong shape. */
 export const TRANSPORT_FAILURE = 'TRANSPORT_FAILURE'
 
-const PLAN_REF = /^[A-Za-z0-9_-]{8,128}$/
 const UNAVAILABLE_CODES = new Set(['UNAVAILABLE', 'HTTP_UNAVAILABLE', 'UNKNOWN_OP', 'NOT_IMPLEMENTED'])
 const DENIED_CODES = new Set(['UNAUTHENTICATED', 'SUBJECT_ACCESS_DENIED', 'PRINCIPAL_NOT_ALLOWED', 'SCOPE_REQUIRED'])
 

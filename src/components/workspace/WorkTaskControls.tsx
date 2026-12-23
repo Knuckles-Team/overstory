@@ -7,7 +7,7 @@ import { useWebMcpToolSet } from '@/lib/webmcp/provider'
 import { makeTool } from '@/lib/webmcp/tools'
 import { ApiError } from '@/lib/api-validation'
 
-const cancellable = new Set(['submitted', 'working', 'input-required', 'auth-required', 'running', 'pending'])
+const cancellable = new Set(['queued', 'pending_approval', 'active'])
 const empty = z.object({}).strict()
 const reviewResult = z.object({ reviewRequired: z.literal(true) }).strict()
 

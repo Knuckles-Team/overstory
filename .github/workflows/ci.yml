@@ -432,6 +432,10 @@ jobs:
         run: >-
           "$RUNNER_TEMP/loopback-arbora/bin/python" -m pytest -o pythonpath=
           e2e/loopback_engine_login_test.py
+      - name: Recorded answers against the real arbora
+        run: >-
+          "$RUNNER_TEMP/loopback-arbora/bin/python" -m pytest -o pythonpath=
+          e2e/loopback_arbora_answers_test.py
 
   tests:
     name: tests

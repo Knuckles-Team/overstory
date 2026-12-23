@@ -33,10 +33,15 @@ def validate_auth_mode(
     has_boundary: bool,
     has_browser_sso: bool,
     boundary_mode: str | None = None,
+    proven_requests: bool = False,
 ) -> None:
-    """Validate composition without creating credentials or changing settings."""
+    """Validate composition without creating credentials or changing settings.
+
+    ``proven_requests`` says that the host checks a secret on every request. Then the
+    address of the listener protects nothing, and the host decides where it may listen.
+    """
     if mode is AuthMode.NONE:
-        if not loopback:
+        if not loopback and not proven_requests:
             raise RuntimeError(
                 'Explicit WebUI no-auth mode requires a loopback listener'
             )

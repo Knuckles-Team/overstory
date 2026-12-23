@@ -91,7 +91,7 @@
     },
     "graph_sessions": {
       "support": "native",
-      "entrypoint": "/sessions"
+      "entrypoint": "/workspace/work"
     },
     "graph_table": {
       "support": "native",

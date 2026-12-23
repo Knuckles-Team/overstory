@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 
 import Chat from '@/Chat'
+import { openEventStream } from '@/lib/event-stream'
 import { api } from '@/lib/api'
 import { renderWithProviders } from '@/__tests__/fixtures'
 import type { PageContextEnvelope } from '@/lib/page-context'
@@ -14,7 +15,7 @@ import type { PageContextEnvelope } from '@/lib/page-context'
  *  - the toggle control exists in the chat toolbar and flips on click
  *  - enabling it and sending a message lazily creates a runtime session and
  *    drives it via the same `api.ts` methods SweView used directly
- *    (createSweSession -> EventSource on sweEventsUrl -> sweAct 'cmd_run')
+ *    (createSweSession -> event stream on sweEventsUrl -> sweAct 'cmd_run')
  */
 
 vi.mock('@/lib/api', () => ({
@@ -27,17 +28,7 @@ vi.mock('@/lib/api', () => ({
   },
 }))
 
-class MockEventSource {
-  static instances: MockEventSource[] = []
-  url: string
-  onmessage: ((ev: { data: string }) => void) | null = null
-  onerror: (() => void) | null = null
-  close = vi.fn()
-  constructor(url: string) {
-    this.url = url
-    MockEventSource.instances.push(this)
-  }
-}
+vi.mock('@/lib/event-stream', () => ({ openEventStream: vi.fn(() => ({ close: vi.fn() })) }))
 
 function jsonResponse(body: unknown): Response {
   return {
@@ -65,8 +56,6 @@ beforeEach(() => {
   authenticated = true
   vi.clearAllMocks()
   window.localStorage.clear()
-  MockEventSource.instances = []
-  vi.stubGlobal('EventSource', MockEventSource)
 
   vi.stubGlobal(
     'fetch',
@@ -137,8 +126,8 @@ describe('Chat SWE mode', () => {
       expect(api.sweAct).toHaveBeenCalledWith('sess-1', { kind: 'cmd_run', command: 'pytest -q' })
     })
     expect(api.sweEventsUrl).toHaveBeenCalledWith('sess-1')
-    expect(MockEventSource.instances).toHaveLength(1)
-    expect(MockEventSource.instances[0].url).toBe('/api/runtime/sessions/sess-1/events')
+    expect(openEventStream).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(openEventStream).mock.calls[0][0]).toBe('/api/runtime/sessions/sess-1/events')
 
     // The session badge and stop control should now be visible.
     await waitFor(() => {

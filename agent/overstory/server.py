@@ -46,12 +46,15 @@ from .api_extensions import (
 from .apps import build_apps_router, default_apps
 from .browser_control import BrowserControlPort, build_browser_control_router
 from .contact_delivery import ContactDeliveryPort, build_contact_router
+from .local_page import LocalEntry, LocalPageMiddleware
 from .observability import (
     CORRELATION_RESPONSE_HEADER,
     configure_logging,
     current_correlation_id,
     new_error_id,
 )
+from .page_sessions import HostSessions, PageSessions
+from .people import People, PersonOf, PersonRefused, actor_of
 from .public_shell import PublicShell, public_shell_of
 
 logger = logging.getLogger(__name__)
@@ -302,6 +305,14 @@ _PUBLIC_LIVENESS_PATHS = frozenset(
 # `/api/chats` entry in `_ADMIN_ROUTE_PREFIXES` so sending a message still
 # only requires `kg:write`, exactly as `/api/chat` did before the move.
 _CHAT_MESSAGES_PATH = '/api/chats/messages'
+#: What these paths do is decided by arbora for each operation. The gate here asks only
+#: for a signed-in person and, for everything that is not a plain read, the own origin.
+_ARBORA_DECIDES_PREFIX = '/api/v1/'
+_SIGNED_IN = 'signed-in'
+_OLD_HOST = (
+    'Your sign-in does not name this right, and the installed arbora does not tell the '
+    'web interface what you may do. Update arbora.'
+)
 _SECURITY_RESPONSE_HEADERS = (
     (b'referrer-policy', b'no-referrer'),
     (b'x-content-type-options', b'nosniff'),
@@ -1231,6 +1242,7 @@ async def _deny_authorization(
     required: str,
     ws_denial: dict[str, Any],
     denial_fields: dict[str, Any] | None = None,
+    message: str = '',
 ) -> None:
     """Log an authorization denial on both channels, then answer 403.
 
@@ -1254,15 +1266,38 @@ async def _deny_authorization(
         _log_ws_denial(scope, **ws_denial)
         await send({'type': 'websocket.close', 'code': 4403})
         return
-    await _send_json_response(send, status=403, body=_FORBIDDEN_BODY)
+    body = _FORBIDDEN_BODY
+    if message:
+        body = json.dumps({**json.loads(_FORBIDDEN_BODY), 'message': message}).encode()
+    await _send_json_response(send, status=403, body=body)
 
 
 class WebUIAuthorizationMiddleware:
     """Require graph scopes for every authenticated HTTP/websocket route."""
 
-    def __init__(self, app: Any, *, anonymous_policy: Any = None) -> None:
+    def __init__(
+        self, app: Any, *, anonymous_policy: Any = None, rights_from_token: bool = True
+    ) -> None:
         self.app = app
         self.anonymous_policy = anonymous_policy
+        self.rights_from_token = rights_from_token
+
+    def _missing_right(self, path: str) -> str:
+        """The reason that only an older arbora leaves open."""
+
+        composed = path.startswith(_ARBORA_DECIDES_PREFIX)
+        return _OLD_HOST if self.rights_from_token and composed else ''
+
+    def _arbora_decides(self, path: str) -> bool:
+        """Whether arbora itself authorizes what this path does, for this very person.
+
+        Only with a host that says who the person is. With an older one the rights in
+        the token stay the floor for these paths too.
+        """
+
+        return not self.rights_from_token and (
+            path == _CHAT_MESSAGES_PATH or path.startswith(_ARBORA_DECIDES_PREFIX)
+        )
 
     @staticmethod
     def _is_admin_route(path: str) -> bool:
@@ -1378,12 +1413,15 @@ class WebUIAuthorizationMiddleware:
         )
 
     @staticmethod
-    def _origin_sensitive(scope_type: str, required: str, path: str) -> bool:
+    def _origin_sensitive(
+        scope_type: str, required: str, path: str, method: str
+    ) -> bool:
         """Whether CSRF origin checking applies: every websocket, every write."""
 
         return (
             scope_type == 'websocket'
-            or required not in {'kg:read', 'approvals:read'}
+            or (required == _SIGNED_IN and method not in _SAFE_METHODS)
+            or required not in {_SIGNED_IN, 'kg:read', 'approvals:read'}
             or path in _EFFECT_CHECKED_POST_PATHS
         )
 
@@ -1501,10 +1539,14 @@ class WebUIAuthorizationMiddleware:
         from .host import current_grant as current_session
 
         path, method = _request_route(scope)
-        required = self._required_scope(scope_type=scope_type, path=path, method=method)
+        required = (
+            _SIGNED_IN
+            if scope_type == 'http' and self._arbora_decides(path)
+            else self._required_scope(scope_type=scope_type, path=path, method=method)
+        )
 
         if self._origin_sensitive(
-            scope_type, required, path
+            scope_type, required, path, method
         ) and not self._origin_allowed(scope):
             await _deny_authorization(
                 scope,
@@ -1528,13 +1570,18 @@ class WebUIAuthorizationMiddleware:
 
         session = current_session()
         scopes = session.scopes if session is not None else frozenset()
-        if required not in scopes:
+        if required == _SIGNED_IN:
+            admitted = session is not None and session.actor.authenticated
+        else:
+            admitted = required in scopes
+        if not admitted:
             await _deny_authorization(
                 scope,
                 send,
                 reason='kg_scope_missing',
                 session=session,
                 required=required,
+                message=self._missing_right(path),
                 ws_denial={
                     'reason': 'scope-missing',
                     'required': required,
@@ -1782,12 +1829,15 @@ def _configure_served_boundary(
     listener_host: str | None,
     session_boundary: 'SessionBoundary | None' = None,
     auth_mode: str | None = None,
+    *,
+    proven_requests: bool = False,
 ) -> str:
     """Resolve the bind host and fail closed for incomplete served identity.
 
     Protected listeners require a complete JWT verifier or qualified host
-    session boundary. Explicit operator no-auth is loopback-only, rejects
-    configured identity, and never manufactures a verified request actor.
+    session boundary. Explicit operator no-auth is loopback-only unless the host
+    checks a secret on every request (``proven_requests``). It rejects configured
+    identity, and never manufactures a verified request actor.
     """
 
     from .host import config
@@ -1806,6 +1856,7 @@ def _configure_served_boundary(
         has_boundary=session_boundary is not None,
         boundary_mode=getattr(session_boundary, 'identity_mode', None),
         has_browser_sso=load_settings() is not None,
+        proven_requests=proven_requests,
     )
     if mode is AuthMode.NONE:
         return host
@@ -1990,8 +2041,13 @@ def _ensure_actor_identity_middleware(
     app: FastAPI,
     *,
     mint_graph_session: Any,
+    people: People | None = None,
+    local_entry: LocalEntry | None = None,
 ) -> None:
     """Install the server-minted identity boundary exactly once, app-wide.
+
+    With ``local_entry`` there is no token: the host says for each request whether it
+    comes from the page of the one local person.
 
     The shared middleware owns the **unauthenticated** decision for HTTP —
     which paths are exempt (``UNAUTHENTICATED_PATHS``), and every 401 shape —
@@ -2022,11 +2078,15 @@ def _ensure_actor_identity_middleware(
 
         from .host import config, parse_bearer_authorization
 
+        if local_entry is not None:
+            return actor_of(await local_entry.person(scope))
         try:
             token = parse_bearer_authorization(_authorization_header_values(scope))
         except PermissionError:
             return None
 
+        if people is not None:
+            return await people.actor(token) if token else None
         prevalidated = _prevalidated_jwt_claims(scope)
         if prevalidated is not None:
             # An outer HTTP authentication boundary already verified this
@@ -2064,6 +2124,9 @@ def _ensure_actor_identity_middleware(
             if scope_type != 'websocket':
                 await self.app(scope, receive, send)
                 return
+            if local_entry is not None:
+                await self._serve_local_websocket(scope, receive, send, local_entry)
+                return
             await self._serve_websocket(
                 scope,
                 receive,
@@ -2094,7 +2157,11 @@ def _ensure_actor_identity_middleware(
                     body=b'{"detail":"Authentication required"}',
                 )
                 return
-            actor = await _authenticated_http_actor(scope)
+            try:
+                actor = await _authenticated_http_actor(scope)
+            except PersonRefused as refused:
+                await self._refuse_person(refused, scope, receive, send)
+                return
             if actor is None:
                 shell = public_shell_of(scope)
                 if shell is not None and shell.admits(scope):
@@ -2106,6 +2173,43 @@ def _ensure_actor_identity_middleware(
                 await super().__call__(scope, receive, send)
                 return
             await self._serve_authenticated_http(actor, scope, receive, send)
+
+        async def _refuse_person(
+            self, refused: PersonRefused, scope: Any, receive: Any, send: Any
+        ) -> None:
+            """Say why; the page itself still loads, so that it can show the reason."""
+
+            shell = public_shell_of(scope)
+            if shell is not None and shell.admits(scope):
+                await _serve_public_shell(self.app, scope, receive, send)
+                return
+            if str(scope.get('path') or '') in _PUBLIC_LIVENESS_PATHS:
+                await super().__call__(scope, receive, send)
+                return
+            _log_denial(scope, event='authentication', reason=refused.code)
+            await _send_json(
+                send,
+                refused.status,
+                {'detail': refused.sentence, 'code': refused.code},
+            )
+
+        async def _serve_local_websocket(
+            self, scope: Any, receive: Any, send: Any, entry: LocalEntry
+        ) -> None:
+            try:
+                actor = actor_of(await entry.person(scope))
+                session = mint_graph_session(actor)
+            except PermissionError as refused:
+                _log_ws_denial(
+                    scope,
+                    reason='local-page-required',
+                    error_type=type(refused).__name__,
+                )
+                await send({'type': 'websocket.close', 'code': 4401})
+                return
+            await self._serve_bound_websocket(
+                scope, receive, send, actor=actor, session=session
+            )
 
         async def _serve_websocket(
             self,
@@ -2153,11 +2257,12 @@ def _ensure_actor_identity_middleware(
                 return
 
             try:
-                actor = (
-                    actor_from_claims(prevalidated)
-                    if prevalidated is not None
-                    else await actor_from_bearer_token(token)
-                )
+                if people is not None:
+                    actor = await people.actor(token)
+                elif prevalidated is not None:
+                    actor = actor_from_claims(prevalidated)
+                else:
+                    actor = await actor_from_bearer_token(token)
                 session = mint_graph_session(actor)
             except Exception as exc:  # noqa: BLE001 - any credential failure is denied
                 _log_ws_denial(
@@ -2268,7 +2373,7 @@ def _ensure_actor_identity_middleware(
 
 
 def _ensure_authorization_middleware(
-    app: FastAPI, *, anonymous_policy: Any = None
+    app: FastAPI, *, anonymous_policy: Any = None, rights_from_token: bool = True
 ) -> None:
     """Install route-wide scope enforcement inside the identity middleware."""
 
@@ -2277,7 +2382,9 @@ def _ensure_authorization_middleware(
         for middleware in app.user_middleware
     ):
         app.add_middleware(
-            WebUIAuthorizationMiddleware, anonymous_policy=anonymous_policy
+            WebUIAuthorizationMiddleware,
+            anonymous_policy=anonymous_policy,
+            rights_from_token=rights_from_token,
         )
 
 
@@ -2287,6 +2394,8 @@ def _ensure_browser_sso_middleware(
     browser_control: BrowserControlPort | None,
     mint_graph_session: Any,
     session_boundary: 'SessionBoundary | None' = None,
+    people: People | None = None,
+    sessions: PageSessions | None = None,
 ) -> None:
     """Install the browser authorization-code boundary outside the identity gate.
 
@@ -2329,6 +2438,8 @@ def _ensure_browser_sso_middleware(
         settings=settings,
         browser_control=browser_control,
         mint_graph_session=mint_graph_session,
+        people=people,
+        sessions=sessions,
     )
     logger.info(
         'Overstory browser SSO active: authorization-code + PKCE against %s '
@@ -2660,6 +2771,9 @@ def create_agent_web_app(
     auth_mode: str | None = None,
     anonymous_read_routes: frozenset[str] = frozenset(),
     local_browser_boundary: Any = None,
+    person_of: PersonOf | None = None,
+    host_sessions: HostSessions | None = None,
+    local_entry: LocalEntry | None = None,
 ) -> FastAPI:
     """Create the agent-web FastAPI application.
 
@@ -2691,7 +2805,8 @@ def create_agent_web_app(
             Accepted only in explicit none mode, on its one fixed WebSocket path.
             It establishes no authenticated identity or operation authority.
         auth_mode: Explicit operator identity mode. The default is protected;
-            none is loopback-only and never an authentication-error fallback.
+            none is loopback-only without a ``local_entry``, and never an
+            authentication-error fallback.
         anonymous_read_routes: Exact host-selected read paths for the partial
             anonymous policy. Empty by default; direct workspace/configuration,
             admin, writes and attended controls still refuse.
@@ -2700,6 +2815,14 @@ def create_agent_web_app(
             ``/auth/*`` and presents every admitted request to the WebUI's
             identity gate as a verified bearer. Mutually exclusive with the
             ``WEBUI_OIDC_*`` single-client browser SSO.
+        person_of: Arbora's answer to who the bearer of a token is and what they may do
+            now. Without it the rights in the verified token count, and a refusal says
+            that a newer arbora is needed.
+        host_sessions: Arbora's sessions behind the signed-in browsers. With them a sign-out
+            ends the session itself, so a copy of its cookie opens nothing.
+        local_entry: The host's answer to who asks in explicit none mode. Each request
+            to an API then needs the secret of the local page; the page itself loads
+            without it. Without this port none mode serves anonymous readers.
 
     Returns:
         A fully configured FastAPI application instance.
@@ -2714,7 +2837,7 @@ def create_agent_web_app(
     if anonymous_read_routes and mode is not AuthMode.NONE:
         raise RuntimeError('Anonymous policy requires explicit no-auth mode')
     resolved_listener_host = _configure_served_boundary(
-        listener_host, session_boundary, mode
+        listener_host, session_boundary, mode, proven_requests=local_entry is not None
     )
     content_security_policy, mint_graph_session, security_contract = (
         _startup_security_contract(
@@ -2724,6 +2847,14 @@ def create_agent_web_app(
     )
     security_contract['auth_mode'] = mode.value
     security_contract['unsecured'] = mode is AuthMode.NONE
+    if local_entry is not None and mode is not AuthMode.NONE:
+        raise RuntimeError('A local entry requires explicit no-auth mode')
+    people = People(person_of) if person_of is not None else None
+    if people is None and application_composer is not None:
+        logger.info(
+            'The host does not say what a person may do: the rights in the verified '
+            'token count. A newer arbora answers this question itself'
+        )
     set_workspace_helpers(workspace_helpers)
 
     default_models = _default_provider_models()
@@ -2969,24 +3100,39 @@ def create_agent_web_app(
     # injected Arbora routes and standalone WebUI routes share the same
     # authenticated actor/session boundary.
     _ensure_authorization_middleware(
-        app, anonymous_policy=anonymous_policy if mode is AuthMode.NONE else None
+        app,
+        anonymous_policy=(
+            anonymous_policy if mode is AuthMode.NONE and local_entry is None else None
+        ),
+        rights_from_token=people is None and local_entry is None,
     )
     if mode is AuthMode.NONE:
-        app.add_middleware(NoAuthSessionMiddleware)
+        if local_entry is None:
+            app.add_middleware(NoAuthSessionMiddleware)
+        else:
+            _ensure_actor_identity_middleware(
+                app, mint_graph_session=mint_graph_session, local_entry=local_entry
+            )
+            app.add_middleware(LocalPageMiddleware, entry=local_entry)
         if local_browser_boundary is not None:
             from .local_browser_boundary import LocalBrowserBoundaryMiddleware
 
             app.add_middleware(
                 LocalBrowserBoundaryMiddleware, boundary=local_browser_boundary
             )
-        app.add_middleware(ExplicitAnonymousMiddleware)
+        if local_entry is None:
+            app.add_middleware(ExplicitAnonymousMiddleware)
     else:
-        _ensure_actor_identity_middleware(app, mint_graph_session=mint_graph_session)
+        _ensure_actor_identity_middleware(
+            app, mint_graph_session=mint_graph_session, people=people
+        )
         _ensure_browser_sso_middleware(
             app,
             browser_control=browser_control,
             mint_graph_session=mint_graph_session,
             session_boundary=session_boundary,
+            people=people,
+            sessions=PageSessions(host_sessions) if host_sessions else None,
         )
     _ensure_security_headers_middleware(
         app,

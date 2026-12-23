@@ -24,6 +24,23 @@ import {
   mockGraphRelationships,
 } from './fixtures'
 
+// A stand-in for an arbora answer must be one arbora could give. A departure is refused
+// where a malformed answer is, so every test that relies on it fails.
+vi.mock('@/lib/api-validation', async (original) => {
+  const actual = await original<typeof import('@/lib/api-validation')>()
+  const { departureCheck } = await import('./arbora-answers/conformance')
+  const departsFromArbora = departureCheck({
+    openapi: (await import('@/lib/arbora-api/generated/openapi.json')).default,
+    recorded: (await import('./arbora-answers/recorded.json')).default,
+  })
+  const validateShape: typeof actual.validateShape = (schema, raw, endpoint) => {
+    const departure = departsFromArbora(endpoint, raw)
+    if (departure) throw new Error(`Stand-in departs from arbora: ${departure}`)
+    return actual.validateShape(schema, raw, endpoint)
+  }
+  return { ...actual, validateShape }
+})
+
 // Cleanup after each test
 afterEach(() => {
   cleanup()

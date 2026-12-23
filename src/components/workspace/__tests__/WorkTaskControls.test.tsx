@@ -54,7 +54,7 @@ function setup(trusted = true) {
   cancellation.activate()
   const props = {
     taskId: 'task-a',
-    taskState: 'working',
+    taskState: 'active',
     context: 'work-a',
     refreshing: false,
     onRefresh: vi.fn(),
@@ -142,7 +142,7 @@ describe('Work task lifecycle', () => {
     cancellation.activate()
     const props = {
       taskId: 'task-a',
-      taskState: 'working',
+      taskState: 'active',
       context: 'work-a',
       refreshing: false,
       onRefresh: vi.fn(),
@@ -195,7 +195,7 @@ describe('Work task lifecycle', () => {
   })
   it('does not offer cancellation for terminal or unknown states', () => {
     const { props, rerender } = setup()
-    for (const taskState of ['completed', 'failed', 'cancelled', 'unrecognized']) {
+    for (const taskState of ['done', 'failed', 'unrecognized']) {
       rerender(<WorkTaskControls {...props} taskState={taskState} />)
       expect(screen.getByRole('button', { name: 'Cancel task…' })).toBeDisabled()
       expect(state.tools).toEqual([])

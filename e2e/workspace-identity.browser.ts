@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { type Locator, type Page } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 
 for (const theme of ['light', 'dark', 'glass']) {
   test(`Arbora shell identity and contrast in ${theme}`, async ({ page }, info) => {

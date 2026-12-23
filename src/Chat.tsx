@@ -44,6 +44,7 @@ import { ApprovalCard, type ApprovalCardProps } from '@/components/ApprovalCard'
 import { useChat, type UIMessage } from '@ai-sdk/react'
 import type { UIDataTypes, UIMessagePart, UITools } from 'ai'
 import { ReceiptChatTransport } from '@/lib/chat-transport'
+import { openEventStream, type EventStream } from '@/lib/event-stream'
 import {
   useEffect,
   useLayoutEffect,
@@ -1109,7 +1110,7 @@ const OwnedChat = ({
   const [sweSessionId, setSweSessionId] = useState<string | null>(null)
   const [sweBackend, setSweBackend] = useState('')
   const [sweBusy, setSweBusy] = useState(false)
-  const sweEventSourceRef = useRef<EventSource | null>(null)
+  const sweEventSourceRef = useRef<EventStream | null>(null)
 
   const [conversationId, setConversationId] = useConversationIdFromUrl()
   const userKey = ownerKey
@@ -1275,11 +1276,10 @@ const OwnedChat = ({
         setSweSessionId(sid)
         setSweBackend(res.backend)
 
-        const es = new EventSource(api.sweEventsUrl(sid))
-        es.onmessage = (evt) => {
+        const onEvent = (data: string) => {
           if (!conversationLifetime.active) return
           try {
-            const parsed = JSON.parse(evt.data as string) as SweStreamEvent
+            const parsed = JSON.parse(data) as SweStreamEvent
             const assistantMsg: UIMessage = {
               id: nanoid(),
               role: 'assistant',
@@ -1290,7 +1290,7 @@ const OwnedChat = ({
             /* ignore malformed SSE frames */
           }
         }
-        sweEventSourceRef.current = es
+        sweEventSourceRef.current = openEventStream(api.sweEventsUrl(sid), onEvent, () => undefined)
       }
 
       if (!conversationLifetime.active) return

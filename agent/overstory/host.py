@@ -155,6 +155,12 @@ class ActorContext:
     authenticated: bool = False
     credential_expires_at: int | None = None
     credential: str | None = field(default=None, repr=False, compare=False)
+    #: The provider's name for a person whom arbora calls by its own id.
+    subject: str = ''
+
+    @property
+    def provider_subject(self) -> str:
+        return self.subject or self.actor_id
 
     def ensure_credential_current(self) -> None:
         if self.credential_expires_at is None:
@@ -242,7 +248,9 @@ def grant_for(actor: ActorContext) -> RequestGrant:
     if not actor.tenant_id:
         raise PermissionError('A verified tenant claim is required')
     actor.ensure_credential_current()
-    if actor.actor_id in _admin_principal_ids() and 'kg:admin' not in actor.roles:
+    # Where arbora answered who the person is, its answer is the whole answer.
+    listed = not actor.subject and actor.actor_id in _admin_principal_ids()
+    if listed and 'kg:admin' not in actor.roles:
         actor = ActorContext(
             actor_id=actor.actor_id,
             tenant_id=actor.tenant_id,
@@ -571,6 +579,7 @@ class HttpOperationTransport:
         headers = {'Accept': 'application/json'}
         if idempotency_key:
             headers['Idempotency-Key'] = idempotency_key
+            headers['X-Request-Id'] = idempotency_key
         if plan_ref:
             headers['Arbora-Plan-Ref'] = plan_ref
         if self._credential:

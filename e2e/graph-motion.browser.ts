@@ -7,7 +7,8 @@
 // and 50,000 node reports from the reference device, and report_records_the_five_measures runs 2,000 nodes.
 // Offline browser tests with a synthetic fixture engine at the network layer. The served acceptance of
 // these rows (real host, real Arbora, real engine) waits for eg.graph.GetNeighborhood to be served.
-import { expect, test, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 import { CLASSES, hubFixture, openGraph, serveFixture } from './fixtures/graph-fixture'
 
 interface Probe {
@@ -17,7 +18,11 @@ interface Probe {
   select: (id: string) => void
   collapse: (id: string) => void
   class: (id: string) => string | null
-  overlay: () => { colors: Record<string, string> | null; rings: Record<string, string> | null; pathProgress: number[] | null }
+  overlay: () => {
+    colors: Record<string, string> | null
+    rings: Record<string, string> | null
+    pathProgress: number[] | null
+  }
   pathEnd: (id: string) => void
 }
 type Positions = Record<string, { x: number; y: number; size: number; alpha: number }>
@@ -75,7 +80,9 @@ test.describe('animated graph exploration', () => {
     await serveFixture(page, engine)
     await openGraph(page)
     await waitReady(page, 4)
-    const before = await page.evaluate(() => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.ids().sort())
+    const before = await page.evaluate(() =>
+      (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.ids().sort(),
+    )
 
     await page.evaluate(() => {
       ;(window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.select('hub')
@@ -97,7 +104,9 @@ test.describe('animated graph exploration', () => {
     const firstVisible = (id: string) => grownFrames.findIndex((f) => (f.positions[id]?.alpha ?? 0) > 0.05)
     expect(firstVisible('nb24')).toBeGreaterThan(firstVisible('nb0'))
 
-    const after = await page.evaluate(() => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.ids())
+    const after = await page.evaluate(() =>
+      (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.ids(),
+    )
     expect(after).toHaveLength(4 + 25)
     // The badge shows the hidden count the engine reported.
     await expect(page.getByTestId('graph-live-region')).toHaveText('Expanded Hub: 25 added, 175 hidden')
@@ -108,10 +117,22 @@ test.describe('animated graph exploration', () => {
     const expand = (await metrics(page)).filter((m) => m.kind === 'expand')
     expect(expand.length).toBeGreaterThan(0)
     expect(expand[0].frames).toBeGreaterThan(2)
-    console.log('FRAME-TIMING', JSON.stringify({ browserFrames: frameMs.length, browserP95FrameMs: p95, controllerMetrics: expand }))
+    console.log(
+      'FRAME-TIMING',
+      JSON.stringify({ browserFrames: frameMs.length, browserP95FrameMs: p95, controllerMetrics: expand }),
+    )
     await info.attach('frame-timing-expand.json', {
       contentType: 'application/json',
-      body: JSON.stringify({ browserFrames: frameMs.length, browserP95FrameMs: p95, controllerMetrics: expand, device: 'headless chromium, software GL, no reference device' }, null, 2),
+      body: JSON.stringify(
+        {
+          browserFrames: frameMs.length,
+          browserP95FrameMs: p95,
+          controllerMetrics: expand,
+          device: 'headless chromium, software GL, no reference device',
+        },
+        null,
+        2,
+      ),
     })
 
     await page.getByTestId('graph-collapse').click()
@@ -119,7 +140,9 @@ test.describe('animated graph exploration', () => {
       const probe = (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe
       return probe.ids().length === 4 && !probe.running()
     })
-    const restored = await page.evaluate(() => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.ids().sort())
+    const restored = await page.evaluate(() =>
+      (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.ids().sort(),
+    )
     expect(restored).toEqual(before)
   })
 
@@ -130,10 +153,16 @@ test.describe('animated graph exploration', () => {
     await page.evaluate(() => {
       ;(window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.select('hub')
     })
-    await page.waitForFunction(() => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.ids().length === 29)
+    await page.waitForFunction(
+      () => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.ids().length === 29,
+    )
     await page.waitForTimeout(120)
     const jump = await page.evaluate(async () => {
-      const probe = (window as unknown as { __overstoryGraphProbe: Probe & { graphPositions: () => Record<string, { x: number; y: number }> } }).__overstoryGraphProbe
+      const probe = (
+        window as unknown as {
+          __overstoryGraphProbe: Probe & { graphPositions: () => Record<string, { x: number; y: number }> }
+        }
+      ).__overstoryGraphProbe
       const next = () => new Promise((r) => requestAnimationFrame(r))
       await next()
       const f0 = probe.graphPositions()
@@ -165,10 +194,16 @@ test.describe('animated graph exploration', () => {
       ;(window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.select('hub')
     })
     await expect(page.getByTestId('graph-live-region')).toHaveText('Expanded Hub: 25 added, 175 hidden')
-    await page.waitForFunction(() => ((window as unknown as { __graphMotionMetrics?: Metric[] }).__graphMotionMetrics ?? []).some((m) => m.kind === 'expand'))
+    await page.waitForFunction(() =>
+      ((window as unknown as { __graphMotionMetrics?: Metric[] }).__graphMotionMetrics ?? []).some(
+        (m) => m.kind === 'expand',
+      ),
+    )
     const expand = (await metrics(page)).filter((m) => m.kind === 'expand')
     expect(expand.at(-1)?.frames).toBe(1)
-    const positions = await page.evaluate(() => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.positions())
+    const positions = await page.evaluate(() =>
+      (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.positions(),
+    )
     expect(positions.nb3.alpha).toBe(1)
     expect(positions.nb3.size).toBeGreaterThan(5)
     await context.close()
@@ -192,9 +227,13 @@ test.describe('animated graph exploration', () => {
     const legend = page.getByTestId('graph-legend')
     await expect(legend.getByRole('button', { name: 'Person, 1 node, shown' })).toBeVisible()
     await legend.getByRole('button', { name: /^Org, 1 node, shown/ }).click()
-    await page.waitForFunction(() => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.positions().org.alpha < 0.05)
+    await page.waitForFunction(
+      () => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.positions().org.alpha < 0.05,
+    )
     await legend.getByRole('button', { name: /^Org, 1 node, hidden/ }).click({ modifiers: ['Alt'] })
-    await page.waitForFunction(() => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.positions().hub.alpha < 0.05)
+    await page.waitForFunction(
+      () => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.positions().hub.alpha < 0.05,
+    )
     await expect(page.getByTestId('graph-classes-notice')).toHaveCount(0)
 
     // With the schema operation denied the view says so and colors by type.
@@ -209,9 +248,18 @@ test.describe('animated graph exploration', () => {
   test('each_overlay_matches_the_engine_answer', async ({ page }) => {
     const answers = {
       community: { communities: { hub: 0, emp: 0, org: 1, place: 1 } },
-      scores: [['hub', 0.5], ['emp', 0.1], ['org', 0.3], ['place', 0.1]],
+      scores: [
+        ['hub', 0.5],
+        ['emp', 0.1],
+        ['org', 0.3],
+        ['place', 0.1],
+      ],
       path: { path: ['hub', 'org', 'place'] },
-      shape: [{ id: 'hub', verdict: 'pass' }, { id: 'org', verdict: 'warn' }, { id: 'place', verdict: 'fail' }],
+      shape: [
+        { id: 'hub', verdict: 'pass' },
+        { id: 'org', verdict: 'warn' },
+        { id: 'place', verdict: 'fail' },
+      ],
     }
     await serveFixture(page, {
       ...engine,
@@ -229,7 +277,9 @@ test.describe('animated graph exploration', () => {
     await openOverlays(page)
     await page.getByTestId('graph-overlay-community').click()
     await expect(page.getByTestId('graph-overlay-community')).toHaveAttribute('aria-pressed', 'true')
-    const colors = await page.evaluate(() => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.overlay().colors)
+    const colors = await page.evaluate(
+      () => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.overlay().colors,
+    )
     expect(colors?.hub).toBe(colors?.emp)
     expect(colors?.org).toBe(colors?.place)
     expect(colors?.hub).not.toBe(colors?.org)
@@ -237,12 +287,16 @@ test.describe('animated graph exploration', () => {
 
     await page.getByTestId('graph-overlay-centrality').click()
     await expect(page.getByTestId('graph-overlay-centrality')).toHaveAttribute('aria-pressed', 'true')
-    const steps = await page.evaluate(() => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.overlay().colors)
+    const steps = await page.evaluate(
+      () => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.overlay().colors,
+    )
     expect(steps?.hub).not.toBe(steps?.emp)
 
     await page.getByTestId('graph-overlay-shape').click()
     await expect(page.getByTestId('graph-overlay-shape')).toHaveAttribute('aria-pressed', 'true')
-    const rings = await page.evaluate(() => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.overlay().rings)
+    const rings = await page.evaluate(
+      () => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.overlay().rings,
+    )
     expect(rings).toEqual({ hub: 'pass', org: 'warn', place: 'fail' })
 
     // The path reveals one edge after another across frames.
@@ -281,26 +335,46 @@ test.describe('animated graph exploration', () => {
     await openOverlays(page)
     await page.getByTestId('graph-overlay-community').click()
     await expect(page.getByTestId('graph-overlay-community-reason')).toHaveText('Refused: FORBIDDEN')
-    expect(await page.evaluate(() => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.overlay().colors)).toBeNull()
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.overlay().colors,
+      ),
+    ).toBeNull()
   })
 
   test('report_records_the_five_measures', async ({ page }, info) => {
     const n = 2000
-    const nodes = Array.from({ length: n }, (_, i) => ({ id: `s${String(i)}`, type: ['Person', 'Org', 'Place'][i % 3] }))
+    const nodes = Array.from({ length: n }, (_, i) => ({
+      id: `s${String(i)}`,
+      type: ['Person', 'Org', 'Place'][i % 3],
+    }))
     const edges = Array.from({ length: n * 3 }, (_, i) => ({
       source: `s${String(i % n)}`,
       target: `s${String((i * 7 + 13) % n)}`,
       type: `r${String(i % 5)}`,
     }))
-    await serveFixture(page, { nodes, edges, totalNodes: n, ops: { 'eg.reasoning.GraphSchemaClasses': () => CLASSES } })
+    await serveFixture(page, {
+      nodes,
+      edges,
+      totalNodes: n,
+      ops: { 'eg.reasoning.GraphSchemaClasses': () => CLASSES },
+    })
     const start = Date.now()
     await openGraph(page)
-    await page.waitForFunction(() => {
-      const probe = (window as unknown as { __overstoryGraphProbe?: Probe }).__overstoryGraphProbe
-      return !!probe && probe.ids().length > 0
-    }, undefined, { timeout: 60_000 })
+    await page.waitForFunction(
+      () => {
+        const probe = (window as unknown as { __overstoryGraphProbe?: Probe }).__overstoryGraphProbe
+        return !!probe && probe.ids().length > 0
+      },
+      undefined,
+      { timeout: 60_000 },
+    )
     const firstPaintMs = Date.now() - start
-    await page.waitForFunction(() => !(window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.running(), undefined, { timeout: 60_000 })
+    await page.waitForFunction(
+      () => !(window as unknown as { __overstoryGraphProbe: Probe }).__overstoryGraphProbe.running(),
+      undefined,
+      { timeout: 60_000 },
+    )
     const settleMs = Date.now() - start
     // Pan and zoom frame times.
     await page.mouse.move(400, 300)
@@ -315,7 +389,9 @@ test.describe('animated graph exploration', () => {
       return out
     })
     const sorted = [...frameMs].sort((a, b) => a - b)
-    const heap = await page.evaluate(() => (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? null)
+    const heap = await page.evaluate(
+      () => (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? null,
+    )
     const report = {
       fixture: { nodes: n, edges: n * 3 },
       firstPaintMs,

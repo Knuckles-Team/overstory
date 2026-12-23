@@ -291,13 +291,15 @@ export const ROUTES: readonly RouteDef[] = [
   {
     id: 'control-plane.sessions',
     path: '/sessions',
+    // arbora serves agent tasks, not sessions with a title, model or turn count.
+    redirects: [{ routeId: 'workspace.work-proof' }],
     label: 'Active Sessions',
     section: 'control-plane',
-    blurb: "See every agent session that's running or has run, and jump back into one.",
+    blurb: 'Open your agent tasks in Work.',
     icon: Terminal,
     minRole: 'user',
     mobile: 'adapted',
-    actions: [{ id: 'control-plane.sessions.reload', role: 'button', name: 'Reload' }],
+    actions: [],
     element: lazy(() => import('@/components/views/SessionsView')),
   },
   {

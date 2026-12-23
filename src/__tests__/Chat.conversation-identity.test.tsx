@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event'
 import Chat from '@/Chat'
 import ChatPanel from '@/components/ChatPanel'
 import { PageContextProvider } from '@/lib/page-context'
+import * as eventStreams from '@/lib/event-stream'
 import { api } from '@/lib/api'
 import { renderWithProviders } from '@/__tests__/fixtures'
 import { conversationOwnerKey } from '@/lib/chat-store'
@@ -380,8 +381,7 @@ it.each(retirements)('does not continue pending SWE creation after %s', async (_
       }),
   )
   const actSpy = vi.spyOn(api, 'sweAct').mockResolvedValue({ ok: true })
-  const eventSource = vi.fn()
-  vi.stubGlobal('EventSource', eventSource)
+  const eventStream = vi.spyOn(eventStreams, 'openEventStream')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const app = () => (
     <QueryClientProvider client={client}>
@@ -401,7 +401,7 @@ it.each(retirements)('does not continue pending SWE creation after %s', async (_
     finishCreate()
     await Promise.resolve()
   })
-  expect(eventSource).not.toHaveBeenCalled()
+  expect(eventStream).not.toHaveBeenCalled()
   expect(actSpy).not.toHaveBeenCalled()
 })
 

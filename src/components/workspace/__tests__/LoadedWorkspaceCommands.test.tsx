@@ -38,8 +38,8 @@ vi.mock('@/lib/webmcp/provider', () => ({
 vi.mock('@/lib/work-workspace', async (original) => ({
   ...(await original<object>()),
   workApi: {
-    listTasks: vi.fn(async () => [{ id: 'task-a' }]),
-    getTask: vi.fn(async () => ({ id: 'task-a' })),
+    listTasks: vi.fn(async () => [(await import('./work-task')).workTask({ id: 'task-a' })]),
+    getTask: vi.fn(async () => (await import('./work-task')).workTask({ id: 'task-a' })),
     listRuns: vi.fn(async () => ({ ok: true, data: { result: [{ id: 'trace-a', name: 'Recorded trace' }] } })),
     getRun: vi.fn(async () => ({
       ok: true,

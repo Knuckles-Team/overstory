@@ -1,6 +1,6 @@
 // spec: OVERSTORY-APPS-R049.1.3
-import { test, expect } from '@playwright/test'
-import { operation, taskPage, refusal, taskReadFixture } from './fixtures/work-task-operations'
+import { test, expect } from './fixtures/checked-test'
+import { operation, taskPage, taskRecord, refusal, taskReadFixture } from './fixtures/work-task-operations'
 
 for (const viewport of [
   { width: 320, height: 740 },
@@ -10,7 +10,7 @@ for (const viewport of [
     page,
   }) => {
     let cancellations = 0
-    let taskState = 'working'
+    let taskState = 'active'
     let release!: () => void
     const pending = new Promise<void>((resolve) => {
       release = resolve
@@ -33,14 +33,14 @@ for (const viewport of [
       if (path === '/api/enhanced/models') return route.fulfill({ json: { models: [], default_id: '' } })
       if (path === '/api/chats') return route.fulfill({ json: [] })
       if (path === '/api/v1/ops/agents.tasks.list')
-        return route.fulfill({ json: taskPage([{ id: 'task-a', status: { state: taskState } }]) })
+        return route.fulfill({ json: taskPage([taskRecord('task-a', { state: taskState })]) })
       if (path === '/api/v1/ops/agents.tasks.get')
-        return route.fulfill({ json: operation({ id: 'task-a', status: { state: taskState } }) })
+        return route.fulfill({ json: operation(taskRecord('task-a', { state: taskState })) })
       if (path === '/api/enhanced/sessions/task-a/cancel') {
         expect(route.request().method()).toBe('POST')
         cancellations++
         await pending
-        taskState = 'completed'
+        taskState = 'done'
         return route.fulfill({ json: { status: 'cancelled', task: { id: 'task-a' } } })
       }
       return route.fulfill({ status: 501, json: { detail: 'Unavailable in this task fixture' } })
@@ -50,7 +50,7 @@ for (const viewport of [
     })
     await page.setViewportSize(viewport)
     await page.goto('/workspace/work?task=task-a')
-    await expect(page.getByText('Status: working', { exact: true })).toBeVisible()
+    await expect(page.getByText('Status: Active', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Cancel task…' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('Task: task-a')
@@ -64,9 +64,9 @@ for (const viewport of [
     await expect(page.getByRole('region', { name: 'Task lifecycle' })).toBeFocused()
     release()
     await expect(page.getByText(/Cancellation requested for task task-a/)).toBeVisible()
-    await expect(page.getByText('Status: working', { exact: true })).toBeVisible()
+    await expect(page.getByText('Status: Active', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Refresh task', exact: true }).click()
-    await expect(page.getByText('Status: completed', { exact: true })).toBeVisible()
+    await expect(page.getByText('Status: Done', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Cancel task…' })).toBeDisabled()
     expect(cancellations).toBe(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -92,9 +92,8 @@ test('trace inspection preserves Work context through parent, history and refres
     if (path.startsWith('/api/configure')) return route.fulfill({ json: { models: [], builtinTools: [] } })
     if (path === '/api/enhanced/models') return route.fulfill({ json: { models: [], default_id: '' } })
     if (path === '/api/chats') return route.fulfill({ json: [] })
-    if (path === '/api/v1/ops/agents.tasks.list') return route.fulfill({ json: taskPage([{ id: 'task-a' }]) })
-    if (path === '/api/v1/ops/agents.tasks.get')
-      return route.fulfill({ json: operation({ id: 'task-a', status: { state: 'completed' } }) })
+    if (path === '/api/v1/ops/agents.tasks.list') return route.fulfill({ json: taskPage([taskRecord('task-a')]) })
+    if (path === '/api/v1/ops/agents.tasks.get') return route.fulfill({ json: operation(taskRecord('task-a')) })
     if (path.endsWith('/traces')) {
       const body = route.request().postDataJSON() as { action: string }
       if (body.action === 'waterfall' && refuseDetail)
@@ -129,7 +128,7 @@ test('trace inspection preserves Work context through parent, history and refres
   refuseDetail = false
   await page.getByRole('button', { name: 'Retry detail' }).click()
   await expect(page.getByRole('button', { name: 'Child', exact: true })).toBeVisible()
-  await expect(page.getByText('Status: completed', { exact: true })).toBeVisible()
+  await expect(page.getByText('Status: Done', { exact: true })).toBeVisible()
 })
 
 // spec: OVERSTORY-APPS-R049.1.3
@@ -138,7 +137,7 @@ for (const viewport of [
   { width: 390, height: 844 },
   { width: 740, height: 320 },
 ]) {
-  test(`conversation task output journey at ${viewport.width}x${viewport.height}`, async ({ page }, info) => {
+  test(`conversation to task journey at ${viewport.width}x${viewport.height}`, async ({ page }, info) => {
     let denyTask = false
     let sends = 0
     await page.route('**/auth/session', (route) =>
@@ -187,19 +186,7 @@ for (const viewport of [
       if (path === '/api/v1/ops/agents.tasks.get') {
         if (denyTask) return route.fulfill({ status: 403, json: refusal() })
         return route.fulfill({
-          json: operation({
-            id: 'task-a',
-            status: { state: 'completed' },
-            contextId: 'opaque-context',
-            metadata: { arbora: { runId: 'producer-run', runTraceRef: 'urn:trace:opaque' } },
-            artifacts: [
-              {
-                artifactId: 'artifact-a',
-                name: 'Recorded answer',
-                parts: [{ kind: 'text', text: 'Task output: investigated the synthetic issue.' }],
-              },
-            ],
-          }),
+          json: operation(taskRecord('task-a', { run_id: 'producer-run' })),
         })
       }
       if (path.endsWith('/traces')) {
@@ -223,7 +210,7 @@ for (const viewport of [
         '/api/enhanced/models': { models: [], default_id: '' },
         '/api/chats': [],
         '/api/chats/journey': { messages: [] },
-        '/api/v1/ops/agents.tasks.list': taskPage([{ id: 'task-a', status: { state: 'completed' } }]),
+        '/api/v1/ops/agents.tasks.list': taskPage([taskRecord('task-a')]),
       }
       if (path in fixtures) return route.fulfill({ json: fixtures[path] })
       return route.fulfill({ status: 501, json: { detail: 'Unavailable in the journey fixture' } })
@@ -240,10 +227,10 @@ for (const viewport of [
     await page.getByRole('button', { name: 'Send message', exact: true }).click()
     await page.getByRole('link', { name: 'Inspect response task' }).click()
     await expect(page).toHaveURL(/conversation=.*&task=task-a$/)
-    await expect(page.getByText('Task output: investigated the synthetic issue.', { exact: true })).toBeVisible()
+    await expect(page.getByText('Task output is not supplied', { exact: false })).toBeVisible()
+    await expect(page.getByText('producer-run', { exact: true }).first()).toBeVisible()
     await composer.fill('Keep this follow-up draft')
     await expect(page.getByRole('textbox', { name: 'Message input' })).toHaveCount(1)
-    await expect(page.getByRole('link', { name: 'urn:trace:opaque' })).toHaveCount(0)
     await page.getByRole('region', { name: 'Task output and references' }).scrollIntoViewIfNeeded()
     await info.attach('task-output.png', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
     await page.getByRole('link', { name: 'Independent trace', exact: true }).click()
@@ -258,7 +245,8 @@ for (const viewport of [
     await expect(page.getByRole('region', { name: 'Task output and references' })).toHaveCount(0)
     denyTask = false
     await page.getByRole('button', { name: 'Retry task', exact: true }).click()
-    await expect(page.getByText('Task output: investigated the synthetic issue.', { exact: true })).toBeVisible()
+    await expect(page.getByText('Task output is not supplied', { exact: false })).toBeVisible()
+    await expect(page.getByText('producer-run', { exact: true }).first()).toBeVisible()
     await expect(composer).toHaveValue('Keep this follow-up draft')
     expect(sends).toBe(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -336,8 +324,8 @@ for (const viewport of [
           builtinTools: [],
         },
         '/api/enhanced/models': { models: [], default_id: '' },
-        '/api/v1/ops/agents.tasks.list': taskPage([{ id: 'task-a', status: { state: 'completed' } }]),
-        '/api/v1/ops/agents.tasks.get': operation({ id: 'task-a', status: { state: 'completed' }, artifacts: [] }),
+        '/api/v1/ops/agents.tasks.list': taskPage([taskRecord('task-a')]),
+        '/api/v1/ops/agents.tasks.get': operation(taskRecord('task-a')),
       }
       if (path in fixtures) return route.fulfill({ json: fixtures[path] })
       return route.fulfill({ status: 501, json: { detail: 'Unavailable fixture surface' } })
@@ -439,8 +427,7 @@ for (const viewport of [
       }
       if (path === '/api/chats') return route.fulfill({ json: [] })
       if (path === '/api/v1/ops/agents.tasks.list') return route.fulfill({ json: taskPage([]) })
-      if (path === '/api/v1/ops/agents.tasks.get')
-        return route.fulfill({ json: operation({ id: 'task-a', status: { state: 'completed' } }) })
+      if (path === '/api/v1/ops/agents.tasks.get') return route.fulfill({ json: operation(taskRecord('task-a')) })
       if (path === '/api/configure') return route.fulfill({ json: { models: [], builtinTools: [] } })
       if (path === '/api/enhanced/models') return route.fulfill({ json: { models: [], default_id: '' } })
       return route.fulfill({ status: 501, json: { detail: 'Unavailable fixture surface' } })

@@ -1,8 +1,8 @@
 // spec: OVERSTORY-APPS-R049.1.13, OVERSTORY-API-R011.4
 // spec: OVERSTORY-DESIGN-R004.1.1
 // Real Work route with synthetic producer data, not installed-provider qualification.
-import { test, expect } from '@playwright/test'
-import { operation, taskPage } from './fixtures/work-task-operations'
+import { test, expect } from './fixtures/checked-test'
+import { operation, taskPage, taskRecord } from './fixtures/work-task-operations'
 import fixture from '../src/lib/__tests__/fixtures/execution-graph.json' with { type: 'json' }
 
 for (const viewport of [
@@ -33,10 +33,11 @@ for (const viewport of [
       if (path === '/api/configure') return route.fulfill({ json: { models: [], builtinTools: [] } })
       if (path === '/api/enhanced/models') return route.fulfill({ json: { models: [], default_id: '' } })
       if (path === '/api/chats') return route.fulfill({ json: [] })
-      if (path === '/api/v1/ops/agents.tasks.list') return route.fulfill({ json: taskPage([{ id: fixture.task_id }]) })
+      if (path === '/api/v1/ops/agents.tasks.list')
+        return route.fulfill({ json: taskPage([taskRecord(fixture.task_id)]) })
       if (path === '/api/v1/ops/agents.tasks.get')
         return route.fulfill({
-          json: operation({ id: fixture.task_id, metadata: { arbora: { runId: fixture.run_id } } }),
+          json: operation(taskRecord(fixture.task_id, { run_id: fixture.run_id })),
         })
       if (path === '/api/v1/ops/runs.execution_graph') {
         graphRequests.push(route.request().postDataJSON())
