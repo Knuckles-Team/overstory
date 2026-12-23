@@ -75,9 +75,8 @@ interface LiveMCPTool {
   name: string
   description: string
   input_schema: Record<string, unknown>
-  enabled: boolean
   /** Set by the backend when a descriptor's `input_schema` could not be
-   * safely bounded -- the tool is still listed and toggleable, but its
+   * safely bounded -- the tool is still listed, but its
    * schema was dropped rather than silently reported as empty. */
   schema_omitted?: boolean
 }
@@ -91,7 +90,6 @@ interface McpToolPageState {
   tools: LiveMCPTool[]
   total: number
   error?: string
-  toggleError?: string | null
 }
 
 /** Tools fetched per expand. Deliberately smaller than the backend's own
@@ -103,7 +101,6 @@ const liveMcpToolSchema: z.ZodType<LiveMCPTool> = z.object({
   name: z.string(),
   description: z.string(),
   input_schema: z.record(z.string(), z.unknown()),
-  enabled: z.boolean(),
   schema_omitted: z.boolean().optional(),
 })
 
@@ -117,7 +114,6 @@ const mcpToolPageSchema = z.union([
     offset: z.number(),
     limit: z.number(),
     has_more: z.boolean().optional(),
-    toggle_status: z.object({ source: z.string(), error: z.string().nullable() }).optional(),
   }),
   looseArray(liveMcpToolSchema).transform((tools) => ({
     tools,
@@ -125,7 +121,6 @@ const mcpToolPageSchema = z.union([
     offset: 0,
     limit: tools.length,
     has_more: false,
-    toggle_status: undefined,
   })),
 ])
 
@@ -319,7 +314,6 @@ interface McpServerCardHandlers {
   onEditServer: (name: string) => void
   onDeleteServer: (name: string) => void
   onToggleExpansion: (name: string) => void
-  onToggleTool: (serverName: string, toolName: string, enabled: boolean) => void
   onLoadMore: (serverName: string, offset: number) => void
 }
 
@@ -383,14 +377,7 @@ function renderMcpServerStatus(server: MCPTool) {
   )
 }
 
-function renderMcpToolRow({
-  serverName,
-  tool,
-  onToggleTool,
-}: {
-  serverName: string
-  tool: LiveMCPTool
-} & Pick<McpServerCardHandlers, 'onToggleTool'>) {
+function renderMcpToolRow(tool: LiveMCPTool) {
   return (
     <div
       key={tool.name}
@@ -404,18 +391,6 @@ function renderMcpToolRow({
           <p className="text-[10px] text-muted-foreground leading-normal line-clamp-2">{tool.description}</p>
         )}
       </div>
-      <button
-        onClick={() => {
-          onToggleTool(serverName, tool.name, tool.enabled)
-        }}
-        className={`px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 border transition-all ${
-          tool.enabled
-            ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20'
-            : 'bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20'
-        }`}
-      >
-        {tool.enabled ? 'ON' : 'OFF'}
-      </button>
     </div>
   )
 }
@@ -424,14 +399,11 @@ function renderMcpToolsList({
   serverTools,
   isLoadingTools,
   toolPageError,
-  serverName,
-  onToggleTool,
 }: {
   serverTools: LiveMCPTool[]
   isLoadingTools: boolean
   toolPageError: string | undefined
-  serverName: string
-} & Pick<McpServerCardHandlers, 'onToggleTool'>) {
+}) {
   if (isLoadingTools && serverTools.length === 0) {
     return (
       <div className="py-3">
@@ -453,9 +425,7 @@ function renderMcpToolsList({
     )
   }
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-      {serverTools.map((tool) => renderMcpToolRow({ serverName, tool, onToggleTool }))}
-    </div>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{serverTools.map((tool) => renderMcpToolRow(tool))}</div>
   )
 }
 
@@ -512,26 +482,22 @@ function renderMcpToolsPanel({
   serverName,
   toolPage,
   isLoadingTools,
-  onToggleTool,
   onLoadMore,
 }: {
   serverName: string
   toolPage: McpToolPageState | undefined
   isLoadingTools: boolean
-} & Pick<McpServerCardHandlers, 'onToggleTool' | 'onLoadMore'>) {
+} & Pick<McpServerCardHandlers, 'onLoadMore'>) {
   const serverTools = toolPage?.tools ?? []
   const toolTotal = toolPage?.total ?? 0
   return (
     <div className="mt-3 bg-muted/5 rounded-lg border border-border/20 p-3 space-y-2">
       {renderMcpToolsPanelBanner(toolPage?.error)}
-      {renderMcpToolsPanelBanner(toolPage?.toggleError)}
       {renderMcpToolsShowingCount({ shown: serverTools.length, total: toolTotal })}
       {renderMcpToolsList({
         serverTools,
         isLoadingTools,
         toolPageError: toolPage?.error,
-        serverName,
-        onToggleTool,
       })}
       {renderMcpLoadMoreButton({
         serverName,
@@ -550,14 +516,13 @@ function renderMcpServerExpandSection({
   toolPage,
   isLoadingTools,
   onToggleExpansion,
-  onToggleTool,
   onLoadMore,
 }: {
   server: MCPTool
   isExpanded: boolean
   toolPage: McpToolPageState | undefined
   isLoadingTools: boolean
-} & Pick<McpServerCardHandlers, 'onToggleExpansion' | 'onToggleTool' | 'onLoadMore'>) {
+} & Pick<McpServerCardHandlers, 'onToggleExpansion' | 'onLoadMore'>) {
   if (server.status !== 'available') return null
   return (
     <div className="mt-4 border-t border-border/20 pt-3">
@@ -568,12 +533,11 @@ function renderMcpServerExpandSection({
         className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-all"
       >
         <Sliders className="size-3.5 text-teal-400" />
-        <span>Manage MCP Tools</span>
+        <span>MCP tools</span>
         {isExpanded ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
       </button>
 
-      {isExpanded &&
-        renderMcpToolsPanel({ serverName: server.name, toolPage, isLoadingTools, onToggleTool, onLoadMore })}
+      {isExpanded && renderMcpToolsPanel({ serverName: server.name, toolPage, isLoadingTools, onLoadMore })}
     </div>
   )
 }
@@ -586,7 +550,6 @@ function renderMcpServerCard({
   onEditServer,
   onDeleteServer,
   onToggleExpansion,
-  onToggleTool,
   onLoadMore,
 }: {
   server: MCPTool
@@ -616,7 +579,6 @@ function renderMcpServerCard({
         toolPage,
         isLoadingTools,
         onToggleExpansion,
-        onToggleTool,
         onLoadMore,
       })}
 
@@ -1078,41 +1040,6 @@ export default function SkillsView() {
     }
   }
 
-  const handleToggleMcpTool = async (serverName: string, toolName: string, currentVal: boolean) => {
-    try {
-      const res = await fetch('/api/enhanced/tools/toggle', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'mcp_tool',
-          id: `${serverName}:${toolName}`,
-          enabled: !currentVal,
-        }),
-      })
-      if (res.ok) {
-        toast.success(`Tool '${toolName}' ${!currentVal ? 'enabled' : 'disabled'}`)
-        // Update this tool in place. Re-fetching the server would discard
-        // every page already loaded (up to 1,131 tools) to re-read a value
-        // this request just persisted.
-        setMcpTools((prev) => {
-          const entry = prev[serverName]
-          if (!entry) return prev
-          return {
-            ...prev,
-            [serverName]: {
-              ...entry,
-              tools: entry.tools.map((t) => (t.name === toolName ? { ...t, enabled: !currentVal } : t)),
-            },
-          }
-        })
-      } else {
-        toast.error('Failed to toggle tool status')
-      }
-    } catch {
-      toast.error('Error toggling tool status')
-    }
-  }
-
   /** Fetch ONE page of `serverName`'s tools. `offset === 0` replaces the
    * panel's contents; a later offset appends, so "Load more" walks a
    * 1,131-tool server without ever asking for all of it at once. A failure
@@ -1132,7 +1059,6 @@ export default function SkillsView() {
           [serverName]: {
             tools: [...previous, ...page.tools],
             total: page.total,
-            toggleError: page.toggle_status?.error ?? null,
           },
         }
       })
@@ -1245,9 +1171,6 @@ export default function SkillsView() {
                     void handleDeleteMcpServer(name)
                   },
                   onToggleExpansion: toggleMcpExpansion,
-                  onToggleTool: (serverName, toolName, enabled) => {
-                    void handleToggleMcpTool(serverName, toolName, enabled)
-                  },
                   onLoadMore: (serverName, offset) => {
                     void loadMcpTools(serverName, offset)
                   },

@@ -43,6 +43,14 @@ No unknowns. The dated sections below record each earlier resolution.
 
 The architecture, ownership, contracts and dated amendments follow in the sections below. Arbora owns authorization and behavior; Overstory owns presentation and the typed client use.
 
+- **Owner:** Arbora owns each operation, its rights and its confirmation. Overstory owns the views and the generated client in `src/lib/arbora-api/`. The host owns static serving, the sign-in session and the inventoried browser-local routes.
+- **Cohesion:** `src/lib/arbora-api/` holds the client, the census files and the confirmation. A view holds its own display only.
+- **Dependency direction:** a view depends on the client, and the client on the published schema. Nothing in Arbora depends on Overstory.
+- **Interface depth:** `invoke` is the one entry point of the client. The views call it with an operation name and its parameters.
+- **Special cases:** an operation that Arbora does not serve is one census disposition and one labeled state, not a branch in each view.
+- **State:** Arbora and the engine hold the durable state. A control that changes nothing there is not shown.
+- **Environment:** the published schema and its digest are checked in. No environment variable selects another route.
+
 ### Current and target wiring
 
 Current WebUI calls are concentrated in `src/lib/api.ts`, `src/lib/admin-api.ts`, `src/lib/atlas/`, `src/lib/webmcp/`, and the FastAPI `agent/overstory/api_extensions.py` facade. The host is assembled in `agent/overstory/server.py`; `src/lib/nav-registry.ts` is the route authority. Audit every current browser route and host handler before deleting it. Target path: browser → same-origin WebUI session host → generated Arbora `/api/v1` client → Arbora operation registry → authorized owning service. Arbora owns credentials, operation schema, scope, effect gate, audit and stable errors; the WebUI owns rendering, interaction and browser-safe session forwarding.
@@ -230,10 +238,7 @@ Order. R012.1 and R012.3 wait for the aggregate query row only for the `node-typ
 | `mcp` | `POST /api/enhanced/mcp/servers` | `fleet.servers.register` |
 | `mcp` | `PUT /api/enhanced/mcp/servers/{server_name}` | `fleet.servers.update` |
 | `mcp` | `DELETE /api/enhanced/mcp/servers/{server_name}` | `fleet.servers.remove` |
-| `tools` | `POST /api/enhanced/tools/toggle` | `fleet.tools.toggle` |
 | `tools` | `GET /api/enhanced/tools/graph` | `fleet.catalog.list` |
-| `tools` | `POST /api/enhanced/tools/graph/{tool_id}/toggle` | `fleet.tools.toggle` |
-| `skills` | `POST /api/enhanced/skills/{skill_id}/toggle` | `fleet.skills.toggle` |
 | `reload` | `POST /api/enhanced/reload` | `ops.config.set (key reload)` |
 | `cron` | `GET /api/enhanced/cron/calendar` | `schedule.tasks.read` |
 | `cron` | `GET /api/enhanced/cron/logs` | `schedule.tasks.read` |
@@ -404,4 +409,4 @@ A browser page calls `src/lib/arbora-api/invoke.ts`, which sends the typed opera
 
 ## Cross-repo seams
 
-none
+- `ARBORA-OPS-R913`: the switch for a skill or tool, once arbora serves it to people (contracts/skill-tool-switch.md).

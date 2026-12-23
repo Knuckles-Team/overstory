@@ -41,6 +41,8 @@
 - [ ] T032 [US1] OVERSTORY-API-R012.5 Migrate Atlas routes. Size: M, 2 PRs, 6 hours. Depends: ARBORA-OPS-R911, ARBORA-OPS-R922.3.
 - [ ] T033 [US1] OVERSTORY-API-R012.6 Migrate ecosystem and operator-widget routes. Size: M, 2 PRs, 5 hours. Depends: ARBORA-OPS-R914, ARBORA-OPS-R922.
 - [ ] T034 [US1] OVERSTORY-API-R012.7 Migrate agent library, prompts, goals, tools and skills routes. Size: M, 3 PRs, 6 hours. Depends: ARBORA-OPS-R912, ARBORA-OPS-R913, ARBORA-OPS-R922.4.
+- [x] T043 [US1] OVERSTORY-API-R012.7.1 Remove the switch that only stored a mark. Size: S, 1 PR, 2 hours.
+- [ ] T044 [US1] OVERSTORY-API-R012.7.2 Switch a skill or tool off through arbora. Size: S, 1 PR, 3 hours. Depends: ARBORA-OPS-R913.
 - [ ] T035 [US1] OVERSTORY-API-R012.8 Migrate documents, settings and model routes. Size: M, 2 PRs, 5 hours. Depends: ARBORA-OPS-R906, ARBORA-OPS-R907, ARBORA-OPS-R922.2.
 - [ ] T036 [US1] OVERSTORY-API-R012.9 Migrate files, upload, voice and chat history routes. Size: M, 2 PRs, 5 hours. Depends: ARBORA-OPS-R909, ARBORA-OPS-R910, ARBORA-OPS-R914.
 - [ ] T037 [US1] OVERSTORY-API-R012.10 Migrate fleet administration, schedule, workflow, code, command and resource routes. Size: M, 3 PRs, 6 hours. Depends: ARBORA-OPS-R913.

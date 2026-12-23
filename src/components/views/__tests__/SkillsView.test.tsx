@@ -151,11 +151,35 @@ describe('SkillsView MCP server catalog', () => {
       expect(screen.getByText('search-mcp')).toBeInTheDocument()
     })
     expect(fetchMock.mock.calls.some(([url]) => url.includes('/search-mcp/tools'))).toBe(false)
-    fireEvent.click(screen.getByText('Manage MCP Tools'))
+    fireEvent.click(screen.getByText('MCP tools'))
     await waitFor(() => {
       expect(screen.getByText('Search')).toBeInTheDocument()
     })
     expect(fetchMock.mock.calls.some(([url]) => url.includes('/search-mcp/tools'))).toBe(true)
+  })
+
+  it('offers no switch for a tool, because none would have an effect', async () => {
+    const tool = { name: 'search', description: 'Search', input_schema: {} }
+    const page = {
+      tools: [
+        { ...tool, enabled: false },
+        { ...tool, name: 'fetch' },
+      ],
+      total: 2,
+      offset: 0,
+      limit: 100,
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(new Response(JSON.stringify(url.includes('/tools?') ? page : CATALOG), { status: 200 })),
+      ),
+    )
+    render(<SkillsView />)
+    fireEvent.click(await screen.findByText('MCP tools'))
+    expect(await screen.findByText('search')).toBeInTheDocument()
+    expect(screen.getByText('fetch')).toBeInTheDocument()
+    expect(screen.queryByText(/^(ON|OFF)$/)).not.toBeInTheDocument()
   })
 
   it('shows a truthful empty state when the authoritative catalog has no registrations', async () => {
@@ -194,7 +218,7 @@ describe('SkillsView MCP server catalog', () => {
     await waitFor(() => {
       expect(screen.getByText('search-mcp')).toBeInTheDocument()
     })
-    fireEvent.click(screen.getByText('Manage MCP Tools'))
+    fireEvent.click(screen.getByText('MCP tools'))
     await waitFor(() => {
       expect(screen.getByText('No tools exposed by this MCP server.')).toBeInTheDocument()
     })

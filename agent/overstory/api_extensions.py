@@ -1633,85 +1633,6 @@ async def list_agents() -> list[dict[str, Any]]:
         return []
 
 
-async def get_toggle_state(engine: Any, item_type: str, item_id: str) -> bool:
-    """Check if an item is enabled or disabled in the KG.
-
-    Degrades to the same "enabled by default" answer on a query FAILURE as on
-    a genuinely-absent preference, rather than raising. Found live (D-W6-7):
-    every caller of this helper is a per-item read inside a LIST endpoint
-    (``list_all_tools``'s mcp/builtin/skill/skill-graph/workflow loops) --
-    this previously raised ``HTTPException(500)`` on ANY backend error
-    (confirmed live: a real, non-cluster-admin authenticated principal's
-    ``query_cypher`` call here hits ``CypherEngineError``/
-    ``PlacementAuthorityError`` -- ``graph_compute``'s per-call
-    ``resolve_placement`` still requires ``admin:cluster-read``, a DIFFERENT
-    call site than the one D-WD-1 already fixed at identity-mint time), which
-    killed the ENTIRE ``/api/enhanced/tools`` response for every item behind
-    it -- not a partial degrade, a hard 500 the frontend renders as an empty
-    view + a toast, for any caller who is not a cluster admin. A single
-    toggle-preference lookup failing must not take down the whole list.
-
-    FIX LANE Priority 4 (BUG: a written-disabled preference read back as
-    "enabled", proven end to end): this query used to ``RETURN p.value as
-    value`` with NO id projection at all. Row-governance
-    (``secured_reads.row_node_ids()``) REQUIRES every row to carry an
-    ``id``/``node_id``/``n.id``/``_id`` column or it raises ``PermissionError:
-    Graph result contains a row without a governed node id`` -- which the
-    broad ``except Exception`` below silently swallowed into this function's
-    OWN fail-open ``return True``, indistinguishable from "no preference
-    set". ``p.id AS id`` is added to the RETURN so every row is governable.
-    """
-    if not engine:
-        return True
-    pref_id = f'preference:toggle:{item_type}:{item_id}'
-    try:
-        res = await invoke_governed_helper(
-            engine.query_cypher,
-            'MATCH (p:Preference) WHERE p.id = $pref_id '
-            'RETURN p.id AS id, p.value AS value',
-            {'pref_id': pref_id},
-            deadline=5.0,
-        )
-        if res and len(res) > 0:
-            return res[0]['value'] == 'enabled'
-    except FastAPIHTTPException as e:
-        if e.status_code == 503:
-            raise
-        _log_failure('query_toggle_state', e)
-    except Exception as e:
-        _log_failure('query_toggle_state', e)
-    return True  # Enabled by default: preference absent, or unreadable.
-
-
-async def set_toggle_state(
-    engine: Any, item_type: str, item_id: str, enabled: bool
-) -> None:
-    """Set the toggle state of an item in the KG."""
-    if not engine:
-        return
-    pref_id = f'preference:toggle:{item_type}:{item_id}'
-    try:
-        from datetime import datetime
-
-        await invoke_governed_helper(
-            engine.add_node,
-            pref_id,
-            'Preference',
-            {
-                'category': 'toggle_state',
-                'value': 'enabled' if enabled else 'disabled',
-                'timestamp': datetime.now().isoformat(),
-                'is_permanent': True,
-            },
-            deadline=10.0,
-        )
-    except FastAPIHTTPException:
-        raise
-    except Exception as e:
-        _log_failure('save_toggle_state', e)
-        raise HTTPException(status_code=500, detail='Unable to persist toggle') from e
-
-
 _MCP_TOOL_PAGE_DEFAULT = 100
 # Held below `_MAX_EXTERNAL_COLLECTION_ITEMS` (256) on purpose: a page is
 # bounded per entry and then assembled, so a page can never be the thing that
@@ -2007,68 +1928,6 @@ def _mcp_app_resource_result(resource: Any, uri: str) -> dict[str, Any]:
         'html': html,
         'mimeType': str(mime_type),
     }
-
-
-@router.post('/tools/toggle')
-async def toggle_tool_status(data: dict[str, Any]) -> dict[str, Any]:
-    """Toggle the enabled status of an item (mcp_server, mcp_tool, builtin_tool, skill, etc.) in the graph."""
-    item_type = data.get('type')
-    item_id = data.get('id')
-    enabled = data.get('enabled', True)
-
-    if (
-        not isinstance(item_type, str)
-        or not _SAFE_DELEGATION_TOKEN.fullmatch(item_type)
-        or not isinstance(item_id, str)
-        or not _SAFE_DELEGATION_TOKEN.fullmatch(item_id)
-        or not isinstance(enabled, bool)
-    ):
-        raise HTTPException(status_code=400, detail='Invalid toggle request')
-
-    engine = await get_engine_bounded()
-    await set_toggle_state(engine, item_type, item_id, enabled)
-    return {'status': 'success', 'type': item_type, 'id': item_id, 'enabled': enabled}
-
-
-@router.post('/skills/{skill_id}/toggle')
-async def toggle_skill(skill_id: str) -> dict[str, Any]:
-    """Enable or disable a specific agent skill.
-
-    CONCEPT:WU-KG.compute.granular-resource-queries — Granular Resource Queries
-
-    Args:
-        skill_id: The identifier of the skill to toggle.
-
-    Returns:
-        The resulting state of the toggled skill.
-    """
-    if not _SAFE_DELEGATION_TOKEN.fullmatch(skill_id):
-        raise HTTPException(status_code=400, detail='Invalid skill identifier')
-    try:
-        engine = await get_engine_bounded()
-    except FastAPIHTTPException as exc:
-        # See the matching note in list_skills(): only a genuine 503 hard-
-        # fails; "no engine" (501) degrades to the toggle_helper fallback.
-        if exc.status_code != 501:
-            raise
-        engine = None
-    except Exception:
-        engine = None
-    if engine:
-        # Check current toggle status
-        current = await get_toggle_state(engine, 'skill', skill_id)
-        target = not current
-        await set_toggle_state(engine, 'skill', skill_id, target)
-        return {'status': 'success', 'enabled': target}
-
-    toggle_helper = get_helper('toggle_skill')
-    if not toggle_helper:
-        return {'status': 'disabled', 'detail': 'Skill helper not initialized'}
-    return await invoke_governed_helper(
-        toggle_helper,
-        skill_id,
-        deadline=10.0,
-    )
 
 
 @router.post('/reload')
@@ -5670,41 +5529,6 @@ async def list_graph_tools(request: Request) -> list[dict[str, Any]]:
     if not tools:
         return []
     return _bounded_list_result(tools)
-
-
-@router.post('/tools/graph/{tool_id}/toggle')
-async def toggle_graph_tool(tool_id: str, request: Request) -> dict[str, Any]:
-    """Toggle the enabled/disabled KG flag on an MCP tool.
-
-    CONCEPT:WU-KG.compute.granular-resource-queries — Granular Resource Queries
-
-    Args:
-        tool_id: The identifier of the tool to toggle.
-
-    Returns:
-        The resulting state of the toggled tool.
-    """
-    tool_id = _validate_runtime_id(tool_id)
-    try:
-        engine = await get_engine_bounded()
-    except FastAPIHTTPException as exc:
-        if exc.status_code == 503:
-            raise
-        engine = None
-    except Exception:
-        engine = None
-    if engine:
-        try:
-            result = await invoke_governed_helper(
-                engine.toggle_resource, tool_id, deadline=15.0
-            )
-            bounded = _public_external_result(result)
-            if not isinstance(bounded, dict):
-                raise HTTPException(status_code=422, detail='Invalid toggle result')
-            return bounded
-        except ValueError as e:
-            raise HTTPException(status_code=404, detail=type(e).__name__) from e
-    return {'status': 'disabled', 'detail': 'Intelligence Graph Engine not initialized'}
 
 
 # ─────────────────────────────────────────────────────────────────────────

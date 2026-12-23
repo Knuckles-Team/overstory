@@ -2,8 +2,6 @@ from __future__ import annotations
 
 """Test API endpoints for overstory backend."""
 
-from unittest.mock import MagicMock, patch
-
 import pytest
 from fastapi.testclient import TestClient
 from overstory.server import create_agent_web_app
@@ -56,12 +54,14 @@ class TestAuthenticationGateIsNotWeakened:
 class TestCoverageExpansion:
     """Additional tests for coverage expansion."""
 
-    def test_toggle_skill_success(self, client):
-        mock_toggle = MagicMock(return_value={'status': 'enabled'})
-        with patch('overstory.api_extensions.get_helper', return_value=mock_toggle):
-            response = client.post('/api/enhanced/skills/skill1/toggle')
-            assert response.status_code == 200
-            assert response.json()['status'] == 'enabled'
+    @pytest.mark.parametrize(
+        'path',
+        ['skills/skill1/toggle', 'tools/toggle', 'tools/graph/tool1/toggle'],
+    )
+    def test_no_route_pretends_to_switch_a_skill_or_tool_off(self, client, path):
+        """The switch stored a mark that nothing read."""
+        response = client.post(f'/api/enhanced/{path}', json={})
+        assert response.status_code in {404, 405}
 
 
 class TestServerIntegration:

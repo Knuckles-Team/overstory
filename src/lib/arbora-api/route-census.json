@@ -153,24 +153,6 @@
     "migration_state": "served-protocol"
   },
   {
-    "route": "POST /api/enhanced/tools/toggle",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SkillsView.tsx",
-    "scope": "tool/skill administration domain; retirement is pending a generated Arbora operation; preserve SkillsView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "POST /api/enhanced/skills/{skill_id}/toggle",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SkillsView.tsx",
-    "scope": "skill administration domain; retirement is pending a generated Arbora operation; preserve SkillsView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
     "route": "POST /api/enhanced/reload",
     "disposition": "retire",
     "owning_operation": null,
@@ -636,15 +618,6 @@
     "caller": "src/components/views/SkillsView.tsx",
     "scope": "tool/skill administration domain; retirement is pending a generated Arbora operation; preserve SkillsView callers until cutover proof",
     "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "POST /api/enhanced/tools/graph/{tool_id}/toggle",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SkillsView.tsx",
-    "scope": "tool/skill administration domain; retirement is pending a generated Arbora operation; preserve SkillsView callers until cutover proof",
-    "effect_class": "write",
     "migration_state": "pending-arbora-operation"
   },
   {

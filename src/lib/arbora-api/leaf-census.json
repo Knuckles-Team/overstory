@@ -3616,38 +3616,6 @@
     "evidence": "source"
   },
   {
-    "id": "backend:POST /api/enhanced/tools/toggle",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SkillsView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/tools/toggle",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/skills/{skill_id}/toggle",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SkillsView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/skills/{skill_id}/toggle",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
     "id": "backend:POST /api/enhanced/reload",
     "kind": "backend-route",
     "parent": null,
@@ -4470,22 +4438,6 @@
     "component": "src/components/views/SkillsView.tsx",
     "role": null,
     "manual": "Browser request GET /api/enhanced/tools/graph",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/tools/graph/{tool_id}/toggle",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SkillsView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/tools/graph/{tool_id}/toggle",
     "webmcp": {
       "status": "not-applicable",
       "action": null

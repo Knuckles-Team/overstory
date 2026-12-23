@@ -22,7 +22,6 @@ from overstory.api_extensions import (
     _redact_inline_secrets,
     _workspace_ingestion_source,
     get_engine_bounded,
-    get_toggle_state,
     invoke_governed_helper,
     process_ontology_document,
     set_workspace_helpers,
@@ -43,17 +42,6 @@ def test_governed_host_helpers_are_public_api() -> None:
     assert callable(invoke_governed_helper)
     assert not hasattr(api_extensions, '_get_engine_bounded')
     assert not hasattr(api_extensions, '_invoke_governed_helper')
-
-
-def test_toggle_lookup_uses_a_parameter_not_cypher_interpolation() -> None:
-    engine = MagicMock()
-    engine.query_cypher.return_value = [{'value': 'enabled'}]
-    hostile_id = "tool' RETURN 1 AS value //"
-
-    assert asyncio.run(get_toggle_state(engine, 'tool', hostile_id)) is True
-    query, params = engine.query_cypher.call_args.args
-    assert hostile_id not in query
-    assert params == {'pref_id': f'preference:toggle:tool:{hostile_id}'}
 
 
 def test_config_redaction_covers_provider_tokens_and_preserves_references() -> None:
@@ -534,16 +522,15 @@ def test_structured_request_body_has_a_lower_limit_than_uploads() -> None:
 
 def test_skill_and_tool_mutations_require_the_admin_route_classification() -> None:
     assert WebUIAuthorizationMiddleware._is_admin_mutation_route(
-        '/api/enhanced/skills/demo/toggle'
+        '/api/enhanced/skills/demo'
     )
     assert WebUIAuthorizationMiddleware._is_admin_mutation_route(
-        '/api/enhanced/tools/graph/demo/toggle'
+        '/api/enhanced/tools/graph/demo'
     )
 
 
 def test_supervisory_routes_require_admin_scope() -> None:
     assert WebUIAuthorizationMiddleware._is_admin_route('/api/fleet/kill')
-    assert WebUIAuthorizationMiddleware._is_admin_route('/api/tools/toggle')
     assert WebUIAuthorizationMiddleware._is_admin_route(
         '/api/enhanced/ontology/object-set/action'
     )
@@ -780,7 +767,7 @@ def test_role_requirement_is_maintainer_for_a_non_admin_mutation_route() -> None
         WebUIAuthorizationMiddleware._role_requirement(
             required_scope='kg:write',
             method='',
-            path='/api/enhanced/skills/demo/toggle',
+            path='/api/enhanced/skills/demo',
         )
         == 'maintainer'
     )
