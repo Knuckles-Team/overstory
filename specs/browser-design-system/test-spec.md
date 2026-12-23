@@ -498,6 +498,7 @@ The synthetic fixture and the production bundle under the real policy serve ever
 | `OVERSTORY-DESIGN-R015.4` | `OVERSTORY-DESIGN-R015.4` | n/a: every documented group exists in the core source; a missing group would print empty rather than fail silently. | n/a: a print-only command; it writes no files. | n/a: the command renders or fails as one pass; no intermediate state is stored. | n/a: a pure function of the source; repeated runs cannot differ. | n/a: printing the colour slices and their palette indices is instant; the nearest-entry search is bounded by the 256-entry palette. | n/a: no authenticated surface. | `OVERSTORY-DESIGN-R015.2` |
 | `OVERSTORY-DESIGN-R015.5` | `OVERSTORY-DESIGN-R015.5` | `OVERSTORY-DESIGN-R015.2` | n/a: the merge happens in memory before any write; two merges cannot interleave. | `OVERSTORY-DESIGN-R015.5` | `OVERSTORY-DESIGN-R015.2` | n/a: extension files are small static documents merged in one pass. | n/a: build-time merge with no user or service surface. | `OVERSTORY-DESIGN-R015.2` |
 | `OVERSTORY-DESIGN-R015.7` | `OVERSTORY-DESIGN-R015.1` | n/a: the token file is the root dependency; the families are plain data. | n/a: a static source file with no concurrent writers. | n/a: the generator writes every artifact or fails the check. | n/a: regenerating gives the same bytes. | n/a: a small static file parsed in one pass. | n/a: build-time data with no authenticated surface. | n/a: the change is additive; a consumer ignores tokens it does not read. |
+| `OVERSTORY-DESIGN-R016` | OVERSTORY-DESIGN-R016 (an answer that does not fit the schema shows the error state) | OVERSTORY-DESIGN-R016 (a door that does not answer keeps the last choice and says so) | n/a: one person chooses | OVERSTORY-DESIGN-R016 (a cut request is repeated with the same key) | OVERSTORY-DESIGN-R016 (the same choice sends the same wish) | OVERSTORY-DESIGN-R016 (the list comes in pages) | OVERSTORY-DESIGN-R016 (a value that the person may not use shows the refusal) | OVERSTORY-DESIGN-R016 (an unknown form of control offers free choice only) |
 
 ## Row test entries
 
@@ -506,6 +507,7 @@ Each row and the test that proves it, as its Verification cell states.
 - `OVERSTORY-DESIGN-R001`: `src/components/ui/__tests__/no-duplicate-skill-names.test.ts::skill_name_inventory`.
 - `OVERSTORY-DESIGN-R007`: `src/components/ui/__tests__/no-duplicate-primitives.test.ts::design_system_primitive_inventory`.
 - `OVERSTORY-DESIGN-R005.3.1`: `canopy-glass.browser.ts`, `e2e/canopy-glass.browser.ts::Follow_workspace_resolves_real_page_context`, `src/components/workspace/__tests__/WorkspaceWallpaper.test.tsx::caps_backing_pixels`.
+- `OVERSTORY-DESIGN-R016`: planned L2 `src/components/chat/__tests__/ReasoningPicker.test.tsx::offers the values of the model`.
 
 ## Canonical design-token source rows
 

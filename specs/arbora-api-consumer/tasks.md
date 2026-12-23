@@ -46,3 +46,8 @@
 - [ ] T037 [US1] OVERSTORY-API-R012.10 Migrate fleet administration, schedule, workflow, code, command and resource routes. Size: M, 3 PRs, 6 hours. Depends: ARBORA-OPS-R913.
 - [ ] T038 [US1] OVERSTORY-API-R012.11 Close: the end-condition test passes and no module exceeds the bound. Size: M, 3 PRs, 1 day. Depends: ARBORA-OPS-R922.
 - [ ] T039 [US1] OVERSTORY-API-R003.2.1 Add the action inventory and the join test that rejects an unlisted action. Size: S, 1 PR, 3 hours.
+- [ ] T040 [US1] OVERSTORY-API-R011.5 Export the table of routes and rights.
+  - Files: `agent/overstory/auth_policy.py`, new: `tests/test_route_rights.py`.
+  - Outcome: Every own route must have exactly one declared right.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/test_route_rights.py::test_every_route_has_a_declared_right -q`.

@@ -494,3 +494,4 @@ Entry point: the browser loads `src/main.tsx:13`, which installs the style nonce
 ## Cross-repo seams
 
 - Design-token package npm release lane: `OVERSTORY-DESIGN-R015.6` consumes the pipelines publish lane `PIPE-RELEASE-R033`; the wire shape, lane inputs and refusal codes are named in [contracts/npm-release-lane.md](contracts/npm-release-lane.md).
+- Seam: choice of the reasoning setting: `ARBORA-OPS-R878.1`, `ARBORA-OPS-R930.1`, `ARBORA-OPS-R930.3`. Contract: [reasoning-choice.md](contracts/reasoning-choice.md).

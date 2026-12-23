@@ -536,3 +536,8 @@ R005.4.1 local source work: delete obsolete request-mode controls and state; add
   - Security: the client decides nothing: the producer filters the list and removes the params.
   - Out of scope: adding a person to a group (the user management page) and the approval itself.
   - Accept: `uv run pnpm run test -- src/components/views/__tests__/InboxView.test.tsx`.
+- [ ] T309 [US1] OVERSTORY-APPS-R062 Show the form only when it works.
+  - Files: `src/components/public/ContactPage.tsx`, `src/components/public/ContactForm.tsx`, `src/lib/contact.ts`, `agent/overstory/contact_delivery.py`.
+  - Outcome: The test must open the page without a setup, with a setup and without a session, and with a setup whose delivery fails.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest src/components/public/ContactPage.test.tsx::the form is shown only when delivery is set up -q`.

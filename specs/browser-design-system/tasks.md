@@ -298,3 +298,8 @@ Metadata guard tests preserve this distinction; they are not feature-acceptance 
 - [x] T096 OVERSTORY-DESIGN-R015.3 Rename the package to `@knuckles-team/arbora-design-tokens`, move the compiled module to pack-time build output (`prepack` runs `tokens:compile`, `dist/` stays gitignored and is never committed), and rebuild the package audit to assemble the pack tree in a temporary directory and verify the exports resolve.
 - [x] T097 [US1] OVERSTORY-DESIGN-R015.6 Wire `.github/workflows/design-tokens-release.yml` so a `design-tokens-v<version>` tag publishes the package through the shared npm lane from a GitHub-hosted job with provenance; bind the workflow-structure test.
 - [x] T098 [US1] OVERSTORY-DESIGN-R015.7 Add the biome hue families, surface and ink ramps, series colours and the feature-motion scale to the token source and regenerate; bind the source test.
+- [ ] T099 [US1] OVERSTORY-DESIGN-R016 Show and choose the setting.
+  - Files: new: `src/components/chat/ReasoningPicker.tsx`, `src/components/views/LLMTemplatesView.tsx`, new: `src/components/chat/__tests__/ReasoningPicker.test.tsx`.
+  - Outcome: The test must show a model of each form, one with unknown controls, a refused value and an answer with two attempts.
+  - Refusal triggers: REASONING_VALUE_UNKNOWN, REASONING_VALUE_FORBIDDEN.
+  - Accept: `pytest src/components/chat/__tests__/ReasoningPicker.test.tsx::offers the values of the model -q`.

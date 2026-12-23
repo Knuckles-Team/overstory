@@ -27,3 +27,8 @@ Each task line reads `- [x] T001 [P] [US1] <ID>-R012.4 description`. The task nu
 - [ ] T020 [P] [US5] OVERSTORY-DECIDE-R013.3 Show what is proved, checked, measured or assumed.
 
 The why-not helper `getWhyNotOnDemand` resolves `timeout` or `refused` without changing the rendered record (`OVERSTORY-DECIDE-R004`). Fixture coverage is in `src/components/decisions/__tests__/DecisionDetailPanel.test.tsx`. The decisions route (`/decisions`) mounts `DecisionsView` on `arboraDecisionsTransport`.
+- [ ] T021 [US1] OVERSTORY-DECIDE-R014 Show the differences.
+  - Files: new: `src/components/views/DisagreementReview.tsx`, new: `src/components/views/__tests__/DisagreementReview.test.tsx`.
+  - Outcome: The test must show two records, settle one, settle it again from a second window, and show the three states.
+  - Refusal triggers: DISAGREEMENT_UNKNOWN, DISAGREEMENT_ALREADY_RESOLVED.
+  - Accept: `pytest src/components/views/__tests__/DisagreementReview.test.tsx::a reviewer settles a difference and the list follows the answer -q`.
