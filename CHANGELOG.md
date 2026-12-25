@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Sign-in with Okta was not tested against a live Okta organisation in this release. Sign-in through Keycloak and with an engine account is tested against real servers.
 
 ### Added
+- The model picker and the overview count list arbora's model profiles; the panels for issuer key
+  rotation and SCIM clients are gone, because arbora serves neither (ARBORA-IDENTITY-R018.5, R018.8).
 - An earth page: a globe over the served world data, with bundled public-domain imagery and no third-party tile host.
 - Knowledge pages compare retrieval quality, search bookmarks and lay gallery items out by embedding.
 - The graph view follows live changes, expands neighborhoods with animation and draws engine overlays.

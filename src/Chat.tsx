@@ -84,7 +84,7 @@ import {
 import { api, type SweMutatedEdge, type SweProvenanceAction } from '@/lib/api'
 import { z } from 'zod'
 import { fetchValidated, looseArray } from '@/lib/api-validation'
-import { listModels } from '@/lib/arbora-api/models'
+import { listModelProfiles, type ModelProfile } from '@/lib/arbora-api/models'
 
 /**
  * Interface for specialized message parts (sources, images, etc.)
@@ -628,24 +628,18 @@ async function getModels() {
  * model picker and to compute per-turn cost. See the `models.list` operation.
  */
 async function getModelRegistry(): Promise<ModelRegistryPayload> {
-  let rows: Record<string, unknown>[]
+  let rows: ModelProfile[]
   try {
-    rows = await listModels('chat')
+    rows = await listModelProfiles()
   } catch {
     return { models: [], default_id: null }
   }
-  const models = rows.flatMap((row): RegistryModel[] => {
-    if (typeof row.id !== 'string') return []
-    const modelId = [row.model_id, row.model].find((v): v is string => typeof v === 'string') ?? row.id
-    return [
-      {
-        id: row.id,
-        name: typeof row.name === 'string' ? row.name : row.id,
-        provider: typeof row.provider === 'string' ? row.provider : '',
-        model_id: modelId,
-      },
-    ]
-  })
+  const models = rows.map((row): RegistryModel => ({
+    id: row.id,
+    name: row.display_name || row.id,
+    provider: row.provider,
+    model_id: row.id,
+  }))
   return { models, default_id: null }
 }
 

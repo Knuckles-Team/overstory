@@ -36,11 +36,6 @@ export type IdentityOp =
   | 'identity.policy.set'
   | 'identity.mode.get'
   | 'identity.mode.transition_step'
-  | 'identity.issuer.rotate'
-  | 'identity.scim.clients.list'
-  | 'identity.scim.clients.get'
-  | 'identity.scim.clients.upsert'
-  | 'identity.scim.clients.revoke'
   | 'access.elevation.list'
   | 'access.elevation.request'
   | 'access.elevation.approve'
@@ -70,10 +65,6 @@ const itemSchema = z
   })
   .loose()
 const pageSchema = z.object({ items: z.array(itemSchema), next_cursor: z.string().nullable().optional() }).loose()
-const scimClientSchema = z.object({ idp_id: z.string(), principal_id: z.string(), enabled: z.boolean() }).loose()
-const scimPageSchema = z
-  .object({ items: z.array(scimClientSchema), next_cursor: z.string().nullable().optional() })
-  .loose()
 const policySchema = z
   .object({
     epoch: z.number(),
@@ -121,22 +112,17 @@ const readOps = new Set<IdentityOp>([
   'identity.policy.get',
   'identity.mode.get',
   'identity.providers.mapping_dry_run',
-  'identity.scim.clients.list',
-  'identity.scim.clients.get',
   'access.elevation.list',
 ])
 
 /** Ops whose result shape is not just "the list/record default" -- a dict dispatch
  *  table, not an if/elif chain, so neither metric grows with each new op added. */
 const EXACT_RESULT_SCHEMAS: Partial<Record<IdentityOp, z.ZodType>> = {
-  'identity.scim.clients.list': scimPageSchema,
   'identity.audit.export': pageSchema,
   'identity.policy.get': policySchema,
   'identity.policy.set': policySchema,
   'identity.mode.get': z.object({ mode: z.string() }).loose(),
   'identity.mode.transition_step': z.object({ mode: z.string() }).loose(),
-  'identity.issuer.rotate': z.object({ epoch: z.number(), issuer_kid_current: z.string() }).loose(),
-  'identity.scim.clients.get': scimClientSchema,
   'identity.providers.mapping_dry_run': mappingSchema,
   'identity.audit.verify': z.object({ valid: z.boolean() }).loose(),
   'identity.users.admin_reset': z.object({ delivery: z.string(), one_time_secret: z.string().optional() }).loose(),

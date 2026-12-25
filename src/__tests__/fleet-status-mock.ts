@@ -5,6 +5,8 @@
  * would have had (an array of names, an error status, a malformed body); this
  * maps it onto the `/auth/session` + `/api/v1/ops/fleet.status` exchange.
  */
+import { fleetStatusAnswer } from './arbora-answers/fleet-status'
+
 const META = { registry_digest: 'digest', api_version: 'v1' }
 
 function json(body: unknown, status = 200): Response {
@@ -22,7 +24,7 @@ export async function fleetStatusResponse(url: string, services: () => Response)
   }
   const body: unknown = await source.json()
   const result = Array.isArray(body)
-    ? { value: { children: Object.fromEntries(body.map((name: string) => [name, {}])) } }
+    ? fleetStatusAnswer(Object.fromEntries(body.map((name: string) => [name, {}])))
     : body
   return json({ ok: true, result, meta: META })
 }

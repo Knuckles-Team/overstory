@@ -1,14 +1,27 @@
 {
+  "access.elevation.list": [
+    {
+      "elevations": []
+    }
+  ],
+  "agents.goals.list": [
+    {
+      "value": {
+        "goals": [],
+        "next_cursor": null
+      }
+    }
+  ],
   "agents.tasks.get": [
     {
       "value": {
         "agent_id": "arbora",
         "error_code": null,
-        "run_id": "a2a-b9ca3412fd251fe3ea402d8477b6089a0ea42ab648ac391f9f46e45100ddb721",
+        "run_id": "a2a-b7ea3c1662536260075967289e320e45734893d394412a86615b98a3db301247",
         "state": "done",
         "step": 4,
-        "task_id": "a2a-b9ca3412fd251fe3ea402d8477b6089a0ea42ab648ac391f9f46e45100ddb721",
-        "updated_at_ms": 1797952925368
+        "task_id": "a2a-b7ea3c1662536260075967289e320e45734893d394412a86615b98a3db301247",
+        "updated_at_ms": 1798184484124
       }
     }
   ],
@@ -19,11 +32,11 @@
           {
             "agent_id": "arbora",
             "error_code": null,
-            "run_id": "a2a-b9ca3412fd251fe3ea402d8477b6089a0ea42ab648ac391f9f46e45100ddb721",
+            "run_id": "a2a-b7ea3c1662536260075967289e320e45734893d394412a86615b98a3db301247",
             "state": "done",
             "step": 4,
-            "task_id": "a2a-b9ca3412fd251fe3ea402d8477b6089a0ea42ab648ac391f9f46e45100ddb721",
-            "updated_at_ms": 1797952925368
+            "task_id": "a2a-b7ea3c1662536260075967289e320e45734893d394412a86615b98a3db301247",
+            "updated_at_ms": 1798184484124
           }
         ],
         "next_cursor": null
@@ -40,6 +53,14 @@
     {
       "items": [],
       "next_cursor": null
+    }
+  ],
+  "evolution.proposals.list": [
+    {
+      "value": {
+        "items": [],
+        "next_cursor": null
+      }
     }
   ],
   "fleet.catalog.list": [
@@ -355,6 +376,13 @@
             "server": "arbora"
           },
           {
+            "description": "The agent that answers when a request names no agent.",
+            "id": "fleet:prompt:arbora/default-agent",
+            "kind": "prompt",
+            "name": "default-agent",
+            "server": "arbora"
+          },
+          {
             "description": "A cyclic plan is refused with the engine's code",
             "id": "fleet:prompt:arbora/delegation-cycle-refused",
             "kind": "prompt",
@@ -397,18 +425,32 @@
             "server": "arbora"
           },
           {
-            "description": "connector-resources",
-            "id": "fleet:resource:arbora/connector-resources",
+            "description": "connector://resources",
+            "id": "fleet:resource:arbora/connector://resources",
             "kind": "resource",
-            "name": "connector-resources",
+            "name": "connector://resources",
             "server": "arbora"
           },
           {
-            "description": "seed://arbora/seed.ttl",
-            "id": "fleet:resource:arbora/seed://arbora/seed.ttl",
+            "description": "seed://arbora/identity.ttl",
+            "id": "fleet:resource:arbora/seed://arbora/identity.ttl",
             "kind": "resource",
-            "name": "seed://arbora/seed.ttl",
+            "name": "seed://arbora/identity.ttl",
             "server": "arbora"
+          },
+          {
+            "description": "",
+            "id": "fleet:resource:boot-echo/connector://release",
+            "kind": "resource",
+            "name": "connector://release",
+            "server": "boot-echo"
+          },
+          {
+            "description": "",
+            "id": "fleet:resource:boot-ingest/connector://release",
+            "kind": "resource",
+            "name": "connector://release",
+            "server": "boot-ingest"
           },
           {
             "description": "connector://resources",
@@ -418,31 +460,31 @@
             "server": "boot-ingest"
           },
           {
-            "description": "connector-resources",
-            "id": "fleet:resource:scion-sdk/connector-resources",
+            "description": "connector://resources",
+            "id": "fleet:resource:scion-sdk/connector://resources",
             "kind": "resource",
-            "name": "connector-resources",
+            "name": "connector://resources",
             "server": "scion-sdk"
           },
           {
-            "description": "seed://scion-sdk/seed.ttl",
-            "id": "fleet:resource:scion-sdk/seed://scion-sdk/seed.ttl",
+            "description": "seed://scion-sdk/identity.ttl",
+            "id": "fleet:resource:scion-sdk/seed://scion-sdk/identity.ttl",
             "kind": "resource",
-            "name": "seed://scion-sdk/seed.ttl",
+            "name": "seed://scion-sdk/identity.ttl",
             "server": "scion-sdk"
           },
           {
-            "description": "connector-resources",
-            "id": "fleet:resource:universal-skills/connector-resources",
+            "description": "connector://resources",
+            "id": "fleet:resource:universal-skills/connector://resources",
             "kind": "resource",
-            "name": "connector-resources",
+            "name": "connector://resources",
             "server": "universal-skills"
           },
           {
-            "description": "seed://universal-skills/seed.ttl",
-            "id": "fleet:resource:universal-skills/seed://universal-skills/seed.ttl",
+            "description": "seed://universal-skills/identity.ttl",
+            "id": "fleet:resource:universal-skills/seed://universal-skills/identity.ttl",
             "kind": "resource",
-            "name": "seed://universal-skills/seed.ttl",
+            "name": "seed://universal-skills/identity.ttl",
             "server": "universal-skills"
           },
           {
@@ -555,6 +597,13 @@
             "id": "fleet:skill:arbora/using-arbora",
             "kind": "skill",
             "name": "using-arbora",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/working-in-a-run",
+            "kind": "skill",
+            "name": "working-in-a-run",
             "server": "arbora"
           },
           {
@@ -717,37 +766,9 @@
             "kind": "skill",
             "name": "blog-post-generator",
             "server": "universal-skills"
-          },
-          {
-            "description": ">-",
-            "id": "fleet:skill:universal-skills/brainstorming",
-            "kind": "skill",
-            "name": "brainstorming",
-            "server": "universal-skills"
-          },
-          {
-            "description": ">-",
-            "id": "fleet:skill:universal-skills/brand-guidelines",
-            "kind": "skill",
-            "name": "brand-guidelines",
-            "server": "universal-skills"
-          },
-          {
-            "description": ">-",
-            "id": "fleet:skill:universal-skills/brand-identity-generator",
-            "kind": "skill",
-            "name": "brand-identity-generator",
-            "server": "universal-skills"
-          },
-          {
-            "description": ">-",
-            "id": "fleet:skill:universal-skills/browser-tools",
-            "kind": "skill",
-            "name": "browser-tools",
-            "server": "universal-skills"
           }
         ],
-        "next_cursor": "fleet:skill:universal-skills/browser-tools",
+        "next_cursor": "fleet:skill:universal-skills/blog-post-generator",
         "servers": {
           "arbora": {
             "surface_gap": [
@@ -759,7 +780,7 @@
                 "status": "not served"
               },
               "prompts": {
-                "count": 50,
+                "count": 51,
                 "status": "served"
               },
               "resources": {
@@ -767,7 +788,7 @@
                 "status": "served"
               },
               "skills": {
-                "count": 16,
+                "count": 17,
                 "status": "served"
               },
               "tools": {
@@ -776,7 +797,12 @@
               }
             }
           },
-          "boot-ingest": {
+          "boot-echo": {
+            "source_approvals": {
+              "approved": 0,
+              "held": 0,
+              "held_mappings": []
+            },
             "surface_gap": [
               "prompts",
               "skills",
@@ -793,6 +819,40 @@
               },
               "resources": {
                 "count": 1,
+                "status": "served"
+              },
+              "skills": {
+                "count": 0,
+                "status": "not served"
+              },
+              "tools": {
+                "count": 2,
+                "status": "served"
+              }
+            }
+          },
+          "boot-ingest": {
+            "source_approvals": {
+              "approved": 0,
+              "held": 0,
+              "held_mappings": []
+            },
+            "surface_gap": [
+              "prompts",
+              "skills",
+              "ontology"
+            ],
+            "surfaces": {
+              "ontology": {
+                "count": 0,
+                "status": "not served"
+              },
+              "prompts": {
+                "count": 0,
+                "status": "not served"
+              },
+              "resources": {
+                "count": 2,
                 "status": "served"
               },
               "skills": {
@@ -876,16 +936,27 @@
         "children": {},
         "coverage": {
           "covered": [],
-          "detail": "workspace.yml is missing or unparsable",
-          "error": "registry_unreadable",
+          "detail": "there is no workspace.yml",
           "missing": [],
-          "ok": false,
+          "ok": null,
           "registered": [],
+          "state": "registry_absent",
           "zero_tools": []
         },
-        "registry_faults": {
-          "manifest": "workspace.yml is missing or unparsable"
+        "registry_faults": {},
+        "release_proofs": {
+          "boot-echo": {
+            "after_s": 13.8,
+            "state": "proven",
+            "took_ms": 27
+          },
+          "boot-ingest": {
+            "after_s": 13.8,
+            "state": "proven",
+            "took_ms": 26
+          }
         },
+        "removed_from_configuration": [],
         "session": {
           "cap": 64,
           "list_changed_pending": false,
@@ -900,13 +971,88 @@
       }
     }
   ],
+  "memory.files.list": [
+    {
+      "value": {
+        "heads": [],
+        "next_cursor": null
+      }
+    }
+  ],
   "memory.list": [
     {
       "value": {
-        "entries": [],
+        "entries": [
+          {
+            "ends_at_ms": null,
+            "key": "recorded-note",
+            "value": {
+              "text": "A short note.",
+              "title": "Note"
+            },
+            "version": 1
+          }
+        ],
         "namespace": "default",
         "next_cursor": null,
         "scope": "principal"
+      }
+    }
+  ],
+  "memory.write": [
+    {
+      "value": {
+        "key": "recorded-note",
+        "namespace": "default",
+        "scope": "principal",
+        "swapped": true,
+        "version": 1
+      }
+    }
+  ],
+  "models.list": [
+    {
+      "value": {
+        "models": [],
+        "next_cursor": null
+      }
+    }
+  ],
+  "preferences.get": [
+    {
+      "value": {
+        "found": true,
+        "value": {
+          "theme": "dark"
+        },
+        "version": 1
+      }
+    }
+  ],
+  "preferences.set": [
+    {
+      "value": {
+        "swapped": true,
+        "version": 1
+      }
+    }
+  ],
+  "retrieval.context.search": [
+    {
+      "value": {
+        "authorization_revision": 7023578462599607233,
+        "index_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "next_cursor": null,
+        "query_revision": 70,
+        "spans": []
+      }
+    }
+  ],
+  "retrieval.search": [
+    {
+      "value": {
+        "hits": [],
+        "tenant": "boot"
       }
     }
   ],
@@ -933,10 +1079,10 @@
         "public_summary": {
           "availability": "unavailable"
         },
-        "run_id": "a2a-b9ca3412fd251fe3ea402d8477b6089a0ea42ab648ac391f9f46e45100ddb721",
+        "run_id": "a2a-b7ea3c1662536260075967289e320e45734893d394412a86615b98a3db301247",
         "schema_version": "arbora-run-events-v1",
         "status": "completed",
-        "task_id": "a2a-b9ca3412fd251fe3ea402d8477b6089a0ea42ab648ac391f9f46e45100ddb721",
+        "task_id": "a2a-b7ea3c1662536260075967289e320e45734893d394412a86615b98a3db301247",
         "task_plan": {
           "availability": "unavailable"
         },

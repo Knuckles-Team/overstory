@@ -1,4 +1,5 @@
 // spec: OVERSTORY-APPS-R005.3
+import { fleetStatusAnswer } from '@/__tests__/arbora-answers/fleet-status'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/__tests__/fixtures'
@@ -57,21 +58,17 @@ function fleetResponse() {
 beforeEach(() => {
   refused = false
   pending = false
-  status = {
-    value: {
-      children: {
-        records: {
-          state: 'running',
-          mounted_tools: 0,
-          in_flight: 2,
-          queued: 3,
-          restart_count: 1,
-          token: 'private-fixture',
-        },
-        archive: { state: 'stopped' },
-      },
+  status = fleetStatusAnswer({
+    records: {
+      state: 'running',
+      mounted_tools: 0,
+      in_flight: 2,
+      queued: 3,
+      restart_count: 1,
+      token: 'private-fixture',
     },
-  }
+    archive: { state: 'stopped' },
+  })
   fetcher.mockClear()
   vi.stubGlobal('fetch', fetcher)
   localStorage.clear()
@@ -143,7 +140,7 @@ describe('Operate connector inventory through the real browser adapter', () => {
     expect(screen.queryByRole('article', { name: 'Connector records' })).not.toBeInTheDocument()
     expect(screen.queryByText('No connectors were reported by Arbora.')).not.toBeInTheDocument()
     refused = false
-    status = { value: { children: {} } }
+    status = fleetStatusAnswer({})
     fireEvent.click(screen.getByRole('button', { name: 'Refresh fleet' }))
     expect(await screen.findByText('No connectors were reported by Arbora.')).toBeVisible()
   })

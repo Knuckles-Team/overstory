@@ -23,7 +23,7 @@ import { Badge } from '@/components/ui/badge'
 import { StatusMessage } from '@/components/ui/status-message'
 import { apiGet, type GatewayResult } from '@/lib/gateway'
 import { looseArray } from '@/lib/api-validation'
-import { listModels } from '@/lib/arbora-api/models'
+import { listModelProfiles } from '@/lib/arbora-api/models'
 import { z } from 'zod'
 
 /* ── Schemas (loose — count-only consumers tolerate extra/missing fields) ── */
@@ -191,7 +191,7 @@ export default function DefaultOverviewPanel() {
       let count: number | null = null
       let error: string | null = null
       try {
-        count = (await listModels('chat')).length
+        count = (await listModelProfiles()).length
       } catch (err) {
         error = err instanceof Error ? err.message : String(err)
       }

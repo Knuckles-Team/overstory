@@ -69,7 +69,7 @@ beforeEach(() => {
         return Promise.resolve(
           jsonResponse({
             ok: true,
-            result: { value: { kind: 'chat', models: [] } },
+            result: { value: { models: [], next_cursor: null } },
             meta: { registry_digest: 'digest', api_version: 'v1' },
           }),
         )

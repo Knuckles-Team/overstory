@@ -25,7 +25,17 @@ RECORDED = (
     / 'arbora-answers'
     / 'recorded.json'
 )
-ADMINISTRATION = ('identity:admin', 'identity:read', 'kg:read', 'kg:write')
+ADMINISTRATION = (
+    'agent:library-read',
+    'identity:admin',
+    'identity:read',
+    'kg:read',
+    'kg:write',
+    'loops:read',
+    'memory:read',
+    'memory:write',
+    'rbac:elevation-read',
+)
 
 
 class Caller:
@@ -35,21 +45,28 @@ class Caller:
         self._stack, self._roles = stack, roles
         self.answers, self.refusals = {}, {}
 
+    def _post(self, operation, params, headers):
+        return httpx.post(
+            f'{self._stack["base_url"]}/api/v1/ops/{operation}',
+            json=params,
+            headers=headers,
+            timeout=60,
+        ).json()
+
     def ask(self, operation, params):
         from tests.test_real_boot import OPERATOR_SUBJECT
 
         token = self._stack['issuer'].token(
             OPERATOR_SUBJECT, roles=(*self._stack['token_roles'], *self._roles)
         )
-        answer = httpx.post(
-            f'{self._stack["base_url"]}/api/v1/ops/{operation}',
-            json=params,
-            headers={
-                'Authorization': f'Bearer {token}',
-                'Idempotency-Key': uuid.uuid4().hex,
-            },
-            timeout=60,
-        ).json()
+        headers = {
+            'Authorization': f'Bearer {token}',
+            'Idempotency-Key': uuid.uuid4().hex,
+        }
+        answer = self._post(operation, params, headers)
+        plan = (answer.get('error') or {}).get('details', {}).get('plan_ref')
+        if plan:
+            answer = self._post(operation, params, {**headers, 'Arbora-Plan-Ref': plan})
         if answer.get('ok') is True:
             self.answers.setdefault(operation, []).append(answer['result'])
             return answer['result']
@@ -84,8 +101,7 @@ def _read_work(caller, stack):
 
 
 def _read_services(caller):
-    caller.ask('models.list', {'kind': 'chat'})
-    caller.ask('models.list', {'kind': 'embedding'})
+    caller.ask('models.list', {})
     caller.ask('fleet.status', {'servers': []})
     caller.ask('fleet.catalog.list', {'browse': True, 'limit': 100, 'cursor': None})
     caller.ask('fleet.connections.state', {})
@@ -95,6 +111,12 @@ def _read_services(caller):
         'memory.list', {'namespace': 'default', 'scope': 'principal', 'limit': 200}
     )
     caller.ask('retrieval.search', {'query': 'note'})
+    caller.ask('retrieval.context.search', {'query': 'note'})
+    caller.ask('memory.files.list', {})
+    caller.ask('preferences.set', {'value': {'theme': 'dark'}})
+    caller.ask('preferences.get', {})
+    caller.ask('agents.goals.list', {})
+    caller.ask('evolution.proposals.list', {})
     caller.ask('memory.delete', {'key': 'recorded-note'})
 
 
