@@ -12,6 +12,7 @@ const GRAPH_EDIT = 'It changes the graph that everybody in your organisation wor
 /** One entry for each operation that the page sends to change something. */
 export const CHANGE_WORDS: Readonly<Partial<Record<string, Words>>> = {
   'access.elevation.approve': 'Give this person the additional access for the stated time.',
+  'approvals.decide': 'Approve or refuse the request you read.',
   'access.elevation.request': 'Ask for additional access for a limited time.',
   'access.elevation.revoke': 'End this additional access now.',
   'dashboard.delete': 'Delete this dashboard for everybody who can see it.',

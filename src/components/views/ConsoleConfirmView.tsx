@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArboraApiError, exchange } from '@/lib/arbora-api/invoke'
+import { exchange } from '@/lib/arbora-api/invoke'
 import { PLAN_REF } from '@/lib/arbora-api/identity'
+import { addressSchema, sentenceOf } from '@/lib/arbora-api/console'
 import { matchRoute } from '@/lib/nav-registry'
 
 /**
@@ -30,18 +31,10 @@ const planSchema = z
   })
   .loose()
 type Plan = z.infer<typeof planSchema>
-const addressSchema = z.object({ address: z.url({ protocol: /^https?$/ }) })
-
-const FAILED = 'The confirmation could not be read. Try again.'
 const BUTTONS = { sign_in: 'Sign in and confirm', confirm: 'Confirm this operation' }
 
 function endpoint(planRef: string, step = ''): string {
   return `/api/v1/console/confirmations/${encodeURIComponent(planRef)}${step}`
-}
-
-function sentenceOf(reason: unknown): string {
-  if (!(reason instanceof ArboraApiError)) return FAILED
-  return reason.sentence || reason.message
 }
 
 /** The `:planRef` captured by the `console.confirm` route, or `null` when the

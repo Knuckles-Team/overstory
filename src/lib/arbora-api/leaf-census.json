@@ -704,6 +704,22 @@
     "evidence": "source"
   },
   {
+    "id": "route:console.approve",
+    "kind": "detail",
+    "parent": "section:control-plane",
+    "component": "@/components/views/ConsoleApproveView",
+    "role": "reader",
+    "manual": "Open /console/approve/:approvalId",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
     "id": "route:console.confirm",
     "kind": "detail",
     "parent": "section:control-plane",

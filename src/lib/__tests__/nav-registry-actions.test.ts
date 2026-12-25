@@ -4,6 +4,7 @@ import { PUBLIC_ROUTES, ROUTES } from '@/lib/nav-registry'
 
 /** Routes that may declare no action, each with the reason. Everything else must declare one. */
 const NO_ACTION_REASON: Record<string, string> = {
+  'console.approve': 'needs an approval id in the path',
   'console.confirm': 'needs a server-held plan reference in the path',
   'knowledge.object-detail': 'needs an object id in the path',
   'knowledge.table-explorer': 'renders no enabled control until the SQL catalog is served',

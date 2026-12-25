@@ -39,6 +39,8 @@ Sign-in with Okta was not tested against a live Okta organisation in this releas
 - Without a sign-in, pages that ask arbora (sessions, connector tools, data sources) now ask as you. A refusal of arbora shows as an error and no longer as an empty result.
 - A route never answers success with a refusal or an error inside: an unreachable service is a 502, a failed or
   unavailable file delete is an error. The three routes that wrote chat history are gone; the page only reads it.
+- Approvals: approve or refuse with a reason, say who has to decide, and confirm your own request with a new
+  sign-in on its own page. The page asks arbora's approval operations; there is no code field any more.
 ## [3.1.1] - 2026-11-20
 
 ### Fixed

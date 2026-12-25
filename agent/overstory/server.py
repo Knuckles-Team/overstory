@@ -21,7 +21,6 @@ from collections.abc import Callable
 from dataclasses import replace
 from ipaddress import ip_address
 from pathlib import Path
-from types import MappingProxyType
 from typing import Any, NamedTuple
 from urllib.parse import urlsplit
 
@@ -163,14 +162,6 @@ _ADMIN_ROUTE_PREFIXES = (
     '/api/enhanced/voice',
     '/api/enhanced/workflows',
     '/api/tools/toggle',
-)
-# The two exact routes of the approvals page under `/api/fleet`. An approver is not
-# an administrator, so each needs its own scope; arbora then checks the person.
-_APPROVAL_ROUTE_SCOPES = MappingProxyType(
-    {
-        ('GET', '/api/fleet/approvals'): 'approvals:read',
-        ('POST', '/api/fleet/approvals/grant'): 'approvals:decide',
-    }
 )
 _ADMIN_MUTATION_ROUTE_PREFIXES = (
     # Adding, changing and deleting MCP servers is administration. The two routes
@@ -1348,9 +1339,6 @@ class WebUIAuthorizationMiddleware:
     def _required_http_scope(*, path: str, method: str) -> str:
         """Resolve HTTP scope with admin, exact-read, then mutation precedence."""
 
-        approval = _APPROVAL_ROUTE_SCOPES.get((method, path))
-        if approval is not None:
-            return approval
         # Admin routes remain authoritative even if a future exact-path policy
         # entry is accidentally added beneath one of their prefixes.
         if WebUIAuthorizationMiddleware._is_admin_route(path):
