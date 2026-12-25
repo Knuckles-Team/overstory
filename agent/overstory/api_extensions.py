@@ -39,7 +39,7 @@ from meristem.core.paths import config_dir, data_dir
 from scion_sdk.privacy import sanitize_for_persistence
 from scion_sdk.privacy_reference import persistence_reference
 
-from .host import config, served, unavailable
+from .host import PlanIssued, config, served, unavailable
 
 # Global constant for agent directory
 
@@ -81,6 +81,7 @@ _SAFE_MCP_APP_URI = re.compile(r'^ui://[A-Za-z0-9][A-Za-z0-9._/-]{0,255}$')
 _MCP_REQUEST_TIMEOUT_MIN_MS = 100
 _MCP_CALL_TIMEOUT_DEFAULT_MS = 30_000
 _MCP_CALL_TIMEOUT_MAX_MS = 30_000
+_PLAN_REF = re.compile(r'arbora_plan:[0-9a-f]{48}')
 _MCP_RESOURCE_TIMEOUT_DEFAULT_MS = 15_000
 _MCP_RESOURCE_TIMEOUT_MAX_MS = 15_000
 _MAX_SESSION_RECORDS = 256
@@ -1918,42 +1919,39 @@ async def call_mcp_tool_route(data: dict[str, Any]) -> dict[str, Any]:
     """
 
     server_name, tool_name, arguments = _mcp_tool_request(data)
-    result = await served(
-        'fleet.call',
-        {'server': server_name, 'tool': tool_name, 'arguments': arguments},
-        idempotency_key=uuid.uuid4().hex,
-    )
-    return {'status': 'success', 'result': _public_external_result(result)}
-
-
-async def _read_mcp_app_resource(
-    delegated_read: Any,
-    *,
-    server_name: str,
-    uri: str,
-    timeout: float,
-) -> Any:
-    """Read and bound one MCP Apps resource through the host-owned seam."""
+    plan_ref = data.get('plan_ref')
+    if plan_ref is not None and not (
+        isinstance(plan_ref, str) and _PLAN_REF.fullmatch(plan_ref)
+    ):
+        raise HTTPException(status_code=400, detail='Invalid plan reference')
+    keys: dict[str, str] = {'idempotency_key': uuid.uuid4().hex}
+    if plan_ref:
+        # The key names the plan, so a repeated approval is the same write.
+        digest = hashlib.sha256(plan_ref.encode()).hexdigest()
+        keys = {'idempotency_key': digest, 'plan_ref': plan_ref}
     try:
-        resource = await invoke_governed_helper(
-            delegated_read,
-            deadline=timeout,
-            server_name=server_name,
-            uri=uri,
+        result = await served(
+            'fleet.call',
+            {'server': server_name, 'tool': tool_name, 'arguments': arguments},
+            **keys,
         )
-        return _public_external_result(resource)
-    except FastAPIHTTPException:
-        raise
-    except Exception as exc:
-        _log_failure('mcp_resource_delegation', exc)
-        raise HTTPException(status_code=502, detail='MCP resource read failed') from exc
+    except PlanIssued as plan:
+        # Nothing ran. The page, never the app, asks the person to approve the plan.
+        return {
+            'isError': True,
+            'error': 'Waiting for your approval in the page',
+            'plan_ref': plan.plan_ref,
+        }
+    return {'status': 'success', 'result': _public_external_result(result)}
 
 
 @router.post('/mcp/apps/resource')
 async def read_mcp_app_resource_route(data: dict[str, Any]) -> dict[str, Any]:
-    """Read one ``ui://`` MCP App resource through the governed seam.
+    """Read one ``ui://`` MCP App resource through ``fleet.resources.read``.
 
     CONCEPT:MERISTEM-ECO.mcp.webui-governed-mcp-delegation
+
+    Arbora decides whether this person may read this resource of this server.
 
     The returned ``html`` is UNTRUSTED tool output. The only supported way to
     render it is ``McpAppFrame``, which sandboxes it (``allow-scripts`` with no
@@ -1967,18 +1965,17 @@ async def read_mcp_app_resource_route(data: dict[str, Any]) -> dict[str, Any]:
         default_ms=_MCP_RESOURCE_TIMEOUT_DEFAULT_MS,
         max_ms=_MCP_RESOURCE_TIMEOUT_MAX_MS,
     )
-
-    delegated_read = get_helper('read_mcp_resource')
-    _require_mcp_helper(
-        'read_mcp_resource',
-        'Governed MCP resource delegation is not configured',
-    )
-    resource = await _read_mcp_app_resource(
-        delegated_read,
-        server_name=server_name,
-        uri=uri,
-        timeout=timeout,
-    )
+    try:
+        async with asyncio.timeout(timeout):
+            resource = await served(
+                'fleet.resources.read', {'server': server_name, 'uri': uri}
+            )
+        resource = _public_external_result(resource)
+    except FastAPIHTTPException:
+        raise
+    except Exception as exc:
+        _log_failure('mcp_resource_delegation', exc)
+        raise HTTPException(status_code=502, detail='MCP resource read failed') from exc
 
     return {'status': 'success', 'result': _mcp_app_resource_result(resource, uri)}
 

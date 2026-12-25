@@ -65,12 +65,13 @@ function createRefusalHandler(
 function createValidatedToolCaller(
   allowedToolSchemas: ReadonlyMap<string, Record<string, unknown>> | undefined,
   server: string | undefined,
+  signal: AbortSignal,
 ) {
-  const delegate = createMcpToolCaller({ server, timeoutMs: DEFAULT_MCP_REQUEST_TIMEOUT_MS })
-  return (name: string, args: Record<string, unknown>) => {
+  const delegate = createMcpToolCaller({ server, signal, timeoutMs: DEFAULT_MCP_REQUEST_TIMEOUT_MS })
+  return (name: string, args: Record<string, unknown>, waitForPerson?: () => void) => {
     const validation = validateMcpAppArguments(allowedToolSchemas?.get(name), args)
     if (!validation.ok) return Promise.reject(new McpClientError(validation.error))
-    return delegate(name, validation.value)
+    return delegate(name, validation.value, waitForPerson)
   }
 }
 
@@ -98,9 +99,17 @@ export function McpAppHost({
   const [error, setError] = useState<string | null>(null)
   const [refusals, setRefusals] = useState<string[]>([])
 
+  // Leaving the app ends its calls and closes an approval that nobody answered.
+  const [leaving, setLeaving] = useState(() => new AbortController())
+  useEffect(() => {
+    if (leaving.signal.aborted) setLeaving(new AbortController())
+    return () => {
+      leaving.abort()
+    }
+  }, [leaving])
   const callTool = useMemo(() => {
-    return createValidatedToolCaller(allowedToolSchemas, server)
-  }, [allowedToolSchemas, server])
+    return createValidatedToolCaller(allowedToolSchemas, server, leaving.signal)
+  }, [allowedToolSchemas, server, leaving])
   // A stable identity for the allow-list so the bridge is not torn down and
   // re-attached on every render (the frame's effect depends on it).
   // Serialize the value rather than using a raw control-character delimiter:

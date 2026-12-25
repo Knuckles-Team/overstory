@@ -54,7 +54,7 @@ describe('attachMcpAppBridge', () => {
         result: { status: 'working' },
       })
     })
-    expect(callTool).toHaveBeenCalledWith('graph_jobs', { action: 'status', job_id: 'orch-1' })
+    expect(callTool).toHaveBeenCalledWith('graph_jobs', { action: 'status', job_id: 'orch-1' }, expect.any(Function))
     detach()
   })
 

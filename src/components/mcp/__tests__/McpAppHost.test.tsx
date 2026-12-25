@@ -14,6 +14,7 @@ import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { McpAppHost } from '../McpAppHost'
+import { ConfirmDialog } from '@/components/served/ConfirmDialog'
 import { MCP_APP_RESOURCE_ROUTE, MCP_TOOL_CALL_ROUTE } from '@/lib/mcp-client'
 
 const APP_URI = 'ui://arbora/task-progress.html'
@@ -229,5 +230,69 @@ describe('McpAppHost (wiring)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load MCP app/)
     expect(screen.queryByTitle('Task Progress')).toBeNull()
+  })
+})
+
+describe('McpAppHost, a tool that needs approval (OVERSTORY-API-R011.7)', () => {
+  const PLAN = `arbora_plan:${'a'.repeat(48)}`
+  const toolCalls = () => calls.filter((call) => call.route === MCP_TOOL_CALL_ROUTE).map((call) => call.body)
+
+  beforeEach(() => {
+    calls.length = 0
+    global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+      if (input !== MCP_TOOL_CALL_ROUTE || body.plan_ref) return mcpFetch(input, init)
+      calls.push({ route: MCP_TOOL_CALL_ROUTE, body })
+      return Promise.resolve(jsonResponse({ isError: true, error: 'Waiting', plan_ref: PLAN }))
+    }) as unknown as typeof fetch
+  })
+
+  afterEach(() => {
+    while (restorers.length > 0) restorers.pop()?.()
+    vi.restoreAllMocks()
+  })
+
+  async function ask() {
+    render(<ConfirmDialog />)
+    const frame = await mountApp(['graph_jobs'])
+    const posted = recordPosts(frame)
+    postFromApp(frame, { type: 'mcpapp/tool-call', id: 'call-3', name: 'graph_jobs', arguments: { action: 'drop' } })
+    expect(await screen.findByText('Run graph_jobs on arbora.')).toBeInTheDocument()
+    return posted
+  }
+
+  it('asks in the page and sends the plan only after the yes', async () => {
+    const posted = await ask()
+    expect(posted).toEqual([])
+    expect(toolCalls()).toHaveLength(1)
+    act(() => {
+      screen.getByRole('button', { name: 'Confirm' }).click()
+    })
+    await waitFor(() => {
+      expect(posted).toContainEqual({
+        message: expect.objectContaining({ type: 'mcpapp/tool-result', id: 'call-3' }),
+        targetOrigin: '*',
+      })
+    })
+    expect(toolCalls()[1]).toEqual({ ...toolCalls()[0], plan_ref: PLAN })
+    expect(JSON.stringify(posted)).not.toContain(PLAN)
+  })
+
+  it('tells the app that nothing ran after a no', async () => {
+    const posted = await ask()
+    act(() => {
+      screen.getByRole('button', { name: 'Cancel' }).click()
+    })
+    await waitFor(() => {
+      expect(posted).toContainEqual({
+        message: {
+          type: 'mcpapp/tool-error',
+          id: 'call-3',
+          error: { message: 'You did not approve "graph_jobs". Nothing ran.' },
+        },
+        targetOrigin: '*',
+      })
+    })
+    expect(toolCalls()).toHaveLength(1)
   })
 })

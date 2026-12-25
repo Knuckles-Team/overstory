@@ -172,11 +172,8 @@ _APPROVAL_ROUTE_SCOPES = MappingProxyType(
     }
 )
 _ADMIN_MUTATION_ROUTE_PREFIXES = (
-    # Invoking an arbitrary MCP tool through the governed delegation seam is at
-    # least as powerful as any other admin mutation (the fleet exposes writes,
-    # configuration and orchestration as tools), so every POST under
-    # ``/api/enhanced/mcp`` requires ``kg:admin``. The GET inventory route
-    # (``/mcp/servers/{name}/tools``) stays a ``kg:read``.
+    # Adding, changing and deleting MCP servers is administration. The two routes
+    # in-page connector apps use are not: see `_ARBORA_DECIDES_ROUTES`.
     # CONCEPT:MERISTEM-ECO.mcp.webui-governed-mcp-delegation
     '/api/enhanced/mcp',
     '/api/enhanced/skills',
@@ -308,6 +305,13 @@ _CHAT_MESSAGES_PATH = '/api/chats/messages'
 #: What these paths do is decided by arbora for each operation. The gate here asks only
 #: for a signed-in person and, for everything that is not a plain read, the own origin.
 _ARBORA_DECIDES_PREFIX = '/api/v1/'
+#: The doors of in-page connector apps to two served operations (`fleet.call` and
+#: `fleet.resources.read`). Arbora decides per tool and resource for this person,
+#: so these exact paths follow the rule of the prefix above and no other path below
+#: `/api/enhanced/mcp` does.
+_ARBORA_DECIDES_ROUTES = frozenset(
+    {'/api/enhanced/mcp/tools/call', '/api/enhanced/mcp/apps/resource'}
+)
 _SIGNED_IN = 'signed-in'
 _OLD_HOST = (
     'Your sign-in does not name this right, and the installed arbora does not tell the '
@@ -1285,7 +1289,9 @@ class WebUIAuthorizationMiddleware:
     def _missing_right(self, path: str) -> str:
         """The reason that only an older arbora leaves open."""
 
-        composed = path.startswith(_ARBORA_DECIDES_PREFIX)
+        composed = (
+            path.startswith(_ARBORA_DECIDES_PREFIX) or path in _ARBORA_DECIDES_ROUTES
+        )
         return _OLD_HOST if self.rights_from_token and composed else ''
 
     def _arbora_decides(self, path: str) -> bool:
@@ -1296,7 +1302,9 @@ class WebUIAuthorizationMiddleware:
         """
 
         return not self.rights_from_token and (
-            path == _CHAT_MESSAGES_PATH or path.startswith(_ARBORA_DECIDES_PREFIX)
+            path == _CHAT_MESSAGES_PATH
+            or path in _ARBORA_DECIDES_ROUTES
+            or path.startswith(_ARBORA_DECIDES_PREFIX)
         )
 
     @staticmethod
@@ -1391,6 +1399,8 @@ class WebUIAuthorizationMiddleware:
         intended escape hatch, not a bug.
         """
 
+        if required_scope == _SIGNED_IN:
+            return None
         if required_scope == 'kg:admin':
             return 'admin'
         if WebUIAuthorizationMiddleware._requires_maintainer(method=method, path=path):
