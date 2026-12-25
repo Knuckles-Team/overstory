@@ -37,6 +37,8 @@ Sign-in with Okta was not tested against a live Okta organisation in this releas
 - The server starts with the local browser boundary that arbora issues. It refused it before.
 
 - Without a sign-in, pages that ask arbora (sessions, connector tools, data sources) now ask as you. A refusal of arbora shows as an error and no longer as an empty result.
+- A route never answers success with a refusal or an error inside: an unreachable service is a 502, a failed or
+  unavailable file delete is an error. The three routes that wrote chat history are gone; the page only reads it.
 ## [3.1.1] - 2026-11-20
 
 ### Fixed

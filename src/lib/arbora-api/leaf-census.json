@@ -5952,54 +5952,6 @@
     "evidence": "unavailable"
   },
   {
-    "id": "backend:POST /api/chats",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/chat-store.ts",
-    "role": null,
-    "manual": "Browser request POST /api/chats",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:PUT /api/chats/{chat_id}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/chat-store.ts",
-    "role": null,
-    "manual": "Browser request PUT /api/chats/{chat_id}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:DELETE /api/chats/{chat_id}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/chat-store.ts",
-    "role": null,
-    "manual": "Browser request DELETE /api/chats/{chat_id}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
     "id": "action:overstory.apps.city.confirm-edit",
     "kind": "webmcp-action",
     "parent": null,

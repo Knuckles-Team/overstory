@@ -16,6 +16,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
+from fastapi import HTTPException as FastAPIHTTPException
 from fastapi.testclient import TestClient
 from overstory.server import create_agent_web_app
 
@@ -129,10 +130,7 @@ def test_delete_file_not_found(workspace_client):
     client, _tmp_path, _helpers = workspace_client
 
     response = client.delete('/api/enhanced/files/does-not-exist.md')
-    assert response.status_code == 200
-    body = response.json()
-    assert body['status'] == 'error'
-    assert body['detail'] == 'not found'
+    assert response.status_code == 404
 
 
 def test_delete_file_rejects_path_traversal(mock_agent, tmp_path):
@@ -153,9 +151,9 @@ def test_delete_file_rejects_path_traversal(mock_agent, tmp_path):
     outside.write_text('classified', encoding='utf-8')
     try:
         set_workspace_helpers({'get_workspace_path': lambda p='': tmp_path / p})
-        result = asyncio.run(delete_workspace_file('../unit_secret.txt'))
-        assert result['status'] == 'error'
-        assert result['detail'] == 'path outside workspace'
+        with pytest.raises(FastAPIHTTPException) as refused:
+            asyncio.run(delete_workspace_file('../unit_secret.txt'))
+        assert refused.value.status_code in (400, 403)
         assert outside.exists()
     finally:
         set_workspace_helpers({})
@@ -169,22 +167,16 @@ def test_delete_file_refuses_directory(workspace_client):
     (tmp_path / 'bucket').mkdir()
 
     response = client.delete('/api/enhanced/files/bucket')
-    assert response.status_code == 200
-    body = response.json()
-    assert body['status'] == 'error'
-    assert body['detail'] == 'refusing to delete directory'
+    assert response.status_code == 409
     assert (tmp_path / 'bucket').is_dir()
 
 
-def test_delete_file_without_helper_returns_error(mock_agent):
-    """If no workspace helper is registered, DELETE fails gracefully."""
+def test_delete_file_without_helper_is_not_available(mock_agent):
+    """Without a workspace helper the delete says that it is not available."""
     client = _make_client(mock_agent, {})
 
     response = client.delete('/api/enhanced/files/something.md')
-    assert response.status_code == 200
-    body = response.json()
-    assert body['status'] == 'error'
-    assert 'workspace helper' in body['detail']
+    assert response.status_code == 501
 
 
 def test_upload_and_download_stay_inside_workspace(workspace_client):

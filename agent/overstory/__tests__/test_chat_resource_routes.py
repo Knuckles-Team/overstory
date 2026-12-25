@@ -154,18 +154,14 @@ def client(app):
 
 
 class TestChatHistoryCrudMovedToApiChats:
-    """The five history-CRUD routes now live at ``/api/chats*``, not
-    ``/api/enhanced/chats*`` -- same handler bodies, new mount prefix."""
+    """The chat history is read at ``/api/chats*``; the host writes none of it."""
 
-    def test_list_and_create_route_mounted(self, app) -> None:
+    def test_read_routes_mounted_and_no_write_route(self, app) -> None:
         routes = _routes_by_path(app)
-        assert '/api/chats' in routes
-        assert {'GET', 'POST'} <= routes['/api/chats']
-
-    def test_get_update_delete_route_mounted(self, app) -> None:
-        routes = _routes_by_path(app)
-        assert '/api/chats/{chat_id}' in routes
-        assert {'GET', 'PUT', 'DELETE'} <= routes['/api/chats/{chat_id}']
+        assert 'GET' in routes['/api/chats']
+        assert 'GET' in routes['/api/chats/{chat_id}']
+        assert 'POST' not in routes['/api/chats']
+        assert not {'PUT', 'DELETE'} & routes['/api/chats/{chat_id}']
 
     def test_old_title_only_alias_is_gone(self, app) -> None:
         """``PUT /chats/{id}/title`` was folded into ``PUT /api/chats/{id}``."""
@@ -180,10 +176,9 @@ class TestChatHistoryCrudMovedToApiChats:
         assert '/api/enhanced/chats' not in routes
         assert '/api/enhanced/chats/{chat_id}' not in routes
 
-    def test_history_crud_reaches_the_real_handlers(self, client) -> None:
-        """End-to-end smoke: the moved routes actually execute (no helper
-        registered, so they fall back to their documented empty/error
-        shapes rather than 404ing)."""
+    def test_history_reads_reach_the_real_handlers(self, client) -> None:
+        """End-to-end smoke: the read routes execute (no helper is
+        registered, so they answer their empty shapes)."""
         list_resp = client.get('/api/chats')
         assert list_resp.status_code == 200
         assert list_resp.json() == []
@@ -191,12 +186,6 @@ class TestChatHistoryCrudMovedToApiChats:
         get_one = client.get('/api/chats/some-id')
         assert get_one.status_code == 200
         assert get_one.json()['id'] == 'some-id'
-
-        put_resp = client.put('/api/chats/some-id', json={'title': 'Renamed'})
-        assert put_resp.status_code == 200
-
-        delete_resp = client.delete('/api/chats/some-id')
-        assert delete_resp.status_code == 200
 
 
 class TestPydanticChatTransportRemounted:

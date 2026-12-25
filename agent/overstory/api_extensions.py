@@ -1493,24 +1493,19 @@ async def update_file(filename: str, data: dict[str, str]) -> dict[str, str]:
 
 @router.delete('/files/{filename:path}')
 async def delete_workspace_file(filename: str) -> dict[str, Any]:
-    """Delete a workspace file."""
-    get_path_helper = get_helper('get_workspace_path')
-    if not get_path_helper:
-        return {'status': 'error', 'detail': 'workspace helper is not configured'}
-
-    try:
-        target = resolve_workspace_file(filename)
-    except FastAPIHTTPException:
-        return {'status': 'error', 'detail': 'path outside workspace'}
+    """Delete a workspace file; a refusal is an error, never a 200."""
+    if not get_helper('get_workspace_path'):
+        raise unavailable('workspace files', 'files.delete')
+    target = resolve_workspace_file(filename)
     if not target.exists():
-        return {'status': 'error', 'detail': 'not found'}
+        raise HTTPException(status_code=404, detail='File not found')
     if target.is_dir():
-        return {'status': 'error', 'detail': 'refusing to delete directory'}
+        raise HTTPException(status_code=409, detail='Refusing to delete a directory')
     try:
         _unlink_regular_file(target)
-    except OSError as e:
-        _log_failure('delete_workspace_file', e)
-        return {'status': 'error', 'detail': type(e).__name__}
+    except OSError as exc:
+        _log_failure('delete_workspace_file', exc)
+        raise HTTPException(status_code=500, detail='File was not deleted') from exc
     return {'status': 'ok', 'deleted': filename}
 
 
@@ -2327,77 +2322,6 @@ async def get_chat(chat_id: str) -> dict[str, Any]:
     if not isinstance(bounded, dict):
         raise HTTPException(status_code=422, detail='Invalid chat record')
     return bounded
-
-
-@chats_router.post('/chats')
-async def save_chat(data: dict[str, Any]) -> dict[str, Any]:
-    """Persist a new or updated chat session.
-
-    Args:
-        data: The complete chat history payload.
-
-    Returns:
-        Acknowledgment or error summary.
-    """
-    bounded_data = _bounded_query_params(data)
-    safe_data, _privacy_report = sanitize_for_persistence(bounded_data)
-    if not isinstance(safe_data, dict):
-        raise HTTPException(status_code=400, detail='Invalid chat record')
-    candidate_id = safe_data.get('id') or safe_data.get('chat_id')
-    if candidate_id is not None:
-        _validate_runtime_id(candidate_id)
-    h = get_helper('save_chat')
-    result = h(safe_data) if h else {'status': 'error'}
-    bounded_result = _public_external_result(result)
-    return bounded_result if isinstance(bounded_result, dict) else {'status': 'error'}
-
-
-@chats_router.put('/chats/{chat_id}')
-async def update_chat(chat_id: str, data: dict[str, Any]) -> dict[str, Any]:
-    """Update a chat session record -- today, its display title.
-
-    Folded from the old, separate ``PUT /chats/{chat_id}/title`` path: this
-    IS the general chat-record update route, not a title-only alias. It
-    currently only accepts a ``title`` field because that is the only field
-    the ``update_chat_title`` workspace helper's contract accepts; a
-    ``data`` payload without a valid ``title`` is rejected rather than
-    silently accepted as a no-op, so this stays a real update endpoint
-    (not a disguised rename-only one) the moment the helper grows more
-    fields.
-
-    Args:
-        chat_id: The identifier of the chat session.
-        data: Dictionary containing the new 'title'.
-
-    Returns:
-        Acknowledgment or error summary.
-    """
-    chat_id = _validate_runtime_id(chat_id)
-    title = data.get('title')
-    if not isinstance(title, str) or len(title.encode('utf-8')) > 1024:
-        raise HTTPException(status_code=400, detail='Invalid chat title')
-    h = get_helper('update_chat_title')
-    return h(chat_id, {'title': title}) if h else {'status': 'error'}
-
-
-@chats_router.delete('/chats/{chat_id}')
-async def delete_chat(chat_id: str) -> dict[str, Any]:
-    """Permanently delete a chat session record.
-
-    Uses the canonical REST verb DELETE against ``/chats/{chat_id}``. The
-    old ``GET /chats/{chat_id}/title`` alias was non-idiomatic (GET is
-    expected to be safe/idempotent-read) and collided conceptually with
-    the sibling ``PUT /chats/{chat_id}`` update endpoint.
-
-    Args:
-        chat_id: The identifier of the chat to remove.
-
-    Returns:
-        Acknowledgment or error summary.
-    """
-    chat_id = _validate_runtime_id(chat_id)
-    h = get_helper('delete_chat')
-    return h(chat_id) if h else {'status': 'error'}
 
 
 _MAX_CANVAS_PROPERTY_CHARS = 512
@@ -7281,19 +7205,15 @@ async def transcribe_voice_chunk(file: UploadFile = File(...)) -> dict[str, str]
 # Each endpoint queries the real upstream service over HTTP, with the base URL
 # and any credentials taken from environment variables. When the relevant env
 # vars are unset we return an honest ``status: 'not_configured'`` payload that
-# names the missing config; when the service is set but unreachable we return
-# ``status: 'error'`` with the real reason. We never fabricate records.
+# names the missing config; a service that is set but unreachable is a 502. We
+# never fabricate records.
 # ---------------------------------------------------------------------------
 
 
-def _service_error(exc: Exception, **empty: Any) -> dict[str, Any]:
-    """Honest payload when a configured service could not be reached."""
-    return {
-        'status': 'error',
-        'source': 'unreachable',
-        'detail': type(exc).__name__,
-        **empty,
-    }
+def _unreachable(exc: Exception) -> HTTPException:
+    """A configured service that could not be reached is an error, not an answer."""
+    _log_failure('ecosystem_service', exc)
+    return HTTPException(status_code=502, detail='Service not reachable')
 
 
 def _capability_unavailable(reason: str, **empty: Any) -> dict[str, Any]:
@@ -7418,7 +7338,7 @@ async def get_atlassian_kanban(jql: str = 'ORDER BY updated DESC'):
         )
         payload = _jira_response_payload(resp)
     except Exception as e:  # noqa: BLE001
-        return _service_error(e, columns=[])
+        raise _unreachable(e) from e
     issues = payload.get('issues', []) if isinstance(payload, dict) else []
     bounded = _public_external_result(
         {
@@ -7554,11 +7474,9 @@ async def get_github_prs(repo: str | None = None):
             },
         )
     except Exception as e:  # noqa: BLE001
-        return _service_error(e, prs=[], workflows=[])
+        raise _unreachable(e) from e
     if isinstance(pr_resp, dict) and pr_resp.get('status', 200) >= 400:
-        return _service_error(
-            RuntimeError(pr_resp.get('error') or pr_resp), prs=[], workflows=[]
-        )
+        raise _unreachable(RuntimeError(pr_resp.get('error') or pr_resp))
     prs_raw = _mcp_payload_data(pr_resp)
     prs = [
         _github_pr_record(p)
@@ -7652,7 +7570,7 @@ async def get_gitlab_mrs():
             },
         )
     except Exception as e:  # noqa: BLE001
-        return _service_error(e, mrs=[], pipelines=[])
+        raise _unreachable(e) from e
     mrs_raw = _mcp_payload_data(mr_resp)
     mrs = [
         _gitlab_mr_record(m)
@@ -7687,7 +7605,7 @@ async def get_portainer_stacks():
             'portainer-mcp', 'portainer_stack', {'action': 'get_stacks'}
         )
     except Exception as e:  # noqa: BLE001
-        return _service_error(e, stacks=[])
+        raise _unreachable(e) from e
     items = raw.get('data', raw) if isinstance(raw, dict) else raw
     type_map: dict[Any, str] = {1: 'Swarm', 2: 'Compose'}
     status_map: dict[Any, str] = {1: 'active', 2: 'inactive'}
@@ -7716,7 +7634,7 @@ async def get_datascience_training():
     try:
         data = await _call_mcp_tool('data-science-mcp', 'rank_models', {})
     except Exception as e:  # noqa: BLE001
-        return _service_error(e, models=[])
+        raise _unreachable(e) from e
     ranked = data.get('ranked_models', data) if isinstance(data, dict) else data
     models = ranked if isinstance(ranked, list) else []
     return {
@@ -7738,7 +7656,7 @@ async def get_scholarx_papers():
     try:
         raw = await _call_mcp_tool('scholarx-mcp', 'sx_storage', {'action': 'stored'})
     except Exception as e:  # noqa: BLE001
-        return _service_error(e, papers=[])
+        raise _unreachable(e) from e
     records = raw.get('papers', []) if isinstance(raw, dict) else raw
     papers = [
         {
@@ -7774,7 +7692,7 @@ async def get_uptime_status():
             timeout=45.0,
         )
     except Exception as e:  # noqa: BLE001
-        return _service_error(e, monitors=[])
+        raise _unreachable(e) from e
     # Kuma returns either a list of monitors or an id->monitor mapping.
     if isinstance(raw, dict):
         mons = raw.get('monitors', raw.get('data', list(raw.values())))
@@ -7810,9 +7728,9 @@ async def get_searxng_search(q: str = 'meristem'):
     try:
         data = await _call_mcp_tool('searxng-mcp', 'web_search', {'query': q})
     except Exception as e:  # noqa: BLE001
-        return _service_error(e, query=q, results=[])
+        raise _unreachable(e) from e
     if isinstance(data, dict) and data.get('error'):
-        return _service_error(RuntimeError(data['error']), query=q, results=[])
+        raise _unreachable(RuntimeError(data['error']))
     raw_results = data.get('results', []) if isinstance(data, dict) else data
     bounded = _public_external_result(
         {
@@ -7854,7 +7772,7 @@ async def get_homeassistant_devices():
             {'action': 'list_states'},
         )
     except Exception as e:  # noqa: BLE001
-        return _service_error(e, devices=[])
+        raise _unreachable(e) from e
     if isinstance(states, dict):
         states = states.get('states', states.get('data', []))
     devices = [
@@ -7956,7 +7874,7 @@ async def get_nextcloud_events():
             'nextcloud-mcp', 'nextcloud_calendar', {'action': 'list_calendars'}
         )
     except Exception as e:  # noqa: BLE001
-        return _service_error(e, calendars=[], events=[])
+        raise _unreachable(e) from e
     calendars = _unwrap_mcp_collection(cals_raw, 'calendars')[:_MAX_DELEGATION_FANOUT]
     events = await _collect_nextcloud_events(calendars)
     bounded = _public_external_result(
@@ -7992,7 +7910,7 @@ async def get_microsoft_emails():
             },
         )
     except Exception as e:  # noqa: BLE001
-        return _service_error(e, emails=[])
+        raise _unreachable(e) from e
     messages = data.get('value', data) if isinstance(data, dict) else data
     if isinstance(messages, dict):
         messages = messages.get('value', [])
@@ -8045,7 +7963,7 @@ async def get_qbittorrent_torrents():
             {'action': 'get_torrent_list'},
         )
     except Exception as e:  # noqa: BLE001
-        return _service_error(e, torrents=[])
+        raise _unreachable(e) from e
     if isinstance(raw, dict):
         raw = raw.get('torrents', raw.get('data', []))
     torrents = [
