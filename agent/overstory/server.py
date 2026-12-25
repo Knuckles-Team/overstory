@@ -18,6 +18,7 @@ import sys
 import time
 import uuid
 from collections.abc import Callable
+from dataclasses import replace
 from ipaddress import ip_address
 from pathlib import Path
 from types import MappingProxyType
@@ -1897,6 +1898,21 @@ def _authorization_header_values(scope: Any) -> list[bytes]:
     ]
 
 
+def _local_actor(person: Any, scope: Any) -> Any:
+    """This computer's person, with what proved the request to arbora.
+
+    A call that the host makes to arbora for this request carries the same proof,
+    so arbora answers it as the person who asked. A browser holds no secret.
+    """
+
+    proof = {
+        key.decode('latin-1').lower(): value.decode('latin-1')
+        for key, value in scope.get('headers') or []
+        if key.lower() in (b'authorization', b'x-arbora-page-session')
+    }
+    return replace(actor_of(person), local_proof=proof)
+
+
 def _prevalidated_jwt_claims(scope: Any) -> dict[str, Any] | None:
     """Claims an outer HTTP authentication boundary already verified, if any."""
 
@@ -2089,7 +2105,7 @@ def _ensure_actor_identity_middleware(
         from .host import config, parse_bearer_authorization
 
         if local_entry is not None:
-            return actor_of(await local_entry.person(scope))
+            return _local_actor(await local_entry.person(scope), scope)
         try:
             token = parse_bearer_authorization(_authorization_header_values(scope))
         except PermissionError:
@@ -2207,7 +2223,7 @@ def _ensure_actor_identity_middleware(
             self, scope: Any, receive: Any, send: Any, entry: LocalEntry
         ) -> None:
             try:
-                actor = actor_of(await entry.person(scope))
+                actor = _local_actor(await entry.person(scope), scope)
                 session = mint_graph_session(actor)
             except PermissionError as refused:
                 _log_ws_denial(

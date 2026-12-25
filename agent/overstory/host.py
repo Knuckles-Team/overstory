@@ -157,6 +157,11 @@ class ActorContext:
     credential: str | None = field(default=None, repr=False, compare=False)
     #: The provider's name for a person whom arbora calls by its own id.
     subject: str = ''
+    #: The headers with which this computer's person proved the request, for
+    #: arbora on the same computer. Empty when a person signs in.
+    local_proof: Mapping[str, str] = field(
+        default_factory=dict, repr=False, compare=False
+    )
 
     @property
     def provider_subject(self) -> str:
@@ -554,6 +559,22 @@ def unavailable(feature: str, operation: str) -> OperationUnavailable:
     return OperationUnavailable(feature, operation)
 
 
+def _proof_of(actor: ActorContext | None, base_url: str) -> dict[str, str]:
+    """What proves ``actor`` to the arbora at ``base_url``.
+
+    A credential of a signed-in person goes to the configured arbora. The proof of
+    this computer's person leaves the process for this computer only.
+    """
+
+    if actor is None:
+        return {}
+    if actor.credential:
+        return {'Authorization': f'Bearer {actor.credential}'}
+    host = urlsplit(base_url).hostname or ''
+    local = host == 'localhost' or host == '::1' or host.startswith('127.')
+    return dict(actor.local_proof) if local else {}
+
+
 class HttpOperationTransport:
     """Call served Arbora operations over its HTTP API."""
 
@@ -561,11 +582,11 @@ class HttpOperationTransport:
         self,
         base_url: str,
         *,
-        credential: str | None = None,
+        actor: ActorContext | None = None,
         client: httpx.AsyncClient | None = None,
     ) -> None:
         self._base_url = base_url.rstrip('/')
-        self._credential = credential
+        self._proof = _proof_of(actor, self._base_url)
         self._client = client
 
     async def invoke(
@@ -582,8 +603,7 @@ class HttpOperationTransport:
             headers['X-Request-Id'] = idempotency_key
         if plan_ref:
             headers['Arbora-Plan-Ref'] = plan_ref
-        if self._credential:
-            headers['Authorization'] = f'Bearer {self._credential}'
+        headers.update(self._proof)
         url = f'{self._base_url}/ops/{op_id}'
         if self._client is not None:
             response = await self._client.post(url, json=dict(params), headers=headers)
@@ -607,10 +627,10 @@ async def operation_spec(op_id: str) -> Mapping[str, Any]:
     ``GET /ops/<op_id>`` answers the declaration itself, not a result envelope.
     """
 
-    actor = bound_actor()
-    headers = {'Accept': 'application/json'}
-    if actor is not None and actor.credential:
-        headers['Authorization'] = f'Bearer {actor.credential}'
+    headers = {
+        'Accept': 'application/json',
+        **_proof_of(bound_actor(), config.arbora_api_url),
+    }
     url = f'{config.arbora_api_url.rstrip("/")}/ops/{op_id}'
     try:
         async with httpx.AsyncClient(
@@ -659,11 +679,7 @@ async def invoke_operation(
     if plan_ref and not idempotency_key:
         raise ValueError('a confirmed plan needs an idempotency key')
     if transport is None:
-        actor = bound_actor()
-        transport = HttpOperationTransport(
-            config.arbora_api_url,
-            credential=actor.credential if actor is not None else None,
-        )
+        transport = HttpOperationTransport(config.arbora_api_url, actor=bound_actor())
     if idempotency_key:
         transport = _KeyedTransport(transport, idempotency_key, plan_ref)
     try:
@@ -676,6 +692,8 @@ async def invoke_operation(
 #: Arbora error codes that the WebUI passes to the browser as their own status.
 _ERROR_STATUS = {
     'UNAUTHENTICATED': 401,
+    'LOCAL_SECRET_REQUIRED': 401,
+    'ANONYMOUS_REQUEST_DENIED': 403,
     'PERMISSION_DENIED': 403,
     'NOT_FOUND': 404,
     'INVALID_ARGUMENT': 400,
@@ -689,7 +707,7 @@ def _error_code(payload: Mapping[str, Any]) -> str:
     error = payload.get('error')
     if isinstance(error, Mapping):
         return str(error.get('code') or 'INTERNAL')
-    return str(error or 'INTERNAL')
+    return str(payload.get('code') or error or 'INTERNAL')
 
 
 class PlanIssued(HTTPException):
@@ -707,21 +725,34 @@ def _plan_ref(payload: Mapping[str, Any]) -> str | None:
     return reference if isinstance(reference, str) and reference else None
 
 
+def _refusal(payload: Mapping[str, Any]) -> HTTPException:
+    """The one reading of a refusal of arbora, in an envelope or in front of it.
+
+    The detail carries the Arbora error code, never its message. An unconfirmed
+    write becomes :class:`PlanIssued`, which also carries the reference of the plan.
+    """
+
+    code = _error_code(payload)
+    plan_ref = _plan_ref(payload) if code == 'CONFIRMATION_REQUIRED' else None
+    if plan_ref:
+        return PlanIssued(plan_ref)
+    if not code.replace('_', '').isalnum():
+        code = 'INTERNAL'  # a sentence is arbora's message, which stays here
+    return HTTPException(status_code=_ERROR_STATUS.get(code, 502), detail=code)
+
+
 def operation_value(payload: Mapping[str, Any]) -> Any:
     """Return the ``value`` of one Arbora operation envelope.
 
-    A refusal envelope becomes an :class:`HTTPException` with the matching
-    status. The detail carries the Arbora error code, never its message.
-    An unconfirmed write becomes :class:`PlanIssued`, which also carries the
-    reference of the plan.
+    A refusal becomes an :class:`HTTPException` with the matching status, also
+    one that arbora gives before the operation: a code and no result.
     """
 
-    if payload.get('ok') is False:
-        code = _error_code(payload)
-        plan_ref = _plan_ref(payload) if code == 'CONFIRMATION_REQUIRED' else None
-        if plan_ref:
-            raise PlanIssued(plan_ref)
-        raise HTTPException(status_code=_ERROR_STATUS.get(code, 502), detail=code)
+    refused = payload.get('ok') is False or (
+        'code' in payload and 'error' in payload and 'result' not in payload
+    )
+    if refused:
+        raise _refusal(payload)
     result = payload.get('result', payload)
     if isinstance(result, Mapping) and 'value' in result:
         return result['value']
@@ -752,7 +783,7 @@ async def served(
         except ValueError:
             body = None
         if isinstance(body, Mapping):
-            return operation_value(body)
+            raise _refusal(body) from exc
         raise HTTPException(status_code=502, detail='arbora_error') from exc
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=503, detail='arbora_unreachable') from exc

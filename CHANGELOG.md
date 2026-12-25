@@ -36,6 +36,7 @@ Sign-in with Okta was not tested against a live Okta organisation in this releas
 - A release rebuilds from its commit with identical bytes.
 - The server starts with the local browser boundary that arbora issues. It refused it before.
 
+- Without a sign-in, pages that ask arbora (sessions, connector tools, data sources) now ask as you. A refusal of arbora shows as an error and no longer as an empty result.
 ## [3.1.1] - 2026-11-20
 
 ### Fixed
