@@ -51,3 +51,8 @@
   - Outcome: Every own route must have exactly one declared right.
   - Refusal triggers: n/a: the row states no refusal.
   - Accept: `pytest tests/test_route_rights.py::test_every_route_has_a_declared_right -q`.
+- [ ] T041 [US1] OVERSTORY-API-R011.6 Start a chat turn without waiting and follow its task.
+  - Files: `agent/overstory/orchestrator_model.py`.
+  - Outcome: A turn that takes longer than one call must end with the answer of its run.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest agent/overstory/__tests__/test_host.py::test_a_long_turn_is_followed_to_its_end -q`.
