@@ -541,4 +541,4 @@ R005.4.1 local source work: delete obsolete request-mode controls and state; add
   - Outcome: The test must open the page without a setup, with a setup and without a session, and with a setup whose delivery fails.
   - Refusal triggers: n/a: the row states no refusal.
   - Accept: `pytest src/components/public/ContactPage.test.tsx::the form is shown only when delivery is set up -q`.
-- [ ] T310 [US1] OVERSTORY-APPS-R063 Show the served sentence for a tool with an unstated effect.
+- [ ] T310 [US1] OVERSTORY-APPS-R065 Show the served sentence for a tool with an unstated effect.
