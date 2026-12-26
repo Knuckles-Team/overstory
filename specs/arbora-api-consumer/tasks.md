@@ -60,3 +60,8 @@
 - [x] T049 [US1] OVERSTORY-API-R012.16 A question in plain language goes to the engine's planner. Size: S, 1 PR, 3 hours. Depends: OVERSTORY-API-R012.13.
 - [ ] T041 [US1] OVERSTORY-API-R011.6 Say why a chat message got no answer. Size: S, 1 PR, 2 hours.
 - [ ] T042 [US1] OVERSTORY-API-R011.7 Ask before arbora changes something. Size: M, 1 PR, 5 hours.
+- [ ] T050 [US1] OVERSTORY-API-R011.8 Start a chat turn without waiting and follow its task.
+  - Files: `agent/overstory/orchestrator_model.py`.
+  - Outcome: A turn that takes longer than one call must end with the answer of its run.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest agent/overstory/__tests__/test_host.py::test_a_long_turn_is_followed_to_its_end -q`.
