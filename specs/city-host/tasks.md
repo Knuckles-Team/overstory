@@ -23,3 +23,13 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [x] T014 [US4] OVERSTORY-CITYHOST-R008 Implement and bind the test for Hard cutover: the moved code and specs leave overstory.
 - [ ] T016 [US1] OVERSTORY-CITYHOST-R002.1 Implement and bind the test for The kit is fetched at build.
 - [ ] T015 [US1] OVERSTORY-CITYHOST-R009 Implement and bind the test for The host runs the city route against the sandbox Arbora with no mocks.
+- [ ] T020 [US1] OVERSTORY-CITYHOST-R010 The web interface offers every function of the city that the desktop client offers.
+  - Files: new: `e2e/city-functions.browser.ts`.
+  - Outcome: The test must run the shared list against a disposable arbora, with and without sign-in.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `e2e/city-functions.browser.ts::every function of the list works here`.
+- [ ] T021 [US1] OVERSTORY-CITYHOST-R011 The city fills the screen, opens from one address and says when it can not draw.
+  - Files: `src/apps/city/components/CityPage.tsx`.
+  - Outcome: The test must open the page with and without a browser that can draw.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `src/apps/city/__tests__/CityPage.test.tsx::fills the screen and says when it can not draw`.
