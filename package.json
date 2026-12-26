@@ -20,6 +20,7 @@
     "site:assets": "node --experimental-strip-types scripts/generate-site-assets.mjs",
     "site:assets:check": "node --experimental-strip-types scripts/check-site-assets.mjs",
     "site:assets:test": "node scripts/site-assets-contract.test.mjs",
+    "city:chunk:test": "node --test scripts/city-chunk.test.mjs",
     "build:reproducible:test": "node scripts/reproducible-dist.test.mjs",
     "site:config:check": "node --experimental-strip-types scripts/check-site-config.mjs",
     "site:image-alt:check": "node scripts/check-image-alt.mjs",
@@ -52,7 +53,7 @@
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.117",
     "@ai-sdk/react": "^4.0.206",
-    "@knuckles-team/arbora-city": "^0.1.2",
+    "@knuckles-team/arbora-city": "^0.1.3",
     "@mcpc-tech/acp-ai-provider": "^0.3.9",
     "@radix-ui/react-avatar": "^1.3.4",
     "@radix-ui/react-checkbox": "^1.4.5",

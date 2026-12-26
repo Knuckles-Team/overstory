@@ -43,6 +43,9 @@ every other page keeps its popups and sandboxed frames, and moving between the
 city and another page loads a new document. On the city page, an external
 source added through the `OVERSTORY_CSP_*_SOURCES` variables must answer with
 CORS or `Cross-Origin-Resource-Policy: cross-origin`, or the browser blocks it.
+The city's physics and navigation engines are WebAssembly, so the policy of that
+page and of worker scripts allows `'wasm-unsafe-eval'`; JavaScript `eval` stays
+blocked everywhere.
 
 ## Install and serve
 

@@ -1,4 +1,5 @@
 import { createReadStream, readdirSync, readFileSync, statSync } from 'node:fs'
+import type { ServerResponse } from 'node:http'
 import { createRequire } from 'node:module'
 import { dirname, extname, join, sep } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
@@ -27,6 +28,8 @@ function cityIsolationHeaders(): Plugin {
           response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
         } else {
           response.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+          // A worker script needs the policy of the page that starts it; other scripts ignore it.
+          if (/\.[jt]s$/.test(pathname)) response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
         }
         next()
       })
@@ -55,6 +58,41 @@ export function cityOperations(): Plugin {
         throw new Error('arbora-city operations.json not found', { cause: error })
       }
       this.emitFile({ type: 'asset', fileName: 'city-operations.json', source })
+    },
+  }
+}
+
+/** Where the page looks for the city's physics and navigation engines, below its kit URL. */
+const CITY_UPSTREAM = 'city-kit/upstream'
+
+function cityUpstreamRoot(): string {
+  return dirname(createRequire(import.meta.url).resolve('@knuckles-team/arbora-city/upstream/upstream.lock.json'))
+}
+
+/**
+ * Serve the engine files of the arbora-city package at the kit URL the page
+ * gives the engine (OVERSTORY-CITYHOST-R002.2): the build ships them and the
+ * dev server answers the same paths from the installed package.
+ */
+export function cityUpstream(): Plugin {
+  return {
+    name: 'overstory:city-upstream',
+    configureServer(server) {
+      const root = cityUpstreamRoot()
+      server.middlewares.use(`/${CITY_UPSTREAM}/`, (request, response, next) => {
+        const file = join(root, decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname))
+        if (!sendKitFile(root, file, response)) next()
+      })
+    },
+    generateBundle() {
+      const root = cityUpstreamRoot()
+      for (const rel of kitFiles(root, '.')) {
+        this.emitFile({
+          type: 'asset',
+          fileName: `${CITY_UPSTREAM}/${rel.split(sep).join('/')}`,
+          source: readFileSync(join(root, rel)),
+        })
+      }
     },
   }
 }
@@ -88,6 +126,15 @@ function kitFiles(root: string, dir: string): string[] {
   })
 }
 
+/** Answer one file below `root`; false when the path leaves it or names no file. */
+function sendKitFile(root: string, file: string, response: ServerResponse): boolean {
+  if (!file.startsWith(root + sep)) return false
+  if (!statSync(file, { throwIfNoEntry: false })?.isFile()) return false
+  response.setHeader('Content-Type', KIT_CONTENT_TYPES[extname(file)] ?? 'application/octet-stream')
+  createReadStream(file).pipe(response)
+  return true
+}
+
 /**
  * Serve the CesiumJS kit from overstory's own origin (OVERSTORY-EARTH-R003):
  * the build ships the kit folders and the CesiumJS license beside the app as
@@ -101,15 +148,7 @@ export function earthKitCesium(): Plugin {
       const root = cesiumBuildRoot()
       server.middlewares.use(`/${EARTH_KIT_CESIUM}/`, (request, response, next) => {
         const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname)
-        const file = join(root, pathname)
-        if (!file.startsWith(root + sep)) return next()
-        try {
-          if (!statSync(file).isFile()) return next()
-        } catch {
-          return next()
-        }
-        response.setHeader('Content-Type', KIT_CONTENT_TYPES[extname(file)] ?? 'application/octet-stream')
-        createReadStream(file).pipe(response)
+        if (!sendKitFile(root, join(root, pathname), response)) next()
       })
     },
     generateBundle() {
@@ -169,6 +208,7 @@ export default defineConfig(() => ({
     tsconfigPaths({ root: import.meta.dirname }),
     cityIsolationHeaders(),
     cityOperations(),
+    cityUpstream(),
     earthKitCesium(),
   ],
   // The SPA is mounted at the origin root. Relative assets resolve beneath
@@ -179,6 +219,36 @@ export default defineConfig(() => ({
   html: { cspNonce: 'OVERSTORY_CSP_NONCE' },
   resolve: {
     dedupe: ['react', 'react-dom'],
+  },
+  // The city's workers are ES modules that start workers of their own. The host gives a script named
+  // `<name>.worker-<hash>.js` the headers an isolated page needs, so every worker keeps that name.
+  worker: {
+    format: 'es' as const,
+    rolldownOptions: {
+      output: {
+        entryFileNames: (chunk: { name: string }) =>
+          /\.worker\b/.test(chunk.name) ? 'assets/[name]-[hash].js' : 'assets/[name].worker-[hash].js',
+      },
+    },
+  },
+  // Pre-bundling moves the engine away from the worker file it names by relative URL.
+  // Its renderer is pre-bundled instead, all entries together, so the page holds one copy of three.
+  optimizeDeps: {
+    exclude: ['@knuckles-team/arbora-city'],
+    include: [
+      'three',
+      'three/tsl',
+      'three/webgpu',
+      'three/examples/jsm/controls/OrbitControls.js',
+      'three/examples/jsm/environments/RoomEnvironment.js',
+      'three/examples/jsm/libs/meshopt_decoder.module.js',
+      'three/examples/jsm/loaders/GLTFLoader.js',
+      'three/examples/jsm/loaders/KTX2Loader.js',
+      'three/examples/jsm/tsl/display/BloomNode.js',
+      'three/examples/jsm/tsl/display/FXAANode.js',
+      'three/examples/jsm/utils/BufferGeometryUtils.js',
+      'three/examples/jsm/utils/SkeletonUtils.js',
+    ],
   },
   build: {
     // BUG-PE-062: `agent/overstory/dist` is the LIVE, NFS-mounted

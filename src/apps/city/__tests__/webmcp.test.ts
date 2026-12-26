@@ -12,7 +12,8 @@ import { buildCityTools } from '../webmcp'
 
 const signal = new AbortController().signal
 
-const snapshot: CitySnapshot = {
+/** The engine's scene forms are bulk context the tool never reports, so the fixture leaves them out. */
+const snapshot: Omit<CitySnapshot, 'forms'> = {
   status: 'ready',
   source: 'arbora',
   view: '3d',
@@ -32,6 +33,8 @@ const snapshot: CitySnapshot = {
   scenarioState: null,
   tick: 7,
   burningBuildingIds: [],
+  weather: { state: 'Clear', from: 'Clear', alpha: 1 },
+  badge: null,
 }
 
 const perf: PerfSample = {
@@ -45,6 +48,20 @@ const perf: PerfSample = {
   avgFps: 118.5,
   floorFps: 61,
   slowFrames: 2,
+  fpsP50: 118,
+  fpsP1: 72,
+  frameMs: 8.4,
+  jsHeapMiB: 210,
+  chunks: 16,
+  physicsTickMs: 0.8,
+  crowdTickMs: 0.4,
+  crowdAgents: 60,
+  wasmMemoryMiB: 32,
+  engineRefusals: [],
+  snapshotTransport: 'transfer',
+  backend: 'webgl2',
+  animationMs: 0.6,
+  skinnedVisible: 24,
 }
 
 function fakeHandle() {
@@ -103,22 +120,33 @@ describe('the city WebMCP tools (R005)', () => {
     }
 
     // The bulk context of the engine snapshot stays out of the WebMCP output budget.
-    const {
-      speed: _speed,
-      characters: _characters,
-      buildings: _buildings,
-      recentEvents: _recentEvents,
-      scenarioState: _scenarioState,
-      tick: _tick,
-      burningBuildingIds: _burning,
-      ...rest
-    } = snapshot
     await expect(byName.get('get-context')!.execute({}, { signal })).resolves.toEqual({
-      ...rest,
+      status: 'ready',
+      source: 'arbora',
+      view: '3d',
       speedPercent: 150,
+      activity: 'quiet',
+      cameraMode: 'overview',
       clock: 32_400,
+      day: 1,
+      selection: null,
+      quality: 'auto',
+      seed: 42,
+      reducedMotion: false,
+      scenario: null,
     })
-    await expect(byName.get('perf')!.execute({}, { signal })).resolves.toEqual({ ...perf, avgFps: 119 })
+    await expect(byName.get('perf')!.execute({}, { signal })).resolves.toEqual({
+      view: '3d',
+      tier: 'high',
+      drawCalls: 120,
+      triangles: 90_000,
+      geometries: 40,
+      textures: 12,
+      programs: 8,
+      avgFps: 119,
+      floorFps: 61,
+      slowFrames: 2,
+    })
     expect(handle.getState).toHaveBeenCalledTimes(1)
     expect(handle.getPerf).toHaveBeenCalledTimes(1)
     expect(dispatched).toHaveLength(Object.keys(ACTIONS).length)
