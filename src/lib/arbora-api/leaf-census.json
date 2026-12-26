@@ -304,6 +304,38 @@
     "evidence": "source"
   },
   {
+    "id": "route:control-plane.approvals",
+    "kind": "route",
+    "parent": "section:control-plane",
+    "component": "@/components/views/ApprovalsView",
+    "role": "reader",
+    "manual": "Open /approvals",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
+    "evidence": "source"
+  },
+  {
+    "id": "control:control-plane.approvals.refresh",
+    "kind": "control",
+    "parent": "route:control-plane.approvals",
+    "component": "@/components/views/ApprovalsView",
+    "role": "reader",
+    "manual": "button \"Refresh\"",
+    "webmcp": {
+      "status": "not-registered",
+      "action": null
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
     "id": "route:control-plane.proposals",
     "kind": "route",
     "parent": "section:control-plane",
@@ -3456,22 +3488,6 @@
     "evidence": "unavailable"
   },
   {
-    "id": "backend:GET /api/enhanced/agents",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "no current browser caller located; agent/overstory/api_extensions.py",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/agents",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
     "id": "backend:GET /api/enhanced/mcp/servers/{server_name}/tools",
     "kind": "backend-route",
     "parent": null,
@@ -3486,86 +3502,6 @@
     "disposition": "session-protocol",
     "spec_id": "OVERSTORY-API-R003.1",
     "evidence": "source"
-  },
-  {
-    "id": "backend:GET /api/enhanced/mcp/server-schema",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/mcp-client.ts; src/lib/mcp-context.tsx; src/components/views/McpAppsView.tsx; src/components/views/SkillsView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/mcp/server-schema",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "session-protocol",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "source"
-  },
-  {
-    "id": "backend:GET /api/enhanced/mcp/servers/{server_name}/config",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SkillsView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/mcp/servers/{server_name}/config",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/mcp/servers",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/mcp-client.ts; src/lib/mcp-context.tsx; src/components/views/McpAppsView.tsx; src/components/views/SkillsView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/mcp/servers",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:PUT /api/enhanced/mcp/servers/{server_name}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SkillsView.tsx",
-    "role": null,
-    "manual": "Browser request PUT /api/enhanced/mcp/servers/{server_name}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:DELETE /api/enhanced/mcp/servers/{server_name}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SkillsView.tsx",
-    "role": null,
-    "manual": "Browser request DELETE /api/enhanced/mcp/servers/{server_name}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
   },
   {
     "id": "backend:POST /api/enhanced/mcp/tools/call",
@@ -3600,76 +3536,12 @@
     "evidence": "source"
   },
   {
-    "id": "backend:POST /api/enhanced/tools/toggle",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SkillsView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/tools/toggle",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/skills/{skill_id}/toggle",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SkillsView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/skills/{skill_id}/toggle",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
     "id": "backend:POST /api/enhanced/reload",
     "kind": "backend-route",
     "parent": null,
     "component": "no current browser caller located; agent/overstory/api_extensions.py (/reload)",
     "role": null,
     "manual": "Browser request POST /api/enhanced/reload",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/cron/calendar",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SchedulingView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/cron/calendar",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/cron/logs",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SchedulingView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/cron/logs",
     "webmcp": {
       "status": "not-applicable",
       "action": null
@@ -3952,118 +3824,6 @@
     "evidence": "unavailable"
   },
   {
-    "id": "backend:GET /api/enhanced/kb/list",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/KnowledgeBaseView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/kb/list",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/kb/search",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/KnowledgeBaseView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/kb/search",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/kb/article/{article_id}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/KnowledgeBaseView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/kb/article/{article_id}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/sdd/constitution",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SDDView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/sdd/constitution",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/sdd/specs",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SDDView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/sdd/specs",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/sdd/plans",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SDDView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/sdd/plans",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/sdd/tasks",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SDDView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/sdd/tasks",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
     "id": "backend:GET /api/enhanced/resources",
     "kind": "backend-route",
     "parent": null,
@@ -4086,150 +3846,6 @@
     "component": "src/components/views/OpsPanelView.tsx",
     "role": null,
     "manual": "Browser request POST /api/enhanced/resources/spawn",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/agent-library/agents",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/AgentLibraryView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/agent-library/agents",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/agent-library/tools",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/AgentLibraryView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/agent-library/tools",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/agent-library/suggestions",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/AgentLibraryView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/agent-library/suggestions",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/agent-library/agents/{agent_id:path}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/AgentLibraryView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/agent-library/agents/{agent_id:path}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/agent-library/agents",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/AgentLibraryView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/agent-library/agents",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:PUT /api/enhanced/agent-library/agents/{agent_id:path}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/AgentLibraryView.tsx",
-    "role": null,
-    "manual": "Browser request PUT /api/enhanced/agent-library/agents/{agent_id:path}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:DELETE /api/enhanced/agent-library/agents/{agent_id:path}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/AgentLibraryView.tsx",
-    "role": null,
-    "manual": "Browser request DELETE /api/enhanced/agent-library/agents/{agent_id:path}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/agent-library/a2a",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/AgentLibraryView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/agent-library/a2a",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/agent-library/config-summary",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/AgentLibraryView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/agent-library/config-summary",
     "webmcp": {
       "status": "not-applicable",
       "action": null
@@ -4304,172 +3920,12 @@
     "evidence": "unavailable"
   },
   {
-    "id": "backend:GET /api/enhanced/config/backend",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/config/backend",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
     "id": "backend:PUT /api/enhanced/config/backend",
     "kind": "backend-route",
     "parent": null,
     "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
     "role": null,
     "manual": "Browser request PUT /api/enhanced/config/backend",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/prompts/graph",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/Chat.tsx; src/components/views/PromptsView.tsx; src/components/views/LLMTemplatesView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/prompts/graph",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/prompts/graph/{prompt_id}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "no current browser caller located; agent/overstory/api_extensions.py",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/prompts/graph/{prompt_id}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/prompts/graph",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/Chat.tsx; src/components/views/PromptsView.tsx; src/components/views/LLMTemplatesView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/prompts/graph",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:PUT /api/enhanced/prompts/graph/{prompt_id}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "no current browser caller located; agent/overstory/api_extensions.py",
-    "role": null,
-    "manual": "Browser request PUT /api/enhanced/prompts/graph/{prompt_id}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/prompts/graph/{prompt_id}/versions",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "no current browser caller located; agent/overstory/api_extensions.py",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/prompts/graph/{prompt_id}/versions",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/prompts/graph/{prompt_id}/rollback/{version_id}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "no current browser caller located; agent/overstory/api_extensions.py",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/prompts/graph/{prompt_id}/rollback/{version_id}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/prompts/graph/{prompt_id}/diff/{version_a}/{version_b}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "no current browser caller located; agent/overstory/api_extensions.py",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/prompts/graph/{prompt_id}/diff/{version_a}/{version_b}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/tools/graph",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SkillsView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/tools/graph",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/tools/graph/{tool_id}/toggle",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/SkillsView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/tools/graph/{tool_id}/toggle",
     "webmcp": {
       "status": "not-applicable",
       "action": null
@@ -4614,150 +4070,6 @@
     "component": "src/components/views/GoalsView.tsx",
     "role": null,
     "manual": "Browser request POST /api/enhanced/goals/{goal_id}/cancel",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/config",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/config",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/config/groups",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/config/groups",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/config/schema",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/config/schema",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/config/secret-status",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/config/secret-status",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:PUT /api/enhanced/config",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "role": null,
-    "manual": "Browser request PUT /api/enhanced/config",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/llm/model-schema",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/LLMTemplatesView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/llm/model-schema",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/llm/model-detail",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/LLMTemplatesView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/llm/model-detail",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:PUT /api/enhanced/llm/models",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/LLMTemplatesView.tsx",
-    "role": null,
-    "manual": "Browser request PUT /api/enhanced/llm/models",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:PUT /api/enhanced/llm/embedding-models",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/components/views/LLMTemplatesView.tsx",
-    "role": null,
-    "manual": "Browser request PUT /api/enhanced/llm/embedding-models",
     "webmcp": {
       "status": "not-applicable",
       "action": null
@@ -5206,54 +4518,6 @@
     "component": "src/Chat.tsx",
     "role": null,
     "manual": "Browser request GET /api/enhanced/commands/autocomplete",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:GET /api/enhanced/workflows",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
-    "role": null,
-    "manual": "Browser request GET /api/enhanced/workflows",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/workflows",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/workflows",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/enhanced/workflows/{wid:path}/run",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
-    "role": null,
-    "manual": "Browser request POST /api/enhanced/workflows/{wid:path}/run",
     "webmcp": {
       "status": "not-applicable",
       "action": null

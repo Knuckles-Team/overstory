@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.2.0] - 2026-12-18
 
+Sign-in with Okta was not tested against a live Okta organisation in this release. Sign-in through Keycloak and with an engine account is tested against real servers.
+
 ### Added
 - An earth page: a globe over the served world data, with bundled public-domain imagery and no third-party tile host.
 - Knowledge pages compare retrieval quality, search bookmarks and lay gallery items out by embedding.
@@ -20,11 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Arbora City comes from the `@knuckles-team/arbora-city` package.
 - Pages reserve their space, so no screen shifts while data loads.
+- The sign-in page of an installation without an administrator shows the command that creates one. It no longer shows a form with a setup code, because no server accepted it.
 
 ### Fixed
 - An identity change ends every live stream and clears the state of other tabs. Drafts stay.
 - Text contrast and accessible names meet the accessibility checks on every screen.
 - A release rebuilds from its commit with identical bytes.
+- The server starts with the local browser boundary that arbora issues. It refused it before.
 
 ## [3.1.1] - 2026-11-20
 

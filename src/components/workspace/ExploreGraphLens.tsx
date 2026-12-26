@@ -140,29 +140,14 @@ export function ExploreGraphLens({ state, role, active }: { state: ExploreLensSt
       </div>
       <p role="status" className="text-sm">
         {nodePending ? 'Loading graph sample…' : `Sample: ${String(nodes.length)} nodes`}
-        {' · '}Total nodes:{' '}
-        {usable && graph.stats && graph.stats.available !== false
-          ? graph.stats.total_nodes.toLocaleString()
-          : 'unknown'}
-        {' · '}Total edges:{' '}
-        {usable && graph.stats && graph.stats.available !== false
-          ? graph.stats.total_relationships.toLocaleString()
-          : 'unknown'}
+        {' · '}Total nodes: {usable && graph.stats ? graph.stats.total_nodes.toLocaleString() : 'unknown'}
+        {' · '}Total edges: {usable && graph.stats ? graph.stats.total_relationships.toLocaleString() : 'unknown'}
         {' · '}A bounded sample, not the complete graph or neighborhood.
       </p>
       {graph.denied && <p role="alert">Permission denied. Previously loaded graph data has been cleared.</p>}
       <LiveFeedStatus feed={graph.live} />
-      {graph.stats?.available === false && (
-        <p role="alert">Graph totals are unavailable. This does not mean the sampled graph is empty.</p>
-      )}
       {graph.failed.length > 0 && (
         <p role="alert">Partial or unavailable graph data: {graph.failed.join(', ')} failed to load.</p>
-      )}
-      {graph.stats?.partial && (
-        <p role="alert">
-          Partial totals exclude:{' '}
-          {graph.stats.degraded_graphs?.length ? graph.stats.degraded_graphs.join(', ') : 'unavailable graphs'}.
-        </p>
       )}
       <div className="explore-graph-grid">
         <details open className="explore-graph-types">
@@ -185,7 +170,7 @@ export function ExploreGraphLens({ state, role, active }: { state: ExploreLensSt
                 selectedNodeExternally={selected ?? null}
                 onSelectNode={selectFromCanvas}
                 classes={graph.classes}
-                totalNodes={graph.stats && graph.stats.available !== false ? graph.stats.total_nodes : undefined}
+                totalNodes={graph.stats ? graph.stats.total_nodes : undefined}
               />
             </div>
           )}

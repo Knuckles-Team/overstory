@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import { z } from 'zod'
 import { Brain, Plus, Search, Link2, Trash2, Edit2, Calendar, Tag, TrendingUp } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -19,30 +18,10 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
-import { fetchValidated, ApiError, looseArray } from '@/lib/api-validation'
+import { ArboraApiError } from '@/lib/arbora-api/invoke'
 import { SessionExpiredNotice } from '@/components/SessionExpiredNotice'
-import { deleteMemory, writeMemory } from '@/lib/arbora-api/memory'
+import { deleteMemory, listMemories, writeMemory, type MemoryEntry } from '@/lib/arbora-api/memory'
 import MemoryFilesPanel from './MemoryFilesPanel'
-
-const memoryNodeSchema = z.object({
-  id: z.string(),
-  content: z.string(),
-  importance: z.number().min(0).max(1),
-  tags: looseArray(z.string()).optional(),
-  created_at: z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'Expected a valid creation timestamp'),
-  updated_at: z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'Expected a valid update timestamp'),
-  linked_nodes: looseArray(z.string()).optional(),
-})
-
-interface MemoryNode {
-  id: string
-  content: string
-  importance: number
-  tags?: string[]
-  created_at: string
-  updated_at: string
-  linked_nodes?: string[]
-}
 
 interface MemoryFormState {
   id: string
@@ -57,7 +36,11 @@ function memoryPreview(content: string): string {
   return content.length > 100 ? `${content.slice(0, 100)}…` : content
 }
 
-function memoryActionLabel(memory: MemoryNode): string {
+function writtenAt({ created_at: created }: MemoryEntry): string {
+  return created === null ? 'Time unknown' : new Date(created).toLocaleString()
+}
+
+function memoryActionLabel(memory: MemoryEntry): string {
   return `Open memory ${memory.id}: ${memoryPreview(memory.content)}`
 }
 
@@ -78,7 +61,7 @@ function handleMemoryLoadError(
   setSessionExpired: (value: boolean) => void,
   setMemoryError: (value: string | null) => void,
 ): void {
-  if (error instanceof ApiError && error.status === 401) {
+  if (error instanceof ArboraApiError && error.status === 401) {
     setSessionExpired(true)
     return
   }
@@ -153,7 +136,7 @@ async function createMemory({
 }
 
 async function updateMemory({
-  memoryId,
+  memory,
   form,
   setFormError,
   setIsEditDialogOpen,
@@ -162,23 +145,23 @@ async function updateMemory({
   setMemoryForm,
   fetchMemories,
 }: {
-  memoryId: string | null
+  memory: MemoryEntry | undefined
   form: MemoryFormState
   setFormError: (value: string | null) => void
   setIsEditDialogOpen: (value: boolean) => void
   setEditingMemoryId: (value: string | null) => void
-  setSelectedMemory: (value: MemoryNode | null) => void
+  setSelectedMemory: (value: MemoryEntry | null) => void
   setMemoryForm: (value: MemoryFormState) => void
   fetchMemories: () => Promise<void>
 }): Promise<void> {
-  if (!memoryId) return
+  if (!memory) return
   const validationError = memoryFormValidationError(form)
   if (validationError) {
     setFormError(validationError)
     return
   }
   try {
-    await writeMemory(memoryId, { ...form, updated_at: new Date().toISOString() })
+    await writeMemory(memory.id, { ...memory.stored, ...form, updated_at: new Date().toISOString() })
     toast.success('Memory updated successfully')
     setIsEditDialogOpen(false)
     setEditingMemoryId(null)
@@ -199,10 +182,10 @@ function MemoryBrowseCard({
   onEdit,
   onDelete,
 }: {
-  memory: MemoryNode
+  memory: MemoryEntry
   selected: boolean
-  onSelect: (memory: MemoryNode) => void
-  onEdit: (memory: MemoryNode) => void
+  onSelect: (memory: MemoryEntry) => void
+  onEdit: (memory: MemoryEntry) => void
   onDelete: (id: string) => void
 }) {
   return (
@@ -219,7 +202,7 @@ function MemoryBrowseCard({
             }}
           >
             <span className="block text-base font-semibold line-clamp-2">{memoryPreview(memory.content)}</span>
-            <span className="block text-xs text-muted-foreground">{new Date(memory.created_at).toLocaleString()}</span>
+            <span className="block text-xs text-muted-foreground">{writtenAt(memory)}</span>
           </button>
           <div className="flex gap-1">
             <Button
@@ -270,15 +253,15 @@ function MemoryBrowseCard({
             <span className="text-xs font-medium">{(memory.importance * 100).toFixed(0)}%</span>
           </div>
           <div className="flex flex-wrap gap-1">
-            {(memory.tags ?? []).slice(0, 3).map((tag) => (
+            {memory.tags.slice(0, 3).map((tag) => (
               <Badge key={tag} variant="secondary" className="text-xs">
                 <Tag className="size-2 mr-1" aria-hidden="true" />
                 {tag}
               </Badge>
             ))}
-            {(memory.tags ?? []).length > 3 && (
+            {memory.tags.length > 3 && (
               <Badge variant="secondary" className="text-xs">
-                +{(memory.tags ?? []).length - 3}
+                +{memory.tags.length - 3}
               </Badge>
             )}
           </div>
@@ -293,9 +276,9 @@ function MemoryTimelineCard({
   selected,
   onSelect,
 }: {
-  memory: MemoryNode
+  memory: MemoryEntry
   selected: boolean
-  onSelect: (memory: MemoryNode) => void
+  onSelect: (memory: MemoryEntry) => void
 }) {
   return (
     <div className="relative">
@@ -317,7 +300,7 @@ function MemoryTimelineCard({
             <span className="flex-1">
               <span className="mb-1 flex items-center gap-2">
                 <Calendar className="size-3 text-muted-foreground" aria-hidden="true" />
-                <span className="text-xs text-muted-foreground">{new Date(memory.created_at).toLocaleString()}</span>
+                <span className="text-xs text-muted-foreground">{writtenAt(memory)}</span>
               </span>
               <span className="block text-base font-semibold line-clamp-2">{memoryPreview(memory.content)}</span>
             </span>
@@ -336,9 +319,9 @@ function MemorySearchCard({
   selected,
   onSelect,
 }: {
-  memory: MemoryNode
+  memory: MemoryEntry
   selected: boolean
-  onSelect: (memory: MemoryNode) => void
+  onSelect: (memory: MemoryEntry) => void
 }) {
   return (
     <Card className={cn('hover:shadow-md transition-all', selected ? 'ring-2 ring-primary' : '')}>
@@ -358,7 +341,7 @@ function MemorySearchCard({
               <Badge variant="outline" className="text-xs">
                 {(memory.importance * 100).toFixed(0)}%
               </Badge>
-              {(memory.tags ?? []).slice(0, 2).map((tag) => (
+              {memory.tags.slice(0, 2).map((tag) => (
                 <Badge key={tag} variant="secondary" className="text-xs">
                   {tag}
                 </Badge>
@@ -391,11 +374,11 @@ function renderBrowseResults({
   onDelete,
 }: {
   loading: boolean
-  memories: MemoryNode[]
-  sortedMemories: MemoryNode[]
-  selectedMemory: MemoryNode | null
-  onSelect: (memory: MemoryNode) => void
-  onEdit: (memory: MemoryNode) => void
+  memories: MemoryEntry[]
+  sortedMemories: MemoryEntry[]
+  selectedMemory: MemoryEntry | null
+  onSelect: (memory: MemoryEntry) => void
+  onEdit: (memory: MemoryEntry) => void
   onDelete: (id: string) => void
 }) {
   if (loading) {
@@ -425,8 +408,8 @@ function renderBrowseResults({
 }
 
 export default function MemoryView() {
-  const [memories, setMemories] = useState<MemoryNode[]>([])
-  const [selectedMemory, setSelectedMemory] = useState<MemoryNode | null>(null)
+  const [memories, setMemories] = useState<MemoryEntry[]>([])
+  const [selectedMemory, setSelectedMemory] = useState<MemoryEntry | null>(null)
   const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [loading, setLoading] = useState(true)
@@ -446,7 +429,7 @@ export default function MemoryView() {
   const fetchMemories = async () => {
     try {
       setLoading(true)
-      const data = await fetchValidated('/api/enhanced/graph/nodes?node_type=Memory', looseArray(memoryNodeSchema))
+      const data = await listMemories()
       setSessionExpired(false)
       setMemoryError(null)
       setMemories(data)
@@ -463,7 +446,7 @@ export default function MemoryView() {
 
   const handleUpdateMemory = () => {
     void updateMemory({
-      memoryId: editingMemoryId,
+      memory: memories.find((entry) => entry.id === editingMemoryId),
       form: memoryForm,
       setFormError,
       setIsEditDialogOpen,
@@ -499,13 +482,13 @@ export default function MemoryView() {
     setMemoryForm({ ...memoryForm, tags: memoryForm.tags.filter((t) => t !== tag) })
   }
 
-  const openEditDialog = (memory: MemoryNode) => {
+  const openEditDialog = (memory: MemoryEntry) => {
     setEditingMemoryId(memory.id)
     setMemoryForm({
       id: memory.id,
       content: memory.content,
       importance: memory.importance,
-      tags: memory.tags ?? [],
+      tags: memory.tags,
     })
     setIsEditDialogOpen(true)
   }
@@ -514,7 +497,7 @@ export default function MemoryView() {
     (memory) =>
       memory.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
       memory.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (memory.tags ?? []).some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase())),
+      memory.tags.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase())),
   )
 
   const sortedMemories = [...filteredMemories].sort((a, b) => {
@@ -522,7 +505,7 @@ export default function MemoryView() {
     if (b.importance !== a.importance) {
       return b.importance - a.importance
     }
-    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    return Date.parse(b.created_at ?? '1970') - Date.parse(a.created_at ?? '1970')
   })
 
   if (sessionExpired) {
@@ -785,13 +768,13 @@ export default function MemoryView() {
                   </div>
                   <div>
                     <span className="text-sm font-medium">Created</span>
-                    <p className="text-sm mt-1">{new Date(selectedMemory.created_at).toLocaleString()}</p>
+                    <p className="text-sm mt-1">{writtenAt(selectedMemory)}</p>
                   </div>
                 </div>
                 <div>
                   <span className="text-sm font-medium">Tags</span>
                   <div className="flex flex-wrap gap-2 mt-1">
-                    {(selectedMemory.tags ?? []).map((tag) => (
+                    {selectedMemory.tags.map((tag) => (
                       <Badge key={tag} variant="secondary">
                         <Tag className="size-2 mr-1" aria-hidden="true" />
                         {tag}

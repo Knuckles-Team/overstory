@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { graphFetch, Refusal } from '@/__tests__/graph-ops'
 import { runPanelQuery } from '../query'
 
 const signal = new AbortController().signal
-const panel = { query: { kind: 'uql' as const, text: 'MATCH (:Agent) |> LIMIT 5' } }
 
 // spec: OVERSTORY-DASH-R004
 describe('panel queries go through arbora (OVERSTORY-DASH-R004)', () => {
@@ -30,13 +31,12 @@ describe('panel queries go through arbora (OVERSTORY-DASH-R004)', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('posts to the governed graph query route and reports failure as an error state', async () => {
-    const fetchMock = vi.fn(() =>
-      Promise.resolve({ ok: false, status: 500, text: () => Promise.resolve('boom') } as unknown as Response),
-    )
-    global.fetch = fetchMock as unknown as typeof fetch
-    const outcome = await runPanelQuery(panel, [], signal)
-    expect(outcome.state).toBe('error')
-    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe('/api/graph/query')
+  it('shows the rows of query.uql, and a refusal as an error', async () => {
+    const edges = { query: { kind: 'uql' as const, text: 'EDGES |> LIMIT 5' } }
+    global.fetch = vi.fn(graphFetch(() => [{ source: 'a', type: 'R', target: 'b' }]))
+    const shown = await runPanelQuery(edges, [], signal)
+    expect(shown).toMatchObject({ state: 'ok', data: { rows: [{ source: 'a', target: 'b', rel: 'R' }] } })
+    global.fetch = vi.fn(graphFetch(() => new Refusal(403, 'no read right')))
+    expect(await runPanelQuery(edges, [], signal)).toEqual({ state: 'error', error: 'no read right' })
   })
 })

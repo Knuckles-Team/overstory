@@ -72,15 +72,6 @@
     "migration_state": "pending-arbora-operation"
   },
   {
-    "route": "GET /api/enhanced/agents",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "no current browser caller located; agent/overstory/api_extensions.py",
-    "scope": "agent registry domain; retirement is pending a generated Arbora operation; preserve any host integration until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
     "route": "GET /api/enhanced/mcp/servers/{server_name}/tools",
     "disposition": "session-protocol",
     "owning_operation": null,
@@ -88,51 +79,6 @@
     "scope": "served MCP protocol; preserve existing mcp-client, SkillsView and MCP Apps callers until fleet operations replace the host facade",
     "effect_class": "read",
     "migration_state": "served-protocol"
-  },
-  {
-    "route": "GET /api/enhanced/mcp/server-schema",
-    "disposition": "session-protocol",
-    "owning_operation": null,
-    "caller": "src/lib/mcp-client.ts; src/lib/mcp-context.tsx; src/components/views/McpAppsView.tsx; src/components/views/SkillsView.tsx",
-    "scope": "served MCP protocol; preserve existing mcp-client, SkillsView and MCP Apps callers until fleet operations replace the host facade",
-    "effect_class": "read",
-    "migration_state": "served-protocol"
-  },
-  {
-    "route": "GET /api/enhanced/mcp/servers/{server_name}/config",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SkillsView.tsx",
-    "scope": "MCP server management domain; retirement is pending generated Arbora fleet operations; preserve SkillsView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "legacy-host"
-  },
-  {
-    "route": "POST /api/enhanced/mcp/servers",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/lib/mcp-client.ts; src/lib/mcp-context.tsx; src/components/views/McpAppsView.tsx; src/components/views/SkillsView.tsx",
-    "scope": "MCP server management domain; retirement is pending generated Arbora fleet operations; preserve SkillsView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "legacy-host"
-  },
-  {
-    "route": "PUT /api/enhanced/mcp/servers/{server_name}",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SkillsView.tsx",
-    "scope": "MCP server management domain; retirement is pending generated Arbora fleet operations; preserve SkillsView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "legacy-host"
-  },
-  {
-    "route": "DELETE /api/enhanced/mcp/servers/{server_name}",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SkillsView.tsx",
-    "scope": "MCP server management domain; retirement is pending generated Arbora fleet operations; preserve SkillsView callers until cutover proof",
-    "effect_class": "delete",
-    "migration_state": "legacy-host"
   },
   {
     "route": "POST /api/enhanced/mcp/tools/call",
@@ -153,48 +99,12 @@
     "migration_state": "served-protocol"
   },
   {
-    "route": "POST /api/enhanced/tools/toggle",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SkillsView.tsx",
-    "scope": "tool/skill administration domain; retirement is pending a generated Arbora operation; preserve SkillsView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "POST /api/enhanced/skills/{skill_id}/toggle",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SkillsView.tsx",
-    "scope": "skill administration domain; retirement is pending a generated Arbora operation; preserve SkillsView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
     "route": "POST /api/enhanced/reload",
     "disposition": "retire",
     "owning_operation": null,
     "caller": "no current browser caller located; agent/overstory/api_extensions.py (/reload)",
     "scope": "domain route; retirement is pending a generated Arbora operation; preserve current caller until cutover proof",
     "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/cron/calendar",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SchedulingView.tsx",
-    "scope": "scheduled-task domain; retirement is pending a generated Arbora operation; preserve SchedulingView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/cron/logs",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SchedulingView.tsx",
-    "scope": "scheduled-task domain; retirement is pending a generated Arbora operation; preserve SchedulingView callers until cutover proof",
-    "effect_class": "read",
     "migration_state": "pending-arbora-operation"
   },
   {
@@ -351,69 +261,6 @@
     "migration_state": "pending-arbora-operation"
   },
   {
-    "route": "GET /api/enhanced/kb/list",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/KnowledgeBaseView.tsx",
-    "scope": "knowledge-base domain; retirement is pending a generated Arbora operation; preserve KnowledgeBaseView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/kb/search",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/KnowledgeBaseView.tsx",
-    "scope": "knowledge-base domain; retirement is pending a generated Arbora operation; preserve KnowledgeBaseView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/kb/article/{article_id}",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/KnowledgeBaseView.tsx",
-    "scope": "knowledge-base domain; retirement is pending a generated Arbora operation; preserve KnowledgeBaseView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/sdd/constitution",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SDDView.tsx",
-    "scope": "spec-driven-development domain; retirement is pending a generated Arbora operation; preserve SDDView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/sdd/specs",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SDDView.tsx",
-    "scope": "spec-driven-development domain; retirement is pending a generated Arbora operation; preserve SDDView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/sdd/plans",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SDDView.tsx",
-    "scope": "spec-driven-development domain; retirement is pending a generated Arbora operation; preserve SDDView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/sdd/tasks",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SDDView.tsx",
-    "scope": "spec-driven-development domain; retirement is pending a generated Arbora operation; preserve SDDView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
     "route": "GET /api/enhanced/resources",
     "disposition": "retire",
     "owning_operation": null,
@@ -429,87 +276,6 @@
     "caller": "src/components/views/OpsPanelView.tsx",
     "scope": "resource lifecycle domain; retirement is pending a generated Arbora operation; preserve OpsPanelView callers until cutover proof",
     "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/agent-library/agents",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/AgentLibraryView.tsx",
-    "scope": "agent library domain; retirement is pending a generated Arbora operation; preserve AgentLibraryView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/agent-library/tools",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/AgentLibraryView.tsx",
-    "scope": "agent library domain; retirement is pending a generated Arbora operation; preserve AgentLibraryView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/agent-library/suggestions",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/AgentLibraryView.tsx",
-    "scope": "agent library domain; retirement is pending a generated Arbora operation; preserve AgentLibraryView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/agent-library/agents/{agent_id:path}",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/AgentLibraryView.tsx",
-    "scope": "agent library domain; retirement is pending a generated Arbora operation; preserve AgentLibraryView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "POST /api/enhanced/agent-library/agents",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/AgentLibraryView.tsx",
-    "scope": "agent library domain; retirement is pending a generated Arbora operation; preserve AgentLibraryView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "PUT /api/enhanced/agent-library/agents/{agent_id:path}",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/AgentLibraryView.tsx",
-    "scope": "agent library domain; retirement is pending a generated Arbora operation; preserve AgentLibraryView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "DELETE /api/enhanced/agent-library/agents/{agent_id:path}",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/AgentLibraryView.tsx",
-    "scope": "agent library domain; retirement is pending a generated Arbora operation; preserve AgentLibraryView callers until cutover proof",
-    "effect_class": "delete",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "POST /api/enhanced/agent-library/a2a",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/AgentLibraryView.tsx",
-    "scope": "agent library domain; retirement is pending a generated Arbora operation; preserve AgentLibraryView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/agent-library/config-summary",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/AgentLibraryView.tsx",
-    "scope": "agent library domain; retirement is pending a generated Arbora operation; preserve AgentLibraryView callers until cutover proof",
-    "effect_class": "read",
     "migration_state": "pending-arbora-operation"
   },
   {
@@ -549,101 +315,11 @@
     "migration_state": "pending-arbora-operation"
   },
   {
-    "route": "GET /api/enhanced/config/backend",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "scope": "configuration domain; retirement is pending a generated Arbora operation; preserve ConfigurationView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
     "route": "PUT /api/enhanced/config/backend",
     "disposition": "retire",
     "owning_operation": null,
     "caller": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
     "scope": "configuration domain; retirement is pending a generated Arbora operation; preserve ConfigurationView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/prompts/graph",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/Chat.tsx; src/components/views/PromptsView.tsx; src/components/views/LLMTemplatesView.tsx",
-    "scope": "prompt domain; retirement is pending a generated Arbora operation; preserve Chat and prompt-view callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/prompts/graph/{prompt_id}",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "no current browser caller located; agent/overstory/api_extensions.py",
-    "scope": "prompt domain; retirement is pending a generated Arbora operation; preserve Chat and prompt-view callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "POST /api/enhanced/prompts/graph",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/Chat.tsx; src/components/views/PromptsView.tsx; src/components/views/LLMTemplatesView.tsx",
-    "scope": "prompt domain; retirement is pending a generated Arbora operation; preserve Chat and prompt-view callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "PUT /api/enhanced/prompts/graph/{prompt_id}",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "no current browser caller located; agent/overstory/api_extensions.py",
-    "scope": "prompt domain; retirement is pending a generated Arbora operation; preserve Chat and prompt-view callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/prompts/graph/{prompt_id}/versions",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "no current browser caller located; agent/overstory/api_extensions.py",
-    "scope": "prompt domain; retirement is pending a generated Arbora operation; preserve Chat and prompt-view callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "POST /api/enhanced/prompts/graph/{prompt_id}/rollback/{version_id}",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "no current browser caller located; agent/overstory/api_extensions.py",
-    "scope": "prompt domain; retirement is pending a generated Arbora operation; preserve Chat and prompt-view callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/prompts/graph/{prompt_id}/diff/{version_a}/{version_b}",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "no current browser caller located; agent/overstory/api_extensions.py",
-    "scope": "prompt domain; retirement is pending a generated Arbora operation; preserve Chat and prompt-view callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/tools/graph",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SkillsView.tsx",
-    "scope": "tool/skill administration domain; retirement is pending a generated Arbora operation; preserve SkillsView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "POST /api/enhanced/tools/graph/{tool_id}/toggle",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/SkillsView.tsx",
-    "scope": "tool/skill administration domain; retirement is pending a generated Arbora operation; preserve SkillsView callers until cutover proof",
     "effect_class": "write",
     "migration_state": "pending-arbora-operation"
   },
@@ -725,87 +401,6 @@
     "owning_operation": null,
     "caller": "src/components/views/GoalsView.tsx",
     "scope": "goal execution domain; retirement is pending a generated Arbora operation; preserve GoalsView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/config",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "scope": "configuration domain; retirement is pending a generated Arbora operation; preserve ConfigurationView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/config/groups",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "scope": "configuration domain; retirement is pending a generated Arbora operation; preserve ConfigurationView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/config/schema",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "scope": "configuration domain; retirement is pending a generated Arbora operation; preserve ConfigurationView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/config/secret-status",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "scope": "configuration domain; retirement is pending a generated Arbora operation; preserve ConfigurationView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "PUT /api/enhanced/config",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/ConfigurationView.tsx; src/lib/api.ts",
-    "scope": "configuration domain; retirement is pending a generated Arbora operation; preserve ConfigurationView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/llm/model-schema",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/LLMTemplatesView.tsx",
-    "scope": "LLM model-management domain; retirement is pending a generated Arbora operation; preserve LLMTemplatesView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/llm/model-detail",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/LLMTemplatesView.tsx",
-    "scope": "LLM model-management domain; retirement is pending a generated Arbora operation; preserve LLMTemplatesView callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "PUT /api/enhanced/llm/models",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/LLMTemplatesView.tsx",
-    "scope": "LLM model-management domain; retirement is pending a generated Arbora operation; preserve LLMTemplatesView callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "PUT /api/enhanced/llm/embedding-models",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/components/views/LLMTemplatesView.tsx",
-    "scope": "LLM model-management domain; retirement is pending a generated Arbora operation; preserve LLMTemplatesView callers until cutover proof",
     "effect_class": "write",
     "migration_state": "pending-arbora-operation"
   },
@@ -1059,33 +654,6 @@
     "caller": "src/Chat.tsx",
     "scope": "command execution domain; retirement is pending a generated Arbora operation; preserve Chat callers until cutover proof",
     "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "GET /api/enhanced/workflows",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
-    "scope": "workflow domain; retirement is pending a generated Arbora operation; preserve workflow callers until cutover proof",
-    "effect_class": "read",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "POST /api/enhanced/workflows",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
-    "scope": "workflow domain; retirement is pending a generated Arbora operation; preserve workflow callers until cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "POST /api/enhanced/workflows/{wid:path}/run",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/lib/api.ts; src/components/views/WorkflowsView.tsx",
-    "scope": "workflow domain; retirement is pending a generated Arbora operation; preserve workflow callers until cutover proof",
-    "effect_class": "write",
     "migration_state": "pending-arbora-operation"
   },
   {

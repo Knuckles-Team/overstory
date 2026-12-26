@@ -1,3 +1,4 @@
+import { graphReadOf, graphReply, type GraphRead } from './graph-ops'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { cleanup, configure } from '@testing-library/react'
 // Vitest's own integration: registers the jest-dom matchers (equivalent to
@@ -11,18 +12,7 @@ import '@testing-library/jest-dom/vitest'
 // A lazy route or the conversation engine is transformed on first use, which on a two-core runner
 // outlasts the 1 s default. The wait is for arrival; assertions are unchanged.
 configure({ asyncUtilTimeout: 5000 })
-import {
-  mockMemoryNode,
-  mockKnowledgeBase,
-  mockArticle,
-  mockSpec,
-  mockPlan,
-  mockTask,
-  mockGraphStats,
-  mockGraphNodes,
-  mockGraphNodeTypes,
-  mockGraphRelationships,
-} from './fixtures'
+import { mockMemoryNode, mockGraphStats, mockGraphNodes, mockGraphNodeTypes, mockGraphRelationships } from './fixtures'
 
 // Cleanup after each test
 afterEach(() => {
@@ -66,56 +56,42 @@ interface RouteEntry {
 }
 
 const ROUTE_TABLE: RouteEntry[] = [
-  // Memory
-  {
-    match: (p) => p.startsWith('/api/enhanced/graph/nodes') && p.includes('node_type=Memory'),
-    respond: () => jsonResponse([mockMemoryNode]),
-  },
   {
     match: (p) => p === '/auth/session',
     respond: () => jsonResponse({ authenticated: true, csrf_token: 'csrf-test' }),
+  },
+  {
+    match: (p) => p === '/api/v1/ops/memory.list',
+    respond: () => {
+      const { id, ...value } = mockMemoryNode
+      const result = { value: { entries: [{ key: id, value, version: 1 }], next_cursor: null } }
+      return jsonResponse({ ok: true, result, meta: { registry_digest: 'digest', api_version: 'v1' } })
+    },
   },
   {
     match: (p) => p.startsWith('/api/v1/ops/memory.'),
     respond: () => jsonResponse({ ok: true, result: {}, meta: { registry_digest: 'digest', api_version: 'v1' } }),
   },
 
-  // Graph (GraphView)
-  { match: (p) => p.startsWith('/api/enhanced/graph/stats'), respond: () => jsonResponse(mockGraphStats) },
-  { match: (p) => p.startsWith('/api/enhanced/graph/node-types'), respond: () => jsonResponse(mockGraphNodeTypes) },
-  {
-    match: (p) => p.startsWith('/api/enhanced/graph/relationships'),
-    respond: () => jsonResponse(mockGraphRelationships),
-  },
-  { match: (p) => p.startsWith('/api/enhanced/graph/nodes'), respond: () => jsonResponse(mockGraphNodes) },
   {
     match: (p) => p === '/api/v1/ops/query.uql',
     respond: () =>
       jsonResponse({ ok: true, result: { rows: [] }, meta: { registry_digest: 'digest', api_version: 'v1' } }),
   },
-
-  // SDD
-  {
-    match: (p) => p.startsWith('/api/enhanced/sdd/constitution'),
-    respond: () =>
-      jsonResponse({
-        governance_rules: ['Rule 1', 'Rule 2'],
-        tech_stack: { language: 'Python' },
-        quality_gates: ['Gate 1'],
-      }),
-  },
-  { match: (p) => p.startsWith('/api/enhanced/sdd/specs'), respond: () => jsonResponse([mockSpec]) },
-  { match: (p) => p.startsWith('/api/enhanced/sdd/plans'), respond: () => jsonResponse([mockPlan]) },
-  { match: (p) => p.startsWith('/api/enhanced/sdd/tasks'), respond: () => jsonResponse({ tasks: [mockTask] }) },
-
-  // Knowledge base
-  { match: (p) => p.startsWith('/api/enhanced/kb/list'), respond: () => jsonResponse([mockKnowledgeBase]) },
-  { match: (p) => p.startsWith('/api/enhanced/kb/search'), respond: () => jsonResponse([mockArticle]) },
 ]
 
-function routeFetch(input: RequestInfo | URL): Promise<Response> {
+const GRAPH_ANSWERS: Record<GraphRead['kind'], (read: GraphRead) => unknown> = {
+  totals: () => ({ nodes: mockGraphStats.total_nodes, edges: mockGraphStats.total_relationships }),
+  types: () => mockGraphNodeTypes.by_type,
+  edges: () => mockGraphRelationships,
+  nodes: () => mockGraphNodes,
+}
+
+function routeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
   const path = url.replace(/^https?:\/\/[^/]+/, '')
+  const read = graphReadOf(path, init)
+  if (read) return Promise.resolve(graphReply(read, GRAPH_ANSWERS[read.kind](read)))
   const entry = ROUTE_TABLE.find((r) => r.match(path))
   // Unknown route: behave like an empty-but-OK backend.
   return Promise.resolve(entry ? entry.respond() : jsonResponse([]))

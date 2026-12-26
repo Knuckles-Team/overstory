@@ -27,14 +27,13 @@ describe('CypherReplView Component', () => {
     window.localStorage.clear()
   })
 
-  it('renders the REPL with default query and caution banner', () => {
+  it('renders the REPL with its default query', () => {
     global.fetch = createFetchMock() as unknown as typeof fetch
     render(<CypherReplView />)
 
     const editor = screen.getByLabelText('UQL query') as HTMLTextAreaElement
-    expect(editor.value).toContain('MATCH (n) RETURN n LIMIT 10')
+    expect(editor.value).toContain('MATCH () |> LIMIT 10')
 
-    expect(screen.getByText(/Read-only queries recommended/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^run$/i })).toBeInTheDocument()
   })
 
@@ -95,16 +94,22 @@ describe('CypherReplView Component', () => {
     })
   })
 
-  it('detects destructive queries and shows a warning', async () => {
-    global.fetch = createFetchMock() as unknown as typeof fetch
+  it('shows a kept Cypher query with its UQL text and does not run it', async () => {
+    const kept = { query: 'MATCH (n:Doc) RETURN n LIMIT 5', timestamp: 1, durationMs: 1, rowCount: 5 }
+    window.localStorage.setItem('cypher-repl-history', JSON.stringify([kept]))
+    const fetchSpy = createFetchMock()
+    global.fetch = fetchSpy as unknown as typeof fetch
     render(<CypherReplView />)
 
-    const editor = screen.getByLabelText('UQL query') as HTMLTextAreaElement
-    fireEvent.change(editor, { target: { value: 'DELETE n' } })
+    fireEvent.click(await screen.findByText(kept.query))
+    expect(screen.getByRole('note')).toHaveTextContent('This is a Cypher query')
+    expect(screen.getByRole('button', { name: /^run$/i })).toBeDisabled()
+    expect(fetchSpy).not.toHaveBeenCalled()
 
-    await waitFor(() => {
-      expect(screen.getByText(/destructive/i, { selector: 'span' })).toBeInTheDocument()
-    })
+    fireEvent.click(screen.getByRole('button', { name: 'Use this UQL text' }))
+    const uql = "MATCH () |> WHERE node_type = 'Doc' |> LIMIT 5 |> RETURN name, node_type"
+    expect(screen.getByLabelText<HTMLTextAreaElement>('UQL query').value).toBe(uql)
+    expect(screen.getByRole('button', { name: /^run$/i })).toBeEnabled()
   })
 
   it('shows the shared empty-state message before any query has run', () => {

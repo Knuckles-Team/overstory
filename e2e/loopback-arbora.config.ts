@@ -7,7 +7,7 @@ const arboraPort = Number(process.env.LOOPBACK_ARBORA_PORT ?? pin.arboraPort)
 const cwd = fileURLToPath(new URL('..', import.meta.url))
 
 // The real arbora no-auth sandbox (arbora and its engine as local processes,
-// from the pinned commit) behind the app's own vite proxy. One shared fixture
+// from the ref in pin.json) behind the app's own vite proxy. One shared fixture
 // for every journey that names a live loopback arbora.
 export default defineConfig({
   testDir: '.',

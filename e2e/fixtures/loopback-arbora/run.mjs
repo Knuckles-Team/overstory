@@ -75,13 +75,15 @@ if (server.status !== 0) {
 }
 
 const children = []
+// The logs go with the temporary folder, so a failure prints what they say.
+const logTail = (name) => readFileSync(join(root, `${name}.log`), 'utf8').slice(-6000)
 function start(name, command, args, env) {
   const log = openSync(join(root, `${name}.log`), 'w')
   const child = spawn(command, args, { env, stdio: ['ignore', log, log] })
   children.push(child)
   child.on('exit', (code) => {
     if (!stopping) {
-      console.error(`${name} exited with ${code}; logs in ${root}`)
+      console.error(`${name} exited with ${code}; the end of its log:\n${logTail(name)}`)
       stop(1)
     }
   })
@@ -110,7 +112,7 @@ async function until(check, what, seconds) {
     if (await check()) return
     await new Promise((r) => setTimeout(r, 500))
   }
-  console.error(`timed out waiting for ${what}; logs in ${root}`)
+  console.error(`timed out waiting for ${what}; the end of its log:\n${logTail(what.replace('the ', ''))}`)
   stop(1)
   await new Promise(() => {})
 }

@@ -2,8 +2,8 @@ import { AlertTriangle, Database } from 'lucide-react'
 import { nodeTypeColor, useIsDarkMode } from './theme-colors'
 
 /**
- * The REAL node-type distribution, straight from `/api/enhanced/graph/node-types`
- * (one engine-side `GROUP BY node_type` over every node in every readable graph).
+ * The REAL node-type distribution (OVERSTORY-API-R012.13)
+ * (one engine-side `GROUP BY node_type` over every node this person may read).
  *
  * This exists because the thing it replaces was not a distribution at all.
  * `GraphLegend` groups whatever nodes the canvas happens to hold — the
@@ -20,10 +20,6 @@ export interface NodeTypeBreakdownData {
   type_count: number
   total_typed_nodes: number
   truncated: boolean
-  available: boolean
-  source_graphs: string[]
-  degraded_graphs: string[]
-  partial: boolean
 }
 
 interface NodeTypeBreakdownProps {
@@ -43,7 +39,7 @@ function formatCount(value: number): string {
 
 /** The subtitle line: real totals once the aggregate is available, else why not. */
 function nodeTypeSubtitle(data: NodeTypeBreakdownData | null, loading: boolean): string {
-  if (data?.available === true) {
+  if (data) {
     return `${formatCount(data.type_count)} types · ${formatCount(data.total_typed_nodes)} nodes`
   }
   return loading ? 'Counting every node…' : 'Distribution unavailable'
@@ -58,7 +54,7 @@ interface NodeTypeBannersProps {
  * Honesty banners. A degraded or unavailable breakdown must never render as a
  * short-but-authoritative list — that is the exact defect this whole view is
  * being fixed for. Independent conditions, not a dispatch: more than one can
- * show at once (e.g. partial AND truncated).
+ * show at once (e.g. a failed refresh AND a clipped tail).
  */
 function NodeTypeBanners({ data, error }: NodeTypeBannersProps) {
   return (
@@ -70,24 +66,6 @@ function NodeTypeBanners({ data, error }: NodeTypeBannersProps) {
         >
           <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
           <span>Could not load the type distribution: {error}</span>
-        </p>
-      )}
-      {data && !data.available && error === null && (
-        <p
-          className="m-2 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-xs text-amber-500"
-          data-testid="node-type-breakdown-unavailable"
-        >
-          The graph engine could not be reached, so there is no distribution to show. This is not the same as an empty
-          graph.
-        </p>
-      )}
-      {data?.partial && (
-        <p
-          className="m-2 flex items-start gap-1.5 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-xs text-amber-500"
-          data-testid="node-type-breakdown-partial"
-        >
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-          <span>Partial — these counts exclude {data.degraded_graphs.join(', ')}, which could not be read.</span>
         </p>
       )}
       {data?.truncated && (

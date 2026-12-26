@@ -1,6 +1,6 @@
 /**
  * @file SignInPanel.tsx
- * @description The sign-in, second-factor and first-run screens rendered in
+ * @description The sign-in, second-factor and unfinished-installation screens rendered in
  * place of any page while no principal is signed in.
  *
  * Every decision here is the server's: which screen to show comes from
@@ -15,7 +15,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import type { Identity } from '@/lib/auth'
 import {
-  createFirstAdministrator,
   forgotPassword,
   listIdentityProviders,
   resetPassword,
@@ -130,31 +129,16 @@ function submitting(handler: () => void) {
   }
 }
 
-function SetupForm() {
-  const { message, busy, run } = useFormState()
-  const [code, setCode] = useState('')
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const submit = submitting(() => {
-    run(() => createFirstAdministrator(code, username, password), SIGNED_IN)
-  })
+/** No administrator exists yet: only an operator on the server can create one. */
+function SetupNotice() {
   return (
-    <Shell title="Create the first administrator" description="Enter the setup code from the Arbora log.">
-      <form className="space-y-3" onSubmit={submit}>
-        <TextField label="Setup code" value={code} onValue={setCode} />
-        <TextField label="Username" autoComplete="username" value={username} onValue={setUsername} />
-        <TextField
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onValue={setPassword}
-        />
-        <Message text={message} />
-        <Button type="submit" disabled={busy} className="w-full">
-          Create administrator
-        </Button>
-      </form>
+    <Shell title="This installation is not finished" description="An operator has to run this command on the server.">
+      <code className="block break-all rounded bg-muted p-2 font-mono text-sm">
+        arbora-identity claim --username &lt;name&gt;
+      </code>
+      <Button onClick={reloadHome} className="w-full">
+        Reload
+      </Button>
     </Shell>
   )
 }
@@ -334,7 +318,7 @@ export function SignInPanel({ identity }: { identity: Identity }) {
       </Shell>
     )
   }
-  if (raw?.setup_required) return <SetupForm />
+  if (raw?.setup_required) return <SetupNotice />
   if (raw?.second_factor_required) return <SecondFactorForm />
   if (raw?.mode === undefined) {
     // A standalone WebUI's single-client OIDC boundary owns a redirect login.

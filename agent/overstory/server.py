@@ -20,6 +20,7 @@ import uuid
 from collections.abc import Callable
 from ipaddress import ip_address
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, NamedTuple
 from urllib.parse import urlsplit
 
@@ -159,6 +160,14 @@ _ADMIN_ROUTE_PREFIXES = (
     '/api/enhanced/workflows',
     '/api/tools/toggle',
 )
+# The two exact routes of the approvals page under `/api/fleet`. An approver is not
+# an administrator, so each needs its own scope; arbora then checks the person.
+_APPROVAL_ROUTE_SCOPES = MappingProxyType(
+    {
+        ('GET', '/api/fleet/approvals'): 'approvals:read',
+        ('POST', '/api/fleet/approvals/grant'): 'approvals:decide',
+    }
+)
 _ADMIN_MUTATION_ROUTE_PREFIXES = (
     # Invoking an arbitrary MCP tool through the governed delegation seam is at
     # least as powerful as any other admin mutation (the fleet exposes writes,
@@ -185,16 +194,8 @@ _ADMIN_MUTATION_ROUTE_PREFIXES = (
     '/api/dashboard/hydrate',
 )
 
-# Canonical graph query transports use POST because their query text and
-# parameters live in a JSON body.  They remain governed read operations: the
-# downstream graph/UQL policy rejects mutation syntax and applies graph
-# visibility.  The catalog/schema and protocol adapters below have the same
-# contract in their mounted handlers: each only reads the catalog or executes
-# a read/query operation.  Keep this an exact route map so an unreviewed future
-# POST never inherits the read floor accidentally.  In particular, the mixed
-# ``/api/graph/table`` and ``/api/graph/document-tree`` action routes are not
-# listed: they also expose ingest/create/drop/build operations and therefore
-# deliberately retain the mutation fallback.
+# Operations carry their parameters in a JSON body, so a read is a POST too.
+# Keep this an exact list: an unreviewed POST never inherits the read floor.
 # POSTs that carry reads and writes: the handler reads the operation from the
 # body and requires ``kg:write`` for a write itself. ``kg:read`` only reaches
 # the handler, and the origin check of a write applies to every call.
@@ -206,27 +207,6 @@ _READ_ONLY_POST_PATHS = frozenset(
         '/api/v1/ops/fleet.catalog.list',
         # Canonical runs.current_plan is Effect.READ; run visibility stays downstream.
         '/api/v1/ops/runs.current_plan',
-        '/api/graph/ask',
-        '/api/graph/ask-data',
-        '/api/graph/catalog',
-        '/api/graph/code-nav',
-        '/api/graph/federated-search',
-        '/api/graph/projection',
-        '/api/graph/query',
-        '/api/graph/query/federated',
-        '/api/graph/search',
-        '/api/graph/search/analogy',
-        '/api/graph/search/concept',
-        '/api/graph/search/dci',
-        '/api/graph/search/discover',
-        '/api/graph/search/memory',
-        '/api/graph/search-synthesis',
-        '/api/graph/logs',
-        '/api/graph/promql',
-        '/api/graph/sql-schema',
-        '/api/graph/traces',
-        '/api/graph/nl-query',
-        '/api/sparql',
     }
 )
 
@@ -1295,6 +1275,9 @@ class WebUIAuthorizationMiddleware:
     def _required_http_scope(*, path: str, method: str) -> str:
         """Resolve HTTP scope with admin, exact-read, then mutation precedence."""
 
+        approval = _APPROVAL_ROUTE_SCOPES.get((method, path))
+        if approval is not None:
+            return approval
         # Admin routes remain authoritative even if a future exact-path policy
         # entry is accidentally added beneath one of their prefixes.
         if WebUIAuthorizationMiddleware._is_admin_route(path):
@@ -1371,7 +1354,7 @@ class WebUIAuthorizationMiddleware:
 
         return (
             scope_type == 'websocket'
-            or required != 'kg:read'
+            or required not in {'kg:read', 'approvals:read'}
             or path in _EFFECT_CHECKED_POST_PATHS
         )
 
@@ -1506,7 +1489,9 @@ class WebUIAuthorizationMiddleware:
         anonymous_read = (
             scope_type == 'http'
             and self.anonymous_policy is not None
-            and self.anonymous_policy.allows(method, path, admin=required == 'kg:admin')
+            and self.anonymous_policy.allows(
+                method, path, admin=required not in {'kg:read', 'kg:write'}
+            )
         )
         if anonymous_read or self._authorization_exempt(scope, path):
             await self._call_with_transport_bounds(scope, receive, send)

@@ -51,3 +51,6 @@
   - Outcome: Every own route must have exactly one declared right.
   - Refusal triggers: n/a: the row states no refusal.
   - Accept: `pytest tests/test_route_rights.py::test_every_route_has_a_declared_right -q`.
+- [ ] T045 [US1] OVERSTORY-API-R012.12 The browser calls only addresses that answer. Size: M, 4 PRs, 1 day. Depends: OVERSTORY-API-R012.
+- [x] T046 [US1] OVERSTORY-API-R012.13 The property graph page reads through UQL. Size: M, 2 PRs, 1 day. Depends: OVERSTORY-API-R012.12.
+- [ ] T047 [US1] OVERSTORY-API-R012.14 Pages without an operation are not in the navigation. Size: S, 1 PR, 2 hours. Depends: OVERSTORY-API-R012.12.

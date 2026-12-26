@@ -40,7 +40,6 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { z } from 'zod'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -48,11 +47,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ApiError, fetchValidated, looseArray } from '@/lib/api-validation'
 import { Graph3DCanvas } from '@/components/knowledge-graph-3d/Graph3DCanvas'
 import {
   buildModel,
-  graph3dPayloadSchema,
   neighbourhood,
   neighbours,
   type Graph3DModel,
@@ -60,13 +57,14 @@ import {
 } from '@/components/knowledge-graph-3d/model'
 import type { EffectSettings } from '@/components/knowledge-graph-3d/scene'
 import { NodeTypeBreakdown, type NodeTypeBreakdownData } from '@/components/knowledge-graph/NodeTypeBreakdown'
+import { readGraph3d, readGraphNodeTypes } from '@/components/knowledge-graph/graph-read'
+import { refusalText } from '@/lib/atlas/adapters/graph-rows'
 import { cssColorToHex, nodeTypeColor, useIsDarkMode } from '@/components/knowledge-graph/theme-colors'
 
 type LoadState =
   | { kind: 'loading' }
   | { kind: 'ready'; payload: Graph3DPayload }
   | { kind: 'empty'; payload: Graph3DPayload }
-  | { kind: 'unavailable'; reason: string }
   | { kind: 'error'; reason: string }
 
 /**
@@ -77,18 +75,6 @@ type LoadState =
  */
 const HOP_CHOICES = [1, 2, 3] as const
 const DEFAULT_HOPS = 2
-
-/** The whole-graph type distribution, from `/graph/node-types`. */
-const nodeTypeBreakdownSchema: z.ZodType<NodeTypeBreakdownData> = z.object({
-  by_type: z.record(z.string(), z.number()),
-  type_count: z.number(),
-  total_typed_nodes: z.number(),
-  truncated: z.boolean(),
-  available: z.boolean(),
-  source_graphs: looseArray(z.string()),
-  degraded_graphs: looseArray(z.string()),
-  partial: z.boolean(),
-})
 
 const numberFormat = new Intl.NumberFormat()
 
@@ -114,23 +100,6 @@ function backgroundHex(isDark: boolean): string {
   if (typeof window === 'undefined') return isDark ? '#0a0d14' : '#f6f7fb'
   const token = window.getComputedStyle(document.documentElement).getPropertyValue('--background')
   return cssColorToHex(token, isDark ? '#0a0d14' : '#f6f7fb')
-}
-
-/** A route that is not deployed yet is a DIFFERENT thing from a route that
- * failed, and the operator needs to be able to tell which. Resolves a
- * graph3d-fetch failure into the next `LoadState` (the caller decides whether
- * to also toast — it does, for a genuine "error", not a not-yet-deployed
- * "unavailable"). */
-function resolveLoadError(error: unknown): LoadState {
-  if (error instanceof ApiError && (error.status === 404 || error.status === 501)) {
-    return {
-      kind: 'unavailable',
-      reason:
-        'This backend does not serve GET /api/enhanced/graph/graph3d yet. The route ships with this view; the overstory process has to be restarted to pick it up.',
-    }
-  }
-  const reason = error instanceof Error ? error.message : 'Unknown failure'
-  return { kind: 'error', reason }
 }
 
 interface ViewControlsProps {
@@ -224,13 +193,11 @@ function StatusCard({ state, onRetry }: { state: LoadState; onRetry: () => void 
       </Card>
     )
   }
-  if (state.kind === 'unavailable' || state.kind === 'error') {
+  if (state.kind === 'error') {
     return (
       <Card className="flex-1" role="alert">
         <CardHeader>
-          <CardTitle className="text-base">
-            {state.kind === 'unavailable' ? 'Not available yet' : 'Could not load the graph'}
-          </CardTitle>
+          <CardTitle className="text-base">Could not load the graph</CardTitle>
           <CardDescription>{state.reason}</CardDescription>
           <Button type="button" variant="outline" size="sm" className="mt-3 w-fit" onClick={onRetry}>
             Try again
@@ -846,25 +813,16 @@ export default function Graph3DView() {
     requestId.current = id
     setState({ kind: 'loading' })
     try {
-      const payload = await fetchValidated(
-        `/api/enhanced/graph/graph3d?include_isolated=${withIsolated ? 'true' : 'false'}`,
-        graph3dPayloadSchema,
-      )
+      const payload = await readGraph3d(withIsolated)
       if (requestId.current !== id) return
-      if (!payload.available) {
-        setState({ kind: 'unavailable', reason: 'The graph engine is not reachable yet.' })
-        return
-      }
       setState(payload.nodes.length === 0 ? { kind: 'empty', payload } : { kind: 'ready', payload })
       setSelected(null)
       setRevealed(null)
     } catch (error) {
       if (requestId.current !== id) return
-      const nextState = resolveLoadError(error)
-      setState(nextState)
-      if (nextState.kind === 'error') {
-        toast.error('Could not load the 3D knowledge graph', { description: nextState.reason })
-      }
+      const reason = refusalText(error)
+      setState({ kind: 'error', reason })
+      toast.error('Could not load the 3D knowledge graph', { description: reason })
     }
   }, [])
 
@@ -881,7 +839,7 @@ export default function Graph3DView() {
   useEffect(() => {
     let cancelled = false
     setBreakdownLoading(true)
-    fetchValidated('/api/enhanced/graph/node-types', nodeTypeBreakdownSchema)
+    readGraphNodeTypes()
       .then((data) => {
         if (cancelled) return
         setBreakdown(data)

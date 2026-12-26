@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import GraphView from '@/components/views/GraphView'
-import { api } from '@/lib/api'
+import { graphFetch, Refusal, type GraphRead } from '@/__tests__/graph-ops'
 import { PageContextProvider } from '@/lib/page-context'
 import {
   renderWithProviders,
@@ -26,18 +26,7 @@ function renderGraphView(ui = <GraphView />) {
   )
 }
 
-// Mock API calls. The component imports the `api` instance from '@/lib/api',
-// so the factory must expose an `api` object carrying the spied methods.
-vi.mock('@/lib/api', () => ({
-  api: {
-    getGraphStats: vi.fn(() => Promise.resolve(mockGraphStats)),
-    getGraphNodes: vi.fn(() => Promise.resolve(mockGraphNodes)),
-    getGraphRelationships: vi.fn(() => Promise.resolve(mockGraphRelationships)),
-  },
-}))
-
-// GraphView fetches /api/enhanced/graph/{stats,nodes,relationships} on mount.
-// The default fetch shim in setup.ts serves those from the same fixtures.
+// The default fetch shim in setup.ts serves the graph reads from the same fixtures.
 // These tests assert against the live "Unified Graph Workspace" UI: summary
 // badges (Nodes/Edges counts) and the Visual Canvas / Cypher Console / MAGMA
 // Context tabs.
@@ -141,40 +130,23 @@ describe('GraphView Component', () => {
 
   // Defect A: a failed stats fetch must never render as "0" — that's
   // indistinguishable from a genuinely empty (but connected) graph. These
-  // cover the three failure kinds `fetchData` can classify (`degraded`,
-  // `error`, `unavailable`) plus the precise case where stats itself
+  // cover the failure kinds `fetchData` can classify (`degraded`,
+  // `error`) plus the precise case where stats itself
   // succeeded despite another route failing.
-  function mockGraphRoute(handlers: {
-    stats?: { ok?: boolean; status?: number; body?: unknown }
-    nodes?: { ok?: boolean; status?: number; body?: unknown }
-    relationships?: { ok?: boolean; status?: number; body?: unknown }
-    nodeTypes?: { ok?: boolean; status?: number; body?: unknown }
-  }) {
-    const respond = (h?: { ok?: boolean; status?: number; body?: unknown }, fallbackBody: unknown = []) => {
-      const status = h?.status ?? 200
-      const ok = h?.ok ?? (status >= 200 && status < 300)
-      const body = h?.body ?? fallbackBody
-      return Promise.resolve({
-        ok,
-        status,
-        json: () => Promise.resolve(body),
-        text: () => Promise.resolve(typeof body === 'string' ? body : JSON.stringify(body)),
-      } as unknown as Response)
+  function mockGraphRoute(answers: Partial<Record<GraphRead['kind'], unknown>>) {
+    const defaults = {
+      totals: { nodes: mockGraphStats.total_nodes, edges: mockGraphStats.total_relationships },
+      types: mockGraphNodeTypes.by_type,
+      edges: mockGraphRelationships,
+      nodes: mockGraphNodes,
     }
-    global.fetch = vi.fn((input: RequestInfo | URL) => {
-      const url = String(input)
-      if (url.includes('/graph/stats')) return respond(handlers.stats, mockGraphStats)
-      // Checked before '/graph/nodes' for clarity even though the two paths do
-      // not actually collide ('node-types' does not contain 'nodes').
-      if (url.includes('/graph/node-types')) return respond(handlers.nodeTypes, mockGraphNodeTypes)
-      if (url.includes('/graph/relationships')) return respond(handlers.relationships, mockGraphRelationships)
-      if (url.includes('/graph/nodes')) return respond(handlers.nodes, mockGraphNodes)
-      return respond(undefined, [])
-    }) as unknown as typeof fetch
+    const served = vi.fn(({ kind }: GraphRead) => answers[kind] ?? defaults[kind])
+    global.fetch = vi.fn(graphFetch(served))
+    return served
   }
 
   it('shows "—" (not 0) for both badges when the stats fetch fails but nodes/relationships succeed (degraded)', async () => {
-    mockGraphRoute({ stats: { ok: false, status: 503, body: 'Service Unavailable' } })
+    mockGraphRoute({ totals: new Refusal(503) })
 
     renderGraphView()
 
@@ -189,22 +161,9 @@ describe('GraphView Component', () => {
 
   it('shows "—" for both badges when every graph request fails (error)', async () => {
     mockGraphRoute({
-      stats: { ok: false, status: 503, body: 'Service Unavailable' },
-      nodes: { ok: false, status: 503, body: 'Service Unavailable' },
-      relationships: { ok: false, status: 503, body: 'Service Unavailable' },
-    })
-
-    renderGraphView()
-
-    await waitFor(() => {
-      expect(screen.getByText(/^Nodes:\s*—$/)).toBeInTheDocument()
-      expect(screen.getByText(/^Edges:\s*—$/)).toBeInTheDocument()
-    })
-  })
-
-  it('shows "—" for both badges when the backend honestly reports available: false (unavailable)', async () => {
-    mockGraphRoute({
-      stats: { body: { total_nodes: 0, total_relationships: 0, available: false } },
+      totals: new Refusal(503),
+      nodes: new Refusal(503),
+      edges: new Refusal(503),
     })
 
     renderGraphView()
@@ -216,7 +175,7 @@ describe('GraphView Component', () => {
   })
 
   it('still shows the real stats numbers when stats succeeds even though another request fails (degraded)', async () => {
-    mockGraphRoute({ nodes: { ok: false, status: 503, body: 'Service Unavailable' } })
+    mockGraphRoute({ nodes: new Refusal(503) })
 
     renderGraphView()
 
@@ -234,12 +193,12 @@ describe('GraphView Component', () => {
   // replacement: the distribution comes from a real aggregate endpoint, and it
   // is NOT derived from the nodes on the canvas.
 
-  it('renders the type distribution from /graph/node-types, not from the node page', async () => {
+  it('renders the type distribution from the counts of the engine, not from the node page', async () => {
     // The node page deliberately contains a type the aggregate does not, and
     // omits types the aggregate reports. If the panel were still grouping the
     // node page, `Article`/`Tool` could not appear and `Memory` would show 1.
     mockGraphRoute({
-      nodes: { body: [{ id: 'n1', labels: ['Memory'], properties: { node_type: 'Memory' } }] },
+      nodes: [{ id: 'n1', labels: ['Memory'], properties: {} }],
     })
 
     renderGraphView()
@@ -254,34 +213,6 @@ describe('GraphView Component', () => {
     expect(screen.getByText(/3 types · 100 nodes/)).toBeInTheDocument()
   })
 
-  it('says so when the breakdown is partial instead of rendering it as authoritative', async () => {
-    mockGraphRoute({
-      nodeTypes: {
-        body: { ...mockGraphNodeTypes, degraded_graphs: ['__commons__'], partial: true },
-      },
-    })
-
-    renderGraphView()
-
-    await waitFor(() => {
-      expect(screen.getByTestId('node-type-breakdown-partial')).toHaveTextContent('__commons__')
-    })
-  })
-
-  it('says so when the TOTALS are partial (the field the schema used to strip)', async () => {
-    mockGraphRoute({
-      stats: {
-        body: { ...mockGraphStats, degraded_graphs: ['__commons__'], partial: true },
-      },
-    })
-
-    renderGraphView()
-
-    await waitFor(() => {
-      expect(screen.getByTestId('graph-stats-partial')).toBeInTheDocument()
-    })
-  })
-
   it('labels the canvas as a bounded sample of the whole graph', async () => {
     renderGraphView()
 
@@ -293,7 +224,7 @@ describe('GraphView Component', () => {
   })
 
   it('drills the canvas down to one type when a type is selected', async () => {
-    mockGraphRoute({})
+    const served = mockGraphRoute({})
     renderGraphView()
 
     await waitFor(() => {
@@ -302,34 +233,12 @@ describe('GraphView Component', () => {
     screen.getByTestId('node-type-row-Article').click()
 
     await waitFor(() => {
-      const requested = vi
-        .mocked(global.fetch)
-        .mock.calls.map((call) => String(call[0]))
-        .some((url) => url.includes('/graph/nodes?node_type=Article'))
-      expect(requested).toBe(true)
+      expect(served).toHaveBeenCalledWith({ kind: 'nodes', type: 'Article' })
     })
   })
 
   it('renders empty graph data gracefully', async () => {
-    // Drive the real data path: an empty backend yields zeroed summary badges.
-    vi.mocked(api).getGraphStats.mockResolvedValueOnce({
-      total_nodes: 0,
-      total_relationships: 0,
-    })
-    global.fetch = vi.fn((input: RequestInfo | URL) => {
-      const url = String(input)
-      const body = url.includes('/graph/stats')
-        ? { total_nodes: 0, total_relationships: 0 }
-        : url.includes('/graph/node-types')
-          ? { ...mockGraphNodeTypes, by_type: {}, type_count: 0, total_typed_nodes: 0 }
-          : [] // nodes + relationships are empty arrays
-      return Promise.resolve({
-        ok: true,
-        status: 200,
-        json: () => Promise.resolve(body),
-        text: () => Promise.resolve(JSON.stringify(body)),
-      } as unknown as Response)
-    }) as unknown as typeof fetch
+    mockGraphRoute({ totals: { nodes: 0, edges: 0 }, types: {}, edges: [], nodes: [] })
 
     renderGraphView()
 

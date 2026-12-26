@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { screen, waitFor, fireEvent } from '@testing-library/react'
-import TemporalGraphView, { withAsOf, computeExpiredEdges } from '@/components/views/TemporalGraphView'
+import TemporalGraphView, { expiredEdgesAt } from '@/components/views/TemporalGraphView'
 import { PageContextProvider } from '@/lib/page-context'
 import { renderWithProviders } from '@/__tests__/fixtures'
+import { graphFetch } from '@/__tests__/graph-ops'
 
 // D-WUI-6 (pre-existing, distinct from the hostile-payload update also filed
 // under this id) — see GraphView.test.tsx's identical helper for the full
@@ -16,31 +17,22 @@ function renderTemporalGraphView() {
   )
 }
 
-describe('TemporalGraphView helpers', () => {
-  it('withAsOf appends the bi-temporal operator', () => {
-    expect(withAsOf('MATCH (n) RETURN n', '2026-06-01T00:00:00.000Z')).toBe(
-      'MATCH (n) RETURN n |> AS OF @2026-06-01T00:00:00.000Z',
-    )
+describe('expiredEdgesAt', () => {
+  const edge = (source: string, target: string, validFrom?: number, validUntil?: number) => ({
+    source,
+    target,
+    type: 'R',
+    validFrom,
+    validUntil,
   })
 
-  it('computeExpiredEdges greys edges absent from the live AS OF result', () => {
-    const all = [
-      { source: 'a', type: 'R', target: 'b' },
-      { source: 'b', type: 'R', target: 'c' },
-    ]
-    // Only a->b is live at ts; b->c is expired.
-    const live = [{ source: 'a', target: 'b' }]
-    const expired = computeExpiredEdges(all, live, '2026-06-01T00:00:00.000Z')
-    expect(expired.has('a|b')).toBe(false)
-    expect(expired.has('b|c')).toBe(true)
-    expect(expired.size).toBe(1)
+  it('names the edges that do not hold at the instant', () => {
+    const edges = [edge('a', 'b'), edge('b', 'c', 200), edge('c', 'd', 0, 100), edge('d', 'e', 100, 101)]
+    expect([...expiredEdgesAt(edges, 100)]).toEqual(['b|c', 'c|d'])
   })
 
-  it('computeExpiredEdges honors an explicit valid_until <= ts', () => {
-    const all = [{ source: 'a', type: 'R', target: 'b' }]
-    const live = [{ source: 'a', target: 'b', valid_until: '2026-05-01T00:00:00.000Z' }]
-    const expired = computeExpiredEdges(all, live, '2026-06-01T00:00:00.000Z')
-    expect(expired.has('a|b')).toBe(true)
+  it('keeps a pair of nodes live while one of its edges holds', () => {
+    expect(expiredEdgesAt([edge('a', 'b', 0, 10), edge('a', 'b', 50)], 60).size).toBe(0)
   })
 })
 
@@ -57,65 +49,23 @@ describe('TemporalGraphView component', () => {
     })
   })
 
-  it('appends |> AS OF @<ts> to the graph query when scrubbed', async () => {
-    const bodies: string[] = []
-    // Override the default shim to capture the POST body to the query.uql operation while
-    // still answering the nodes/relationships loads with non-empty fixtures.
-    global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input)
-      if (url === '/auth/session') {
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: () => Promise.resolve({ authenticated: true, csrf_token: 'csrf' }),
-        } as unknown as Response)
-      }
-      if (url === '/api/v1/ops/query.uql') {
-        bodies.push(String(init?.body ?? ''))
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: () =>
-            Promise.resolve({
-              ok: true,
-              result: { rows: [{ source: 'node1', target: 'node2' }] },
-              meta: { registry_digest: 'digest', api_version: 'v1' },
-            }),
-          text: () => Promise.resolve('[]'),
-        } as unknown as Response)
-      }
-      const body = url.includes('/graph/nodes')
-        ? [
-            { id: 'node1', labels: ['Memory'], properties: { name: 'n1' } },
-            { id: 'node2', labels: ['Article'], properties: { name: 'n2' } },
-          ]
-        : url.includes('/graph/relationships')
-          ? [
-              { source: 'node1', type: 'R', target: 'node2' },
-              { source: 'node2', type: 'R', target: 'node3' },
-            ]
-          : []
-      return Promise.resolve({
-        ok: true,
-        status: 200,
-        json: () => Promise.resolve(body),
-        text: () => Promise.resolve(JSON.stringify(body)),
-      } as unknown as Response)
-    }) as unknown as typeof fetch
-
+  it('greys the edges that do not hold at the chosen time', async () => {
+    const day = 24 * 60 * 60 * 1000
+    const answers = {
+      nodes: ['n1', 'n2', 'n3'].map((id) => ({ id, labels: ['Memory'], properties: { name: id } })),
+      edges: [
+        { source: 'n1', type: 'R', target: 'n2', validFrom: Date.now() - 60 * day },
+        { source: 'n2', type: 'R', target: 'n3', validFrom: Date.now() - 5 * day },
+      ],
+      totals: { nodes: 3, edges: 2 },
+      types: {},
+    }
+    global.fetch = vi.fn(graphFetch(({ kind }) => answers[kind]))
     renderTemporalGraphView()
 
     const slider = await screen.findByRole('slider', { name: 'temporal-scrubber' })
-    // Move the scrubber back in time; this re-issues the AS OF query.
+    await screen.findByText(/^Expired:\s*0$/)
     fireEvent.change(slider, { target: { value: '50' } })
-
-    await waitFor(() => {
-      expect(bodies.some((b) => b.includes('|> AS OF @'))).toBe(true)
-    })
-
-    // Edge node2->node3 is not in the live AS OF result, so it is expired.
-    await waitFor(() => {
-      expect(screen.getByText(/^Expired:\s*1$/)).toBeInTheDocument()
-    })
+    expect(await screen.findByText(/^Expired:\s*1$/)).toBeInTheDocument()
   })
 })

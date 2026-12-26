@@ -1,6 +1,15 @@
 import { z } from 'zod'
-import { fetchValidated, looseArray } from '@/lib/api-validation'
-import { invoke } from '@/lib/arbora-api/invoke'
+import { ApiError } from '@/lib/api-validation'
+import type { Graph3DEdge, Graph3DPayload } from '@/components/knowledge-graph-3d/model'
+import {
+  NODE_TYPE_LIMIT,
+  readClosedGraph,
+  readEdges,
+  readNodes,
+  readTotals,
+  readTypeCounts,
+} from '@/lib/arbora-api/graph'
+import { ArboraApiError, invoke } from '@/lib/arbora-api/invoke'
 import { buildClassIndex, type ClassIndex, type SchemaTerm } from '@/lib/graph-semantics'
 import { isOperationAbsent } from '@/lib/graph-expand'
 import type { NodeTypeBreakdownData } from './NodeTypeBreakdown'
@@ -11,81 +20,60 @@ export type { GraphNode, GraphRelationship } from './GraphAdapter'
 export interface GraphStats {
   total_nodes: number
   total_relationships: number
-  // Absent (older backend) is treated as available — only an explicit `false`
-  // means the engine reported itself unreachable/uninitialized. Distinct from
-  // a genuinely empty graph: see GraphLoadStatus's 'unavailable' kind below.
-  available?: boolean
-  // Union-read provenance. The backend has always returned these; this schema
-  // used to strip them, so a read that silently skipped a whole graph rendered
-  // byte-identically to a complete one. Kept and surfaced (see the `partial`
-  // banner in the render) — that is the defect class this program has now hit
-  // four separate times.
-  source_graphs?: string[]
-  degraded_graphs?: string[]
-  partial?: boolean
 }
 
-// D-WUI-6 (hostile-payload update, additive to the pre-existing
-// usePageContextPublisher/PageContextProvider defect this item already
-// tracks) — GraphView crashed on `null`/`{}`/error-body responses because
-// none of the three fetches checked `res.ok` or validated the shape before
-// casting. Validating each independently (rather than one schema over
-// `Promise.all`'s tuple) means one bad endpoint doesn't wipe out data that
-// loaded fine from the other two.
-const graphNodeSchema: z.ZodType<GraphNode> = z.object({
-  id: z.string(),
-  labels: looseArray(z.string()),
-  properties: z.record(z.string(), z.unknown()),
-})
-const graphRelationshipSchema: z.ZodType<GraphRelationship> = z.object({
-  source: z.string(),
-  type: z.string(),
-  target: z.string(),
-})
-const graphStatsSchema: z.ZodType<GraphStats> = z.object({
-  total_nodes: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
-  total_relationships: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
-  // Not stripped: `available: false` is how the backend distinguishes "the
-  // engine is unreachable/uninitialized" from a real, connected, empty graph
-  // (both otherwise render as total_nodes: 0). Dropping this field here was
-  // the actual bug — the API always returned it honestly, but the schema
-  // discarded it before the component ever saw it. `partial`/`degraded_graphs`
-  // were being dropped the same way, for the same reason, with the same
-  // consequence: a degraded read rendered as an authoritative one.
-  available: z.boolean().optional(),
-  source_graphs: looseArray(z.string()).optional(),
-  degraded_graphs: looseArray(z.string()).optional(),
-  partial: z.boolean().optional(),
-})
+/** True when arbora refused this person; protected data on the page must go. */
+export const isDenied = (error: unknown): boolean =>
+  (error instanceof ArboraApiError || error instanceof ApiError) && (error.status === 401 || error.status === 403)
 
-// `/graph/node-types` — the real engine-side `GROUP BY`. Loaded independently
-// of `/graph/stats` because it is 10-80x more expensive (measured 5.5s-22.4s
-// vs ~0.1-1.6s on the same graph); coupling them meant the fast, trustworthy
-// totals waited on the slow aggregate, or the aggregate was cut to fit.
-const nodeTypeBreakdownSchema: z.ZodType<NodeTypeBreakdownData> = z.object({
-  by_type: z.record(z.string(), z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)),
-  type_count: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
-  total_typed_nodes: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
-  truncated: z.boolean(),
-  available: z.boolean(),
-  source_graphs: looseArray(z.string()),
-  degraded_graphs: looseArray(z.string()),
-  partial: z.boolean(),
-})
+/** The four reads of the graph pages (OVERSTORY-API-R012.13); what a person may read is arbora's decision. */
+export async function readGraphStats(signal?: AbortSignal): Promise<GraphStats> {
+  const { nodes, edges } = await readTotals(signal)
+  return { total_nodes: nodes, total_relationships: edges }
+}
+export const readGraphNodes = (type: string | null, signal?: AbortSignal): Promise<GraphNode[]> =>
+  readNodes(type, signal)
+export const readGraphRelationships = (signal?: AbortSignal): Promise<GraphRelationship[]> => readEdges(signal)
+export async function readGraphNodeTypes(signal?: AbortSignal): Promise<NodeTypeBreakdownData> {
+  const counts = await readTypeCounts(signal)
+  return {
+    by_type: Object.fromEntries(counts.map(({ type, count }) => [type, count])),
+    type_count: counts.length,
+    total_typed_nodes: counts.reduce((sum, { count }) => sum + count, 0),
+    truncated: counts.length >= NODE_TYPE_LIMIT,
+  }
+}
 
-/** Existing same-origin read facades; provider authorization remains authoritative. */
-export const readGraphStats = (signal?: AbortSignal) =>
-  fetchValidated('/api/enhanced/graph/stats', graphStatsSchema, { signal })
-export const readGraphNodes = (type: string | null, signal?: AbortSignal) =>
-  fetchValidated(
-    type === null ? '/api/enhanced/graph/nodes' : `/api/enhanced/graph/nodes?node_type=${encodeURIComponent(type)}`,
-    looseArray(graphNodeSchema),
-    { signal },
-  )
-export const readGraphRelationships = (signal?: AbortSignal) =>
-  fetchValidated('/api/enhanced/graph/relationships', looseArray(graphRelationshipSchema), { signal })
-export const readGraphNodeTypes = (signal?: AbortSignal) =>
-  fetchValidated('/api/enhanced/graph/node-types', nodeTypeBreakdownSchema, { signal })
+/** The closed graph for the 3D canvas: edges name their ends by position. */
+export async function readGraph3d(withIsolated: boolean, signal?: AbortSignal): Promise<Graph3DPayload> {
+  const [graph, totals] = await Promise.all([readClosedGraph(withIsolated, signal), readTotals(signal)])
+  const position = new Map(graph.nodes.map((node, index) => [node.id, index]))
+  const edges = new Map<string, Graph3DEdge>()
+  for (const { source, target, type } of graph.edges) {
+    const s = position.get(source)
+    const t = position.get(target)
+    if (s === undefined || t === undefined) continue
+    const key = JSON.stringify([s, t, type])
+    const known = edges.get(key)
+    if (known) known.w += 1
+    else edges.set(key, { s, t, r: type, w: 1 })
+  }
+  const connected = new Set([...edges.values()].flatMap(({ s, t }) => [s, t])).size
+  return {
+    nodes: graph.nodes,
+    edges: [...edges.values()],
+    total_nodes: graph.nodes.length,
+    total_relationships: graph.edges.length,
+    engine_total_nodes: totals.nodes,
+    engine_total_relationships: totals.edges,
+    connected_nodes: connected,
+    isolated_nodes: totals.nodes - connected,
+    truncated: graph.truncated,
+    source_graphs: [],
+    degraded_graphs: [],
+    available: true,
+  }
+}
 
 // ── Class ancestry for node color and shape (OVERSTORY-APPS-R030.11.2, .4) ─────────────────────
 export const CLASSES_OP = 'eg.reasoning.GraphSchemaClasses'

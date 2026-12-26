@@ -29,7 +29,7 @@ test('captures exactly the three contexts at the existing wide and narrow viewpo
     limit: 200,
     has_more: false,
   })
-  assert.equal(responses['/api/dashboard/readiness'].observed_at, fixedTime)
+  assert.equal(responses['/api/v1/ops/ops.doctor'].result.value.status, 'healthy')
 })
 
 test('manifest binds image bytes, dimensions, fixture and exact source revision', async () => {

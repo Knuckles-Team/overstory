@@ -83,6 +83,18 @@ function signOutAndReload(): void {
     })
 }
 
+function LogOutLabel() {
+  return (
+    <>
+      <LogOut />
+      <span className="flex flex-col">
+        Log out
+        <span className="text-xs text-muted-foreground">Your running agents continue.</span>
+      </span>
+    </>
+  )
+}
+
 function AuthMenuItem({ identity }: { identity: Identity }) {
   if (!identity.ssoConfigured) {
     return (
@@ -106,16 +118,14 @@ function AuthMenuItem({ identity }: { identity: Identity }) {
     // Arbora identity broker: sign-out revokes the session server-side.
     return (
       <DropdownMenuItem variant="destructive" onClick={signOutAndReload}>
-        <LogOut />
-        Log out
+        <LogOutLabel />
       </DropdownMenuItem>
     )
   }
   return (
     <DropdownMenuItem asChild variant="destructive">
       <a href="/auth/logout">
-        <LogOut />
-        Log out
+        <LogOutLabel />
       </a>
     </DropdownMenuItem>
   )

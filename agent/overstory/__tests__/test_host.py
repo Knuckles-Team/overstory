@@ -42,13 +42,23 @@ def test_settings_read_environment_and_accept_overrides(monkeypatch) -> None:
         host.config.no_such_field = 1
 
 
+_ADMINISTRATOR = {
+    'kg:read',
+    'kg:write',
+    'kg:admin',
+    'approvals:read',
+    'approvals:decide',
+}
+
+
 @pytest.mark.parametrize(
     ('roles', 'admins', 'expected'),
     [
         ((), '', {'kg:read'}),
         (('kg:write',), '', {'kg:read', 'kg:write'}),
-        (('kg:admin',), '', {'kg:read', 'kg:write', 'kg:admin'}),
-        ((), 'alice', {'kg:read', 'kg:write', 'kg:admin'}),
+        (('kg:admin',), '', _ADMINISTRATOR),
+        ((), 'alice', _ADMINISTRATOR),
+        (('approvals:read',), '', {'kg:read', 'approvals:read'}),
         (('unrelated',), 'bob', {'kg:read'}),
     ],
 )

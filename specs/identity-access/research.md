@@ -2,8 +2,8 @@
 
 ## Grounding
 
-- Sign-in panel: `src/components/SignInPanel.tsx:162` defines the second-factor form for `OVERSTORY-IDENTITY-R005.1`.
-- Account calls: `src/lib/auth-api.ts:74` signs in, `src/lib/auth-api.ts:78` verifies the second factor and `src/lib/auth-api.ts:94` signs out.
+- Sign-in panel: `src/components/SignInPanel.tsx:146` defines the second-factor form for `OVERSTORY-IDENTITY-R005.1`.
+- Account calls: `src/lib/auth-api.ts:74` signs in, `src/lib/auth-api.ts:78` verifies the second factor and `src/lib/auth-api.ts:83` signs out.
 - Identity client: `src/lib/arbora-api/identity.ts:183` defines `invokeIdentity` for `OVERSTORY-IDENTITY-R002`, `OVERSTORY-IDENTITY-R006` and `OVERSTORY-IDENTITY-R007`.
 - Admin route: `src/lib/nav-registry.ts:134` declares `admin` and `src/components/views/AdminView.tsx:860` renders the tabs.
 - Elevation route: `src/lib/nav-registry.ts:1104` declares `admin.elevation` and `src/components/views/ElevationView.tsx` renders it for `OVERSTORY-IDENTITY-R007`.
@@ -19,7 +19,7 @@
 - OIDC session: `agent/overstory/oidc_session.py:1927` answers the session read.
 - Provisioning: `scripts/provision_identity.py:413` reconciles the test client for `OVERSTORY-IDENTITY-R001`.
 - Account menu: `src/components/UserMenu.tsx:124` defines the menu for `OVERSTORY-IDENTITY-R004.1`.
-- Local MFA panel: `src/components/ProfileDialog.tsx:320` defines `LocalMfaSection` and `src/lib/auth-api.ts:128` begins TOTP enrollment for `OVERSTORY-IDENTITY-R005.2`; the host serves no `/auth/mfa/*` route.
+- Local MFA panel: `src/components/ProfileDialog.tsx:320` defines `LocalMfaSection` and `src/lib/auth-api.ts:117` begins TOTP enrollment for `OVERSTORY-IDENTITY-R005.2`; the host serves no `/auth/mfa/*` route.
 - Accessibility test: `e2e/identity-accessibility.spec.ts:18` loops viewports for `OVERSTORY-IDENTITY-R009`.
 - Cross-repo rows: `ARBORA-IDENTITY-R006.3`, `ARBORA-IDENTITY-R018.8`, `ARBORA-IDENTITY-R025`, `ARBORA-IDENTITY-R001.1` and `ARBORA-IDENTITY-R004.7.3`.
 
@@ -72,7 +72,7 @@
 - R-4: `spec.md` cited `MERISTEM-SEC-R006`, which no meristem commit ever contained; the elevation row is `AU-SEC-R006` in meristem's deleted `agent-security-policy` spec. The citation stays with a contradiction and a decision. Closed by: decided D-3
 - R-5: Refuses codes of `OVERSTORY-IDENTITY-R002`, `R006` and `R007` match `src/lib/arbora-api/identity.ts:170-177`. Closed by: OVERSTORY-IDENTITY-R002
 - Hand-checked so far: OVERSTORY-IDENTITY-R002, R005.1 (twice), R005.2 (twice), R006, R007 (twice) and R008; the MERISTEM-SEC-R006 citation provenance; and the planned-test sweep of R001, R003.1.2, R003.2.2, R003.3.2, R004.2, R007, R009 and R010.
-- Note: the sign-in recovery-code toggle (`src/components/SignInPanel.tsx:190`) has no rendered test; the R005.1 verification cell now says so instead of claiming a recovery test.
+- Note: the sign-in recovery-code toggle (`src/components/SignInPanel.tsx:174`) has no rendered test; the R005.1 verification cell now says so instead of claiming a recovery test.
 
 - Independent review (independent review lane (spec-review), 2026-12-11): mechanically verified all 27 rows against the code at the branch tip — every cited `file:line`, `file::symbol` and bound-test path resolves and each computed delivery_state is plausible — and deep-checked 6 of them semantically (Trigger/Outcome/Refuses vs implementation; bound tests assert the outcome, not just imports).
 - No untrue row found: the semantic deep-check and the mechanical pass over every row agree with the code; the readiness lane's closures stand.

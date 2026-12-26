@@ -21,7 +21,9 @@ Expected: no-auth, EG and OIDC configuration refusals pass.
 ## Installed qualification (R003.2, R003.3, R004.2)
 
 ```bash
-WEBUI_INSTALLED_QUALIFICATION=1 uv run pytest tests/qualification
+scripts/loopback-arbora-venv.sh <venv dir> <built wheel>
+<venv dir>/bin/python tests/qualification/run_installed.py --python <venv dir>/bin/python --output <evidence dir>
+<venv dir>/bin/python -m pytest -o pythonpath= e2e/loopback_keycloak_test.py e2e/loopback_engine_login_test.py
 ```
 
-Expected once the planned journeys are built: installed composed-mode, OIDC and local-account journeys pass. A skipped run is not evidence.
+Expected: the composed-mode, OIDC, Keycloak and engine-account journeys pass and none is skipped. The local-account journeys are still planned.

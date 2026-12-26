@@ -4,247 +4,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { invokeIdentity, type IdentityOp, type IdentityPage, type IdentityReply } from '@/lib/arbora-api/identity'
+import { invokeIdentity, type IdentityOp, type IdentityReply } from '@/lib/arbora-api/identity'
 import UserManagementView from './UserManagementView'
 import TenantsPanel from './admin/TenantsPanel'
-import ShardsPanel from './admin/ShardsPanel'
 import BackupPanel from './admin/BackupPanel'
 import IdentityPolicyPanel from './admin/IdentityPolicyPanel'
-
-interface ListedItem {
-  principal_id?: string
-  id?: string
-  handle?: string
-  key_id?: string
-  name?: string
-  username?: string
-  status?: string
-  description?: string
-}
-
-type ListedReply = IdentityReply<IdentityPage<ListedItem>>
-
-/** Sessions and API keys are always scoped to one principal; without one there
- *  is nothing to list. */
-function requiresUnsetPrincipal(op: IdentityOp, principalId: string | undefined): boolean {
-  return (op === 'identity.sessions.list' || op === 'identity.api_keys.list') && !principalId
-}
-
-function itemKey(item: ListedItem, index: number): string | number {
-  return item.principal_id ?? item.id ?? item.handle ?? item.key_id ?? index
-}
-
-function itemLabel(item: ListedItem, index: number): string {
-  return (
-    item.name ?? item.username ?? item.principal_id ?? item.id ?? item.handle ?? item.key_id ?? `Record ${index + 1}`
-  )
-}
-
-function itemRevokeId(item: ListedItem): string {
-  return item.handle ?? item.id ?? item.key_id ?? ''
-}
-
-function ListItemRow({
-  item,
-  index,
-  revokeOp,
-  onRevoke,
-}: {
-  item: ListedItem
-  index: number
-  revokeOp: IdentityOp | undefined
-  onRevoke: (id: string) => void
-}) {
-  return (
-    <li className="rounded border p-2">
-      <strong>{itemLabel(item, index)}</strong>
-      {item.status && <span className="ml-2 text-muted-foreground">{item.status}</span>}
-      {item.description && <p className="text-sm text-muted-foreground">{item.description}</p>}
-      {revokeOp && itemRevokeId(item) && (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="ml-2"
-          onClick={() => {
-            onRevoke(itemRevokeId(item))
-          }}
-        >
-          Revoke
-        </Button>
-      )}
-    </li>
-  )
-}
-
-function ListPanelBody({
-  state,
-  revokeOp,
-  loadingHint,
-  onRevoke,
-  onLoadMore,
-}: {
-  state: ListedReply | null
-  revokeOp: IdentityOp | undefined
-  loadingHint: string
-  onRevoke: (id: string) => void
-  onLoadMore: () => void
-}) {
-  if (state === null) return <p role="status">{loadingHint}</p>
-  if (state.kind !== 'ready') return <p role="status">{state.message}</p>
-  if (!Array.isArray(state.result.items)) return <p role="alert">The identity service returned an invalid list.</p>
-  if (state.result.items.length === 0) return <p role="status">No records reported.</p>
-  return (
-    <>
-      <ul className="space-y-2">
-        {state.result.items.map((item, index) => (
-          <ListItemRow key={itemKey(item, index)} item={item} index={index} revokeOp={revokeOp} onRevoke={onRevoke} />
-        ))}
-      </ul>
-      {state.result.next_cursor && (
-        <Button type="button" variant="outline" onClick={onLoadMore}>
-          Load more
-        </Button>
-      )}
-    </>
-  )
-}
-
-/** All list-panel state + mutations, kept out of the panel's render body. */
-function useListPanel(op: IdentityOp, principalId: string | undefined) {
-  const [state, setState] = useState<ListedReply | null>(null)
-  const [revision, setRevision] = useState(0)
-  const [mutation, setMutation] = useState<IdentityReply<unknown> | null>(null)
-
-  useEffect(() => {
-    let active = true
-    if (requiresUnsetPrincipal(op, principalId)) return () => undefined
-    const params = op === 'identity.audit.list' || op === 'identity.api_keys.list' ? { limit: 50 } : {}
-    void invokeIdentity<IdentityPage<ListedItem>>(op, {
-      ...params,
-      ...(principalId ? { principal_id: principalId } : {}),
-    }).then((reply) => {
-      if (active) setState(reply)
-    })
-    return () => {
-      active = false
-    }
-  }, [op, principalId, revision])
-
-  const revoke = async (revokeOp: IdentityOp | undefined, id: string) => {
-    if (!revokeOp) return
-    const reply = await invokeIdentity(revokeOp, { id })
-    setMutation(reply)
-    if (reply.kind === 'ready') setRevision((value) => value + 1)
-  }
-
-  const loadMore = async () => {
-    if (state?.kind !== 'ready' || !state.result.next_cursor) return
-    const next = await invokeIdentity<IdentityPage<ListedItem>>(op, {
-      after: state.result.next_cursor,
-      limit: 50,
-      ...(principalId ? { principal_id: principalId } : {}),
-    })
-    if (next.kind === 'ready') {
-      setState({
-        kind: 'ready',
-        result: { items: [...state.result.items, ...next.result.items], next_cursor: next.result.next_cursor },
-      })
-    } else setMutation(next)
-  }
-
-  const refresh = () => {
-    setRevision((value) => value + 1)
-  }
-
-  return { state, mutation, revoke, loadMore, refresh }
-}
-
-function ListPanel({
-  title,
-  op,
-  description,
-  principalId,
-  revokeOp,
-}: {
-  title: string
-  op: IdentityOp
-  description: string
-  principalId?: string
-  revokeOp?: IdentityOp
-}) {
-  const panel = useListPanel(op, principalId)
-  const loadingHint = requiresUnsetPrincipal(op, principalId)
-    ? 'Enter a principal id to inspect its records.'
-    : 'Loading…'
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {principalId && <p className="mb-2 text-xs text-muted-foreground">Principal: {principalId}</p>}
-        {panel.state !== null && (
-          <Button type="button" size="sm" variant="outline" className="mb-3" onClick={panel.refresh}>
-            Refresh
-          </Button>
-        )}
-        <ListPanelBody
-          state={panel.state}
-          revokeOp={revokeOp}
-          loadingHint={loadingHint}
-          onRevoke={(id) => {
-            void panel.revoke(revokeOp, id)
-          }}
-          onLoadMore={() => {
-            void panel.loadMore()
-          }}
-        />
-        {panel.mutation && (
-          <p role="status">{panel.mutation.kind === 'ready' ? 'Revocation confirmed.' : panel.mutation.message}</p>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-function PrincipalRecordsPanel({ kind }: { kind: 'sessions' | 'api-keys' }) {
-  const [draft, setDraft] = useState('')
-  const [principalId, setPrincipalId] = useState('')
-  return (
-    <div className="space-y-3">
-      <form
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault()
-          setPrincipalId(draft.trim())
-        }}
-      >
-        <Input
-          aria-label={`${kind === 'sessions' ? 'Session' : 'API key'} principal id`}
-          placeholder="Principal id"
-          value={draft}
-          onChange={(e) => {
-            setDraft(e.target.value)
-          }}
-        />
-        <Button type="submit" disabled={!draft.trim()}>
-          Load {kind}
-        </Button>
-      </form>
-      <ListPanel
-        title={kind === 'sessions' ? 'Sessions' : 'API keys'}
-        op={kind === 'sessions' ? 'identity.sessions.list' : 'identity.api_keys.list'}
-        principalId={principalId}
-        revokeOp={kind === 'sessions' ? 'identity.sessions.revoke' : 'identity.api_keys.revoke'}
-        description={
-          kind === 'sessions' ? 'Sessions for the selected principal.' : 'Metadata only; secrets are never displayed.'
-        }
-      />
-    </div>
-  )
-}
+import {
+  AuditRecords,
+  GroupRecords,
+  PersonRecords,
+  ProviderRecords,
+  RoleRecords,
+  ServiceAccountRecords,
+} from './admin/IdentityRecords'
 
 function RoleGroupEditor({ kind }: { kind: 'role' | 'group' }) {
   const [id, setId] = useState('')
@@ -262,7 +34,7 @@ function RoleGroupEditor({ kind }: { kind: 'role' | 'group' }) {
       .split(',')
       .map((item) => item.trim())
       .filter(Boolean)
-    const params = group ? { group_id: id, name, roles: values } : { role_id: id, name, scopes: values }
+    const params = group ? { group_id: id, name, roles: values } : { role: id, scopes: values }
     setOutcome(await invokeIdentity(group ? 'identity.groups.upsert' : 'identity.roles.upsert', params))
     setBusy(false)
   }
@@ -273,9 +45,7 @@ function RoleGroupEditor({ kind }: { kind: 'role' | 'group' }) {
       : change === 'add'
         ? 'identity.roles.assign'
         : 'identity.roles.remove'
-    const params = group
-      ? { principal_id: principalId, group_id: id, change }
-      : { principal_id: principalId, role_id: id }
+    const params = group ? { group_id: id, [change]: [principalId] } : { user_id: principalId, role_id: id }
     setOutcome(await invokeIdentity(op, params))
     setBusy(false)
   }
@@ -295,14 +65,16 @@ function RoleGroupEditor({ kind }: { kind: 'role' | 'group' }) {
               setId(event.target.value)
             }}
           />
-          <Input
-            aria-label={`${title} name`}
-            placeholder="Display name"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value)
-            }}
-          />
+          {group && (
+            <Input
+              aria-label="Group name"
+              placeholder="Display name"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value)
+              }}
+            />
+          )}
           <Input
             aria-label={group ? 'Group roles' : 'Role scopes'}
             placeholder={group ? 'Roles, comma separated' : 'Scopes, comma separated'}
@@ -314,7 +86,7 @@ function RoleGroupEditor({ kind }: { kind: 'role' | 'group' }) {
         </div>
         <Button
           type="button"
-          disabled={busy || !id.trim() || !name.trim()}
+          disabled={busy || !id.trim() || (group && !name.trim())}
           onClick={() => {
             void upsert()
           }}
@@ -379,7 +151,7 @@ function MappingDryRun() {
       ) {
         throw new Error('Every claim must be a string array')
       }
-      setResult(await invokeIdentity('identity.providers.mapping_dry_run', { idp_id: idpId, claims }))
+      setResult(await invokeIdentity('identity.providers.mapping_dry_run', { provider_id: idpId, claims }))
     } catch {
       setResult({ kind: 'error', message: 'Enter a JSON object whose values are string arrays.' })
     }
@@ -448,7 +220,7 @@ function IdentityProviderEditor() {
       if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('Invalid configuration')
       setOutcome(
         await invokeIdentity('identity.providers.upsert', {
-          idp_id: idpId.trim(),
+          provider_id: idpId.trim(),
           kind,
           display_name: displayName.trim(),
           enabled: false,
@@ -538,7 +310,8 @@ function IdentityProviderEditor() {
 
 interface ModeStatus {
   mode: string
-  epoch?: number
+  epoch?: number | null
+  issuer_kid_current?: string | null
 }
 type LocalFallback = 'off' | 'break_glass' | 'full'
 
@@ -561,7 +334,14 @@ function useModeTransition() {
   }, [])
 
   const submit = async () => {
-    const params = target === 'external' ? { to: target, local_fallback: fallback } : { to: target }
+    if (state?.kind !== 'ready') return
+    const { epoch, issuer_kid_current: issuer } = state.result
+    const params = {
+      to: target,
+      expected_epoch: epoch,
+      issuer_kid: issuer,
+      ...(target === 'external' ? { local_fallback: fallback } : {}),
+    }
     const reply = await invokeIdentity('identity.mode.transition_step', params)
     setTransition(reply)
     if (reply.kind === 'ready') setState(await invokeIdentity<ModeStatus>('identity.mode.get'))
@@ -576,7 +356,10 @@ function isTransitionDisabled(
   state: IdentityReply<ModeStatus> | null,
 ): boolean {
   if (!acknowledged || !target) return true
-  return state?.kind !== 'ready' || target === state.result.mode
+  if (state?.kind !== 'ready') return true
+  // The change names the state it starts from; without it arbora refuses.
+  const { mode, epoch, issuer_kid_current: issuer } = state.result
+  return target === mode || epoch == null || !issuer
 }
 
 function ModePanel() {
@@ -656,153 +439,14 @@ function ModePanel() {
   )
 }
 
-function IssuerRotationPanel() {
-  const [acknowledged, setAcknowledged] = useState(false)
-  const [result, setResult] = useState<IdentityReply<{ epoch: number; issuer_kid_current: string }> | null>(null)
-  const rotate = async () => {
-    setResult(await invokeIdentity<{ epoch: number; issuer_kid_current: string }>('identity.issuer.rotate'))
-  }
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Issuer key rotation</CardTitle>
-        <CardDescription>
-          Rotate the Arbora signer with overlap. A fresh administrator MFA confirmation is required.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={acknowledged}
-            onChange={(event) => {
-              setAcknowledged(event.target.checked)
-            }}
-          />
-          I understand issuer rotation changes the signing key.
-        </label>
-        <Button
-          type="button"
-          disabled={!acknowledged}
-          onClick={() => {
-            void rotate()
-          }}
-        >
-          Request issuer rotation
-        </Button>
-        {result && (
-          <p role="status">
-            {result.kind === 'ready'
-              ? `Issuer key rotated (epoch ${result.result.epoch}, key ${result.result.issuer_kid_current}).`
-              : result.message}
-          </p>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-interface ScimClient {
-  idp_id: string
-  principal_id: string
-  enabled: boolean
-}
-
-function ScimClientPanel() {
-  const [idpId, setIdpId] = useState('')
-  const [principalId, setPrincipalId] = useState('')
-  const [clients, setClients] = useState<IdentityReply<IdentityPage<ScimClient>> | null>(null)
-  const [outcome, setOutcome] = useState<IdentityReply<unknown> | null>(null)
-  const refresh = async () => {
-    setClients(await invokeIdentity<IdentityPage<ScimClient>>('identity.scim.clients.list'))
-  }
-  useEffect(() => {
-    void refresh()
-  }, [])
-  const bind = async () => {
-    const reply = await invokeIdentity('identity.scim.clients.upsert', {
-      idp_id: idpId.trim(),
-      principal_id: principalId.trim(),
-    })
-    setOutcome(reply)
-    if (reply.kind === 'ready') void refresh()
-  }
-  const remove = async (id: string) => {
-    const reply = await invokeIdentity('identity.scim.clients.revoke', { idp_id: id })
-    setOutcome(reply)
-    if (reply.kind === 'ready') void refresh()
-  }
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>SCIM clients</CardTitle>
-        <CardDescription>Bind an enabled SCIM provider to an active service principal.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {clients === null && <p role="status">Loading SCIM clients…</p>}
-        {clients && clients.kind !== 'ready' && <p role="status">{clients.message}</p>}
-        {clients?.kind === 'ready' && (
-          <ul className="space-y-2">
-            {clients.result.items.map((client) => (
-              <li key={client.idp_id} className="flex items-center justify-between rounded border p-2">
-                <span>
-                  {client.idp_id}: <code>{client.principal_id}</code> ({client.enabled ? 'enabled' : 'disabled'})
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    void remove(client.idp_id)
-                  }}
-                >
-                  Remove
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <Input
-          aria-label="SCIM provider id"
-          placeholder="Provider id"
-          value={idpId}
-          onChange={(event) => {
-            setIdpId(event.target.value)
-          }}
-        />
-        <Input
-          aria-label="SCIM service principal id"
-          placeholder="Service principal id"
-          value={principalId}
-          onChange={(event) => {
-            setPrincipalId(event.target.value)
-          }}
-        />
-        <Button
-          type="button"
-          disabled={!idpId.trim() || !principalId.trim()}
-          onClick={() => {
-            void bind()
-          }}
-        >
-          Bind SCIM client
-        </Button>
-        {outcome && (
-          <p role="status">{outcome.kind === 'ready' ? 'SCIM client change confirmed.' : outcome.message}</p>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
 function AuditPanel() {
-  const [verified, setVerified] = useState<IdentityReply<{ valid: boolean; first_broken_seq?: number }> | null>(null)
-  const [exported, setExported] = useState<IdentityReply<IdentityPage<unknown>> | null>(null)
+  const [verified, setVerified] = useState<IdentityReply<unknown> | null>(null)
+  const [exported, setExported] = useState<IdentityReply<unknown> | null>(null)
   const verify = async () => {
-    setVerified(await invokeIdentity<{ valid: boolean; first_broken_seq?: number }>('identity.audit.verify'))
+    setVerified(await invokeIdentity('identity.audit.verify'))
   }
   const exportPage = async () => {
-    const result = await invokeIdentity<IdentityPage<unknown>>('identity.audit.export', { limit: 500 })
+    const result = await invokeIdentity('identity.audit.export', { from: 0, to: Date.now(), limit: 500 })
     setExported(result)
     if (result.kind !== 'ready') return
     const url = URL.createObjectURL(new Blob([JSON.stringify(result.result, null, 2)], { type: 'application/json' }))
@@ -814,7 +458,7 @@ function AuditPanel() {
   }
   return (
     <div className="space-y-4">
-      <ListPanel title="Identity audit" op="identity.audit.list" description="Identity administration events." />
+      <AuditRecords />
       <Card>
         <CardHeader>
           <CardTitle>Audit integrity and export</CardTitle>
@@ -841,15 +485,7 @@ function AuditPanel() {
               Export first audit page
             </Button>
           </div>
-          {verified && (
-            <p role="status">
-              {verified.kind === 'ready'
-                ? verified.result.valid
-                  ? 'Audit chain verified.'
-                  : `Audit chain broken at sequence ${verified.result.first_broken_seq ?? 'unknown'}.`
-                : verified.message}
-            </p>
-          )}
+          {verified && <p role="status">{verified.kind === 'ready' ? 'Audit chain verified.' : verified.message}</p>}
           {exported && exported.kind !== 'ready' && <p role="status">{exported.message}</p>}
         </CardContent>
       </Card>
@@ -881,7 +517,6 @@ export default function AdminView() {
             'security-mode',
             'policy',
             'tenants',
-            'shards',
             'backup',
           ].map((tab) => (
             <TabsTrigger key={tab} value={tab}>
@@ -893,59 +528,38 @@ export default function AdminView() {
           <UserManagementView />
         </TabsContent>
         <TabsContent value="service-accounts">
-          <ListPanel
-            title="Service accounts"
-            op="identity.service_accounts.list"
-            description="Active service principals from Arbora identity."
-          />
+          <ServiceAccountRecords />
         </TabsContent>
         <TabsContent value="groups" className="space-y-4">
-          <ListPanel
-            title="Groups"
-            op="identity.groups.list"
-            description="Groups and memberships from Arbora identity."
-          />
+          <GroupRecords />
           <RoleGroupEditor kind="group" />
         </TabsContent>
         <TabsContent value="roles" className="space-y-4">
-          <ListPanel
-            title="Roles and scopes"
-            op="identity.roles.list"
-            description="Roles and effective scope grants from Arbora identity."
-          />
+          <RoleRecords />
           <RoleGroupEditor kind="role" />
         </TabsContent>
         <TabsContent value="idps" className="space-y-4">
-          <ListPanel
-            title="Identity providers"
-            op="identity.providers.list"
-            description="Configured external authorities."
-          />
+          <ProviderRecords />
           <IdentityProviderEditor />
           <MappingDryRun />
-          <ScimClientPanel />
         </TabsContent>
         <TabsContent value="sessions">
-          <PrincipalRecordsPanel kind="sessions" />
+          <PersonRecords kind="sessions" />
         </TabsContent>
         <TabsContent value="api-keys">
-          <PrincipalRecordsPanel kind="api-keys" />
+          <PersonRecords kind="api-keys" />
         </TabsContent>
         <TabsContent value="audit">
           <AuditPanel />
         </TabsContent>
         <TabsContent value="security-mode" className="space-y-4">
           <ModePanel />
-          <IssuerRotationPanel />
         </TabsContent>
         <TabsContent value="policy">
           <IdentityPolicyPanel />
         </TabsContent>
         <TabsContent value="tenants">
           <TenantsPanel />
-        </TabsContent>
-        <TabsContent value="shards">
-          <ShardsPanel />
         </TabsContent>
         <TabsContent value="backup">
           <BackupPanel />

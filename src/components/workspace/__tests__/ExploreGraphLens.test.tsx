@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/__tests__/fixtures'
 import { PageContextProvider, usePageContextEnvelope } from '@/lib/page-context'
 import { api } from '@/lib/api'
+import { graphFetch, Refusal, type GraphRead } from '@/__tests__/graph-ops'
+import { CLASSES_OP } from '@/components/knowledge-graph/graph-read'
 import type { GraphNode } from '@/components/knowledge-graph/GraphAdapter'
 import type { WebMcpToolDefinition } from '@/lib/webmcp/types'
 import ExploreQueryWorkspace from '../ExploreQueryWorkspace'
@@ -77,28 +79,19 @@ const nodes = [
   { id: 'g1', labels: ['Person'], properties: { name: 'Node one', note: '<script>plain text</script>' } },
   { id: 'g2', labels: ['Person'], properties: { name: 'Node two' } },
 ]
-function response(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
-}
-function graphResponse(path: string) {
-  if (path.includes('/node-types'))
-    return response({
-      by_type: { Person: 2 },
-      type_count: 1,
-      total_typed_nodes: 2,
-      truncated: false,
-      available: true,
-      source_graphs: ['test'],
-      degraded_graphs: [],
-      partial: false,
-    })
-  if (path.includes('/stats')) return response({ total_nodes: 50, total_relationships: 70, available: true })
-  if (path.includes('/relationships'))
-    return response([
+function graphAnswer({ kind }: GraphRead): unknown {
+  if (kind === 'types') return { Person: 2 }
+  if (kind === 'totals') return { nodes: 50, edges: 70 }
+  if (kind === 'edges')
+    return [
       { source: 'g1', target: 'g2', type: 'knows' },
       { source: 'g1', target: 'outside', type: 'knows' },
-    ])
-  return response(nodes)
+    ]
+  return nodes
+}
+/** Serve the graph reads; `answer` gives undefined for the usual fixture. */
+function serveGraph(answer: (read: GraphRead) => unknown = () => undefined) {
+  vi.stubGlobal('fetch', vi.fn(graphFetch((read) => answer(read) ?? graphAnswer(read))))
 }
 function Probe() {
   const value = usePageContextEnvelope()
@@ -121,10 +114,7 @@ beforeEach(() => {
   context.tools.clear()
   vi.clearAllMocks()
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (path: string) => graphResponse(path)),
-  )
+  serveGraph()
   window.history.replaceState({}, '', '/workspace/explore?q=retained&entity=e1&tool=history&lens=graph&graphNode=g1')
 })
 const invoke = (name: string, value: unknown = {}) =>
@@ -156,7 +146,12 @@ describe('native graph lens', () => {
     expect(window.location.search).toContain('entity=e1&tool=history')
     expect(screen.getByLabelText('Published selection')).toHaveTextContent('g2')
     expect(screen.queryByRole('button', { name: /Add Node|Delete|Save/ })).not.toBeInTheDocument()
-    expect(vi.mocked(fetch).mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true)
+    const posted = vi.mocked(fetch).mock.calls.flatMap(([url, init]) => (init?.method === 'POST' ? [String(url)] : []))
+    expect(new Set(posted)).toEqual(
+      new Set(
+        ['query.uql', 'query.sql', 'graph.limits.read', CLASSES_OP].map((operation) => `/api/v1/ops/${operation}`),
+      ),
+    )
   })
   it('keeps the original canvas callback current across repeated selection without resetting its renderer', async () => {
     renderWithProviders(surface())
@@ -216,16 +211,13 @@ describe('native graph lens', () => {
   it('clears every old datum immediately on a denied refresh and ignores late sibling successes', async () => {
     renderWithProviders(surface())
     await ready()
-    let finish!: (value: Response) => void
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((path: string) =>
-        path.includes('/nodes')
-          ? Promise.resolve(response({ detail: 'denied' }, 403))
-          : new Promise<Response>((resolve) => {
-              finish = resolve
-            }),
-      ),
+    let finish!: (value: unknown) => void
+    serveGraph(({ kind }) =>
+      kind === 'nodes'
+        ? new Refusal(403)
+        : new Promise((resolve) => {
+            finish = resolve
+          }),
     )
     fireEvent.click(screen.getByRole('button', { name: 'Refresh graph' }))
     await screen.findByText(/Previously loaded graph data has been cleared/)
@@ -233,7 +225,7 @@ describe('native graph lens', () => {
     expect(screen.queryByText('Node one')).not.toBeInTheDocument()
     await waitFor(() => expect(screen.getByLabelText('Published selection')).toBeEmptyDOMElement())
     await act(async () => {
-      finish(graphResponse('/stats'))
+      finish({ nodes: 50, edges: 70 })
     })
     expect(within(screen.getByRole('region', { name: 'Graph lens' })).getByRole('status')).toHaveTextContent(
       'Total nodes: unknown',
@@ -257,16 +249,13 @@ describe('native graph lens', () => {
   it('withdraws a filtered sample and ignores a late response after returning to all types', async () => {
     renderWithProviders(surface())
     await ready()
-    let obsolete!: (value: Response) => void
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((path: string) =>
-        path.includes('node_type=Person')
-          ? new Promise<Response>((resolve) => {
-              obsolete = resolve
-            })
-          : Promise.resolve(graphResponse(path)),
-      ),
+    let obsolete!: (value: unknown) => void
+    serveGraph(({ type }) =>
+      type === 'Person'
+        ? new Promise((resolve) => {
+            obsolete = resolve
+          })
+        : undefined,
     )
     fireEvent.click(screen.getByTestId('node-type-row-Person'))
     expect(window.location.search).toContain('graphType=Person')
@@ -275,72 +264,45 @@ describe('native graph lens', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'All types' }))
     await ready()
     await act(async () => {
-      obsolete(response([{ id: 'obsolete', labels: ['Person'], properties: { name: 'Obsolete graph response' } }]))
+      obsolete([{ id: 'obsolete', labels: ['Person'], properties: { name: 'Obsolete graph response' } }])
     })
     expect(screen.queryByText('Obsolete graph response')).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Graph inspector' })).toHaveTextContent('Node one')
     expect(window.location.search).not.toContain('graphType')
   })
   it('retires graph data and callbacks when the owner changes during a pending read', async () => {
-    let obsolete!: (value: Response) => void
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((path: string) =>
-        path.endsWith('/nodes')
-          ? new Promise<Response>((resolve) => {
-              obsolete = resolve
-            })
-          : Promise.resolve(graphResponse(path)),
-      ),
+    let obsolete!: (value: unknown) => void
+    serveGraph(({ kind }) =>
+      kind === 'nodes'
+        ? new Promise((resolve) => {
+            obsolete = resolve
+          })
+        : undefined,
     )
     const view = renderWithProviders(surface())
     const old = context.tools.get('overstory.explore.graph.select')!
+    await waitFor(() => {
+      expect(obsolete).toBeDefined()
+    })
     context.owner = 'b'
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => response({ detail: 'denied' }, 403)),
-    )
+    serveGraph(() => new Refusal(403))
     view.rerender(surface())
     await screen.findByText(/Previously loaded graph data has been cleared/)
     await act(async () => {
-      obsolete(response(nodes))
+      obsolete(nodes)
     })
     expect(screen.queryByTestId('canvas-mode')).not.toBeInTheDocument()
     await expect(old.execute({ node: 'g1' }, { signal: new AbortController().signal })).rejects.toThrow('stale')
   })
-  it('reports unavailable and partial aggregate provenance instead of silently showing an empty graph', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (path: string) =>
-        path.includes('/stats')
-          ? response({ total_nodes: 0, total_relationships: 0, available: false })
-          : graphResponse(path),
-      ),
-    )
+  it('names a failed read and keeps the sample', async () => {
+    serveGraph(({ kind }) => (kind === 'totals' ? new Refusal(503) : undefined))
     renderWithProviders(surface())
     await ready()
-    expect(screen.getByRole('alert')).toHaveTextContent('does not mean the sampled graph is empty')
+    expect(screen.getByRole('alert')).toHaveTextContent('stats failed to load')
     expect(screen.getByTestId('canvas-mode')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Graph lens' })).getByRole('status')).toHaveTextContent(
       'Total nodes: unknown',
     )
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (path: string) =>
-        path.includes('/stats')
-          ? response({
-              total_nodes: 3,
-              total_relationships: 4,
-              available: true,
-              partial: true,
-              degraded_graphs: ['missing partition'],
-            })
-          : graphResponse(path),
-      ),
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh graph' }))
-    await ready()
-    expect(screen.getByRole('alert')).toHaveTextContent('Partial totals exclude: missing partition')
   })
   it('keeps denied identities out and retires owner data and drafts', async () => {
     context.role = 'reader'
@@ -360,14 +322,11 @@ describe('native graph lens', () => {
     expect(screen.getByRole('textbox', { name: 'SPARQL query' })).not.toHaveValue('SELECT ?secret WHERE {}')
   })
   it.each([
-    { total_nodes: -1, total_relationships: 5 },
-    { total_nodes: 2.5, total_relationships: 5 },
-    { total_nodes: Number.MAX_VALUE, total_relationships: 5 },
+    { nodes: -1, edges: 5 },
+    { nodes: 2.5, edges: 5 },
+    { nodes: Number.MAX_VALUE, edges: 5 },
   ])('rejects invalid totals rather than showing fabricated counts %j', async (stats) => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (path: string) => (path.includes('/stats') ? response(stats) : graphResponse(path))),
-    )
+    serveGraph(({ kind }) => (kind === 'totals' ? stats : undefined))
     renderWithProviders(surface())
     await ready()
     expect(within(screen.getByRole('region', { name: 'Graph lens' })).getByRole('status')).toHaveTextContent(

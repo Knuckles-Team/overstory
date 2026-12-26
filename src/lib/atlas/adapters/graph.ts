@@ -2,24 +2,18 @@
  * @file adapters/graph.ts
  * @description Reference adapter #1 — the property graph (KG).
  *
- * Reads `GET /api/enhanced/graph/graph3d`, which is the one KG route that returns a
- * CLOSED node+edge payload (every edge's endpoints are present, edges reference nodes
- * by array index). That closure is exactly what {@link ModalityAdapter.toGraph} needs,
- * so this adapter is a straight pass-through into the 2D and 3D renderers.
+ * Reads the closed graph (OVERSTORY-API-R012.13): edges with both their ends, so
+ * {@link ModalityAdapter.toGraph} passes straight into the 2D and 3D renderers.
  *
- * ⚠ This adapter filters CLIENT-SIDE. The route takes no filter parameter today, so
- * every clause is a residual applied in the browser over whatever the server returned
- * — which is stated in `capabilities().notes.filters` and rendered next to the filter
- * bar. When lane WD10-A-BACKEND lands a filterable route, move the clauses into
- * `compile()` and delete the note; do not leave the note lying when it stops being true.
+ * ⚠ Filters are applied in the browser to that bounded read. `capabilities().notes.filters`
+ * says so beside the filter bar; the property graph modality filters in the engine.
  */
 import { Network } from 'lucide-react'
 
-import { graph3dPayloadSchema, type Graph3DPayload } from '@/components/knowledge-graph-3d/model'
+import { readClosedGraph, readTypeCounts, type ClosedGraph } from '@/lib/arbora-api/graph'
 
 import type { ExecuteRequest, IntrospectRequest, ModalityAdapter, PivotRequest } from '../adapter'
 import { applyFilterSet, describeFilterSet } from '../filters'
-import { atlasGet } from '../transport'
 import type {
   AdapterCapabilities,
   FilterSet,
@@ -33,14 +27,14 @@ import type {
 } from '../types'
 import { EMPTY_FILTER_SET, MINIMAL_FILTER_OPERATORS } from '../types'
 
+import { refusalText } from './graph-rows'
+
 const ID = 'graph'
-const GRAPH3D_ROUTE = '/api/enhanced/graph/graph3d'
-const NODE_TYPES_ROUTE = '/api/enhanced/graph/node-types'
 
 export interface GraphQuery {
   /** Isolated (degree-0) nodes are excluded by default — they make the 3D view a fog. */
   includeIsolated: boolean
-  /** Carried into `execute` because this route has no pushdown; see the file header. */
+  /** Carried into `execute`, which applies them; see the file header. */
   filters: FilterSet
 }
 
@@ -59,33 +53,20 @@ export interface GraphResultPayload {
   truncated: boolean
 }
 
-interface NodeTypesPayload {
-  by_type?: Record<string, number>
-  available?: boolean
-}
-
 const CAPABILITIES: AdapterCapabilities = {
   introspect: true,
   filters: MINIMAL_FILTER_OPERATORS,
   freeTextSearch: true,
   sort: true,
-  // No textual query language on this route. The console renders read-only rather
-  // than pretending to be a Cypher box — /cypher is where arbitrary Cypher lives.
   rawQuery: false,
   graphProjection: true,
   pivots: true,
   live: false,
   notes: {
     filters:
-      'Filters are applied in the browser to the nodes this route returned — the route accepts no filter parameter yet, so a match count describes the returned page, not the whole graph.',
-    rawQuery: 'This modality has no text query language here. Use the Cypher Console for arbitrary Cypher.',
+      'Filters are applied in the browser to the nodes this read returned, so a match count describes that sample, not the whole graph. The Property Graph modality filters in the engine.',
+    rawQuery: 'This modality has no text query language here. Use the UQL modality for your own query.',
   },
-}
-
-function typeChildren(byType: Record<string, number>): SchemaNode[] {
-  return Object.entries(byType)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([type, count]) => ({ id: `type:${type}`, label: type, kind: 'collection' as const, count }))
 }
 
 const FIELD_NODES: SchemaNode[] = [
@@ -96,51 +77,35 @@ const FIELD_NODES: SchemaNode[] = [
 ]
 
 async function introspect({ signal }: IntrospectRequest): Promise<SchemaTree> {
-  const res = await atlasGet<NodeTypesPayload>(NODE_TYPES_ROUTE, signal)
-  const byType = res.data?.by_type
-  if (!res.ok || !byType) {
+  try {
+    const counts = await readTypeCounts(signal)
+    const types = counts.map(({ type, count }) => ({
+      id: `type:${type}`,
+      label: type,
+      kind: 'collection' as const,
+      count,
+    }))
     return {
       adapterId: ID,
-      roots: [],
-      unavailable: true,
-      note: res.error ?? 'Node-type breakdown is not served here.',
+      roots: [
+        { id: 'types', label: 'Node types', kind: 'source', children: types },
+        { id: 'fields', label: 'Fields', kind: 'source', children: FIELD_NODES },
+      ],
+      unavailable: false,
     }
-  }
-  return {
-    adapterId: ID,
-    roots: [
-      { id: 'types', label: 'Node types', kind: 'source', children: typeChildren(byType) },
-      { id: 'fields', label: 'Fields', kind: 'source', children: FIELD_NODES },
-    ],
-    unavailable: false,
+  } catch (error) {
+    if (signal.aborted) throw error
+    return { adapterId: ID, roots: [], unavailable: true, note: refusalText(error) }
   }
 }
 
-function toResultNodes(payload: Graph3DPayload): GraphResultNode[] {
-  const degree = new Uint32Array(payload.nodes.length)
-  const inRange = (index: number): boolean => index >= 0 && index < degree.length
-  for (const edge of payload.edges) {
-    if (inRange(edge.s)) degree[edge.s] += 1
-    if (inRange(edge.t)) degree[edge.t] += 1
-  }
-  return payload.nodes.map((node, index) => ({
-    id: node.id,
-    name: node.name,
-    type: node.type,
-    degree: degree[index],
-  }))
+function toResultNodes({ nodes, edges }: ClosedGraph): GraphResultNode[] {
+  const degree = new Map<string, number>()
+  for (const id of edges.flatMap((edge) => [edge.source, edge.target])) degree.set(id, (degree.get(id) ?? 0) + 1)
+  return nodes.map((node) => ({ ...node, degree: degree.get(node.id) ?? 0 }))
 }
 
-function edgesAmong(payload: Graph3DPayload, kept: Set<string>): GraphResultPayload['edges'] {
-  return payload.edges.flatMap((edge) => {
-    const source = payload.nodes[edge.s]?.id
-    const target = payload.nodes[edge.t]?.id
-    if (!source || !target || !kept.has(source) || !kept.has(target)) return []
-    return [{ source, target, type: edge.r, weight: edge.w }]
-  })
-}
-
-function emptyResult(degraded: string | null, elapsedMs: number): ResultSet<GraphResultPayload> {
+function emptyResult(degraded: string, elapsedMs: number): ResultSet<GraphResultPayload> {
   return {
     adapterId: ID,
     shape: 'graph',
@@ -151,36 +116,41 @@ function emptyResult(degraded: string | null, elapsedMs: number): ResultSet<Grap
   }
 }
 
-async function execute({ query, signal }: ExecuteRequest<GraphQuery>): Promise<ResultSet<GraphResultPayload>> {
-  const started = Date.now()
-  const route = `${GRAPH3D_ROUTE}?include_isolated=${query.includeIsolated ? 'true' : 'false'}`
-  const res = await atlasGet<Graph3DPayload>(route, signal, graph3dPayloadSchema)
-  const payload = res.data
-  if (!res.ok || !payload) return emptyResult(res.error ?? 'The graph engine is not reachable.', Date.now() - started)
-  if (!payload.available) return emptyResult('The graph engine is not reachable yet.', Date.now() - started)
-
-  const matched = applyFilterSet(toResultNodes(payload), query.filters) as GraphResultNode[]
+function matchedResult(graph: ClosedGraph, filters: FilterSet, elapsedMs: number): ResultSet<GraphResultPayload> {
+  const matched = applyFilterSet(toResultNodes(graph), filters) as GraphResultNode[]
   const kept = new Set(matched.map((node) => node.id))
+  const edges = graph.edges.filter((edge) => kept.has(edge.source) && kept.has(edge.target))
+  const fewer = matched.length < graph.nodes.length
   return {
     adapterId: ID,
     shape: 'graph',
     payload: {
       nodes: matched,
-      edges: edgesAmong(payload, kept),
-      serverNodeCount: payload.nodes.length,
-      truncated: payload.truncated,
+      edges: edges.map(({ source, target, type }) => ({ source, target, type, weight: 1 })),
+      serverNodeCount: graph.nodes.length,
+      truncated: graph.truncated,
     },
     stats: {
-      elapsedMs: Date.now() - started,
+      elapsedMs,
       rowCount: matched.length,
-      truncated: payload.truncated || matched.length < payload.nodes.length,
-      note:
-        matched.length < payload.nodes.length
-          ? `${String(matched.length)} of ${String(payload.nodes.length)} returned nodes matched in the browser.`
-          : undefined,
+      truncated: graph.truncated || fewer,
+      note: fewer
+        ? `${String(matched.length)} of ${String(graph.nodes.length)} returned nodes matched in the browser.`
+        : undefined,
     },
-    degraded: payload.degraded_graphs.length > 0 ? `Skipped graphs: ${payload.degraded_graphs.join(', ')}` : null,
-    sources: payload.source_graphs,
+    degraded: null,
+    sources: [],
+  }
+}
+
+async function execute({ query, signal }: ExecuteRequest<GraphQuery>): Promise<ResultSet<GraphResultPayload>> {
+  const started = Date.now()
+  try {
+    const graph = await readClosedGraph(query.includeIsolated, signal)
+    return matchedResult(graph, query.filters, Date.now() - started)
+  } catch (error) {
+    if (signal.aborted) throw error
+    return emptyResult(refusalText(error), Date.now() - started)
   }
 }
 

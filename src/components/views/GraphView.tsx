@@ -1,16 +1,5 @@
 import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react'
-import {
-  Network,
-  Terminal,
-  Brain,
-  RefreshCw,
-  Database,
-  Play,
-  Sparkles,
-  ShieldAlert,
-  AlertTriangle,
-  Inbox,
-} from 'lucide-react'
+import { Network, Terminal, Brain, RefreshCw, Play, Sparkles, ShieldAlert, AlertTriangle, Inbox } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -19,12 +8,14 @@ import { Textarea } from '@/components/ui/textarea'
 import { StatusMessage } from '@/components/ui/status-message'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { toast } from 'sonner'
-import { ApiError } from '@/lib/api-validation'
 import { runUql } from '@/lib/arbora-api/uql'
+import { isCypher, rewriteCypher } from '@/lib/atlas/adapters/property-graph-query'
+import { CypherNote } from '@/components/views/CypherNote'
 import { searchRetrieval } from '@/lib/arbora-api/retrieval'
 import { GraphCanvas } from '../knowledge-graph/GraphCanvas'
 import { useGraphClasses } from '../knowledge-graph/useGraphClasses'
 import {
+  isDenied,
   readGraphStats,
   readGraphNodes,
   readGraphRelationships,
@@ -62,14 +53,6 @@ type GraphLoadStatus =
   | { kind: 'loading' }
   | { kind: 'ready' }
   | { kind: 'empty' }
-  // The `/graph/stats` request itself succeeded (HTTP 200, valid shape) but
-  // the backend honestly reported `available: false` — the engine handle
-  // could not be acquired server-side (e.g. an identity/authorization gap
-  // between the app and the graph engine). This is NOT the same as `empty`:
-  // an empty graph means "connected, genuinely zero nodes"; `unavailable`
-  // means "we don't actually know how many nodes there are." Rendering both
-  // the same way is the exact defect this kind exists to prevent.
-  | { kind: 'unavailable' }
   | { kind: 'degraded'; failed: string[]; forbidden: boolean }
   | { kind: 'error'; failed: string[]; forbidden: boolean }
 
@@ -80,14 +63,11 @@ const GRAPH_FETCH_LABELS = ['stats', 'nodes', 'relationships'] as const
 // `setStats()` only ever runs on the fulfilled branch. That 0 is
 // indistinguishable from a real, connected, empty graph unless the render
 // also checks whether the fetch that would have supplied a real number
-// actually succeeded. `'unavailable'` already means "the request succeeded
-// but the backend honestly disclaimed the number" — this extends the same
-// treatment to `'degraded'`/`'error'`, but only when the stats request
+// actually succeeded. That is so for `'degraded'`/`'error'`, but only when the stats request
 // itself is one of the ones that failed (a `degraded` load where only
 // nodes/relationships failed still has a trustworthy stats number and
 // should keep showing it).
 function isStatsUnreliable(status: GraphLoadStatus): boolean {
-  if (status.kind === 'unavailable') return true
   if (status.kind === 'degraded' || status.kind === 'error') return status.failed.includes('stats')
   return false
 }
@@ -113,27 +93,23 @@ function classifyResults(results: PromiseSettledResult<unknown>[]): { failed: st
   results.forEach((result, i) => {
     if (result.status === 'rejected') {
       failed.push(GRAPH_FETCH_LABELS[i])
-      if (result.reason instanceof ApiError && (result.reason.status === 401 || result.reason.status === 403)) {
-        forbidden = true
-      }
+      if (isDenied(result.reason)) forbidden = true
     }
   })
   return { failed, forbidden }
 }
 
 /** Decide the next `GraphLoadStatus` from a completed three-way fetch. Order
- * matters: total failure beats an honest `available: false` beats a partial
+ * matters: total failure beats a partial
  * failure beats a genuinely empty graph. */
 function resolveLoadStatus(
   failed: string[],
   totalRequests: number,
   forbidden: boolean,
-  statsAvailable: boolean | undefined,
   statsTotalNodes: number,
   nodesLength: number,
 ): GraphLoadStatus {
   if (failed.length === totalRequests) return { kind: 'error', failed, forbidden }
-  if (statsAvailable === false) return { kind: 'unavailable' }
   if (failed.length > 0) return { kind: 'degraded', failed, forbidden }
   if (statsTotalNodes === 0 && nodesLength === 0) return { kind: 'empty' }
   return { kind: 'ready' }
@@ -147,10 +123,6 @@ function toastForLoadStatus(status: GraphLoadStatus): void {
         ? "You don't have permission to view the knowledge graph."
         : 'The knowledge graph is unavailable right now.',
     )
-    return
-  }
-  if (status.kind === 'unavailable') {
-    toast.error('The knowledge graph engine is not available right now.')
     return
   }
   if (status.kind === 'degraded') {
@@ -177,7 +149,7 @@ function GraphSummaryHeader({
           Unified Graph Workspace
         </h2>
         <p className="text-sm text-muted-foreground">
-          Execute cypher commands, traverse MAGMA orthogonal contexts, and view live active clusters.
+          Run UQL queries, traverse MAGMA orthogonal contexts, and view live active clusters.
         </p>
       </div>
       <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -187,22 +159,6 @@ function GraphSummaryHeader({
         <Badge variant="outline" className="h-7 bg-muted/20 border-border/40 text-xs">
           Edges: {isStatsUnreliable(loadStatus) ? '—' : stats.total_relationships}
         </Badge>
-        {/* The backend has always reported when a union read skipped a graph.
-            The zod schema above used to strip `partial`/`degraded_graphs`, so
-            a half-read total rendered as an authoritative one. Surfaced here
-            rather than merely un-stripped: an honest field nobody renders is
-            still a silent degrade. */}
-        {stats.partial === true && (
-          <Badge
-            variant="outline"
-            className="h-7 border-amber-500/40 bg-amber-500/10 text-xs text-amber-500"
-            data-testid="graph-stats-partial"
-            title={`These totals exclude: ${(stats.degraded_graphs ?? []).join(', ')}`}
-          >
-            <AlertTriangle className="mr-1 size-3" />
-            Partial
-          </Badge>
-        )}
         <Button variant="outline" size="sm" onClick={onRefresh} disabled={loading} aria-label="Refresh graph">
           <RefreshCw aria-hidden="true" className={`size-4 ${loading ? 'animate-spin' : ''}`} />
         </Button>
@@ -267,19 +223,6 @@ function CanvasEmptyNotice() {
   )
 }
 
-function CanvasUnavailableNotice() {
-  return (
-    <div className="flex flex-col items-center justify-center h-full text-center gap-2 p-8">
-      <Database className="size-10 text-amber-500" />
-      <p className="text-sm font-semibold">The knowledge graph engine is not available right now.</p>
-      <p className="text-xs text-muted-foreground">
-        The server could not obtain a graph engine handle for this request. This is not the same as an empty graph —
-        retry shortly, or check the server's graph engine status if it persists.
-      </p>
-    </div>
-  )
-}
-
 /** The ready/degraded/loading canvas: the graph itself, its bounded-sample
  * notice, and — only while `degraded` — the partial-data banner. */
 function CanvasReady({
@@ -335,7 +278,7 @@ function CanvasReady({
 }
 
 /** The four mutually-exclusive `loadStatus.kind` renderings of the
- * visualization canvas area (error / empty / unavailable / ready-or-degraded).
+ * visualization canvas area (error / empty / ready-or-degraded).
  * Every branch used to also re-check `activeTab === 'visualization'`; that
  * check is hoisted to a single early return since it gates all four equally. */
 function VisualizationCanvasArea(props: VisualizationCanvasAreaProps) {
@@ -343,7 +286,6 @@ function VisualizationCanvasArea(props: VisualizationCanvasAreaProps) {
   if (activeTab !== 'visualization') return null
   if (loadStatus.kind === 'error') return <CanvasErrorNotice loadStatus={loadStatus} />
   if (loadStatus.kind === 'empty') return <CanvasEmptyNotice />
-  if (loadStatus.kind === 'unavailable') return <CanvasUnavailableNotice />
   // The remaining possible kinds are exactly 'ready' | 'degraded' | 'loading'
   // — CanvasReady itself branches on 'degraded' for the partial-data banner.
   return <CanvasReady {...props} />
@@ -431,6 +373,7 @@ function CypherTab({
   executingCypher: boolean
   cypherResults: unknown[] | null
 }) {
+  const cypher = isCypher(cypherQuery) ? rewriteCypher(cypherQuery) : null
   return (
     <TabsContent value="cypher" className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden mt-4">
       <Card className="lg:col-span-1 border-border/40 bg-card flex flex-col overflow-hidden">
@@ -439,7 +382,7 @@ function CypherTab({
             <Terminal className="size-4 text-emerald-400" />
             Query Editor
           </CardTitle>
-          <CardDescription>Enter Cypher graph query syntax.</CardDescription>
+          <CardDescription>Write one UQL query.</CardDescription>
         </CardHeader>
         <CardContent className="flex-1 flex flex-col p-4 gap-4">
           <Textarea
@@ -448,9 +391,15 @@ function CypherTab({
               onQueryChange(e.target.value)
             }}
             className="flex-1 font-mono text-xs bg-muted/10 border-border/40 p-3 resize-none h-[250px] lg:h-auto"
-            placeholder="MATCH (n) RETURN n LIMIT 10"
+            aria-label="UQL query"
+            placeholder="MATCH () |> LIMIT 10"
           />
-          <Button onClick={onRun} disabled={executingCypher} className="bg-emerald-600 hover:bg-emerald-700 w-full">
+          {cypher && <CypherNote {...cypher} onUse={onQueryChange} />}
+          <Button
+            onClick={onRun}
+            disabled={executingCypher || cypher !== null}
+            className="bg-emerald-600 hover:bg-emerald-700 w-full"
+          >
             <Play className="size-4 mr-2" />
             {executingCypher ? 'Executing...' : 'Run Query'}
           </Button>
@@ -461,7 +410,7 @@ function CypherTab({
         <CardHeader className="pb-3 border-b border-border/30 flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-sm font-bold">Execution Output</CardTitle>
-            <CardDescription>Formatted tabular cypher nodes return.</CardDescription>
+            <CardDescription>The rows of your query.</CardDescription>
           </div>
           {cypherResults && (
             <Badge variant="secondary" className="text-[10px]">
@@ -668,7 +617,7 @@ export default function GraphView() {
   }
 
   // Cypher states
-  const [cypherQuery, setCypherQuery] = useState('MATCH (n) RETURN n LIMIT 15')
+  const [cypherQuery, setCypherQuery] = useState('MATCH () |> LIMIT 15 |> RETURN name, node_type')
   const [cypherResults, setCypherResults] = useState<unknown[] | null>(null)
   const [executingCypher, setExecutingCypher] = useState(false)
 
@@ -773,14 +722,7 @@ export default function GraphView() {
       }
       if (relsResult.status === 'fulfilled') setRelationships(relsResult.value)
 
-      const status = resolveLoadStatus(
-        failed,
-        results.length,
-        forbidden,
-        nextStats.available,
-        nextStats.total_nodes,
-        nextNodes.length,
-      )
+      const status = resolveLoadStatus(failed, results.length, forbidden, nextStats.total_nodes, nextNodes.length)
       setLoadStatus(status)
       toastForLoadStatus(status)
     } finally {
@@ -794,9 +736,9 @@ export default function GraphView() {
     try {
       const data = await runUql(cypherQuery)
       setCypherResults(data)
-      toast.success('Cypher query completed')
+      toast.success('Query completed')
     } catch (err) {
-      toast.error(`Cypher Execution Failed: ${err instanceof Error ? err.message : String(err)}`)
+      toast.error(`The query failed: ${err instanceof Error ? err.message : String(err)}`)
     } finally {
       setExecutingCypher(false)
     }

@@ -7,6 +7,8 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { graphFetch, Refusal } from '@/__tests__/graph-ops'
+
 import graphAdapter from '../adapters/graph'
 import sparqlAdapter, { compileSparql, escapeSparqlLiteral } from '../adapters/sparql'
 import { createClause } from '../filters'
@@ -28,22 +30,15 @@ function stubFetch(handler: (url: string) => Response): void {
   global.fetch = vi.fn((input: RequestInfo | URL) => Promise.resolve(handler(String(input)))) as typeof fetch
 }
 
-const graph3dBody = {
-  nodes: [
-    { id: 'n1', type: 'Service', name: 'alpha' },
-    { id: 'n2', type: 'Host', name: 'beta' },
-  ],
-  edges: [{ s: 0, t: 1, r: 'RUNS_ON', w: 1 }],
-  total_nodes: 2,
-  total_relationships: 1,
-  engine_total_nodes: 2,
-  engine_total_relationships: 1,
-  connected_nodes: 2,
-  isolated_nodes: 0,
-  truncated: false,
-  source_graphs: ['__commons__'],
-  degraded_graphs: [],
-  available: true,
+const EDGES = [{ source: 'n1', target: 'n2', type: 'RUNS_ON' }]
+const NODES = [
+  { id: 'n1', labels: ['Service'], properties: { name: 'alpha' } },
+  { id: 'n2', labels: ['Host'], properties: { name: 'beta' } },
+  { id: 'n3', labels: ['Host'], properties: { name: 'alone' } },
+]
+const serveGraph = (nodes: unknown = NODES) => {
+  const answers = { types: { Service: 3, Host: 1 }, edges: EDGES, nodes, totals: { nodes: 3, edges: 1 } }
+  global.fetch = vi.fn(graphFetch(({ kind }) => answers[kind]))
 }
 
 const sparqlBody = {
@@ -79,25 +74,24 @@ describe('capability declarations are structurally honest', () => {
 
 describe('graph adapter', () => {
   it('introspects node types into a searchable tree', async () => {
-    stubFetch(() => jsonResponse({ by_type: { Service: 3, Host: 1 }, available: true }))
+    serveGraph()
     const tree = await graphAdapter.introspect({ ctx, signal })
     expect(tree.unavailable).toBe(false)
     expect(tree.roots[0].children?.map((child) => child.label)).toEqual(['Service', 'Host'])
   })
 
   it('reports a missing introspection route as a stated absence, not an empty tree', async () => {
-    stubFetch(() => jsonResponse({}, 404))
+    global.fetch = vi.fn(graphFetch(() => new Refusal(403, 'no read right')))
     const tree = await graphAdapter.introspect({ ctx, signal })
     expect(tree.unavailable).toBe(true)
-    expect(tree.note).toContain('404')
+    expect(tree.note).toBe('no read right')
   })
 
   it('executes and projects nodes, edges and rows', async () => {
-    stubFetch(() => jsonResponse(graph3dBody))
+    serveGraph()
     const result = await runGraph(EMPTY_FILTER_SET)
     expect(result.degraded).toBeNull()
     expect(result.stats.rowCount).toBe(2)
-    expect(result.sources).toEqual(['__commons__'])
     expect(graphAdapter.toRows(result).rows[0].name).toBe('alpha')
     const projection = graphAdapter.toGraph?.(result)
     expect(projection?.nodes).toHaveLength(2)
@@ -105,7 +99,7 @@ describe('graph adapter', () => {
   })
 
   it('applies its client-side residual and drops edges whose endpoint was filtered out', async () => {
-    stubFetch(() => jsonResponse(graph3dBody))
+    serveGraph()
     const filters: FilterSet = { ...EMPTY_FILTER_SET, clauses: [createClause('type', 'eq', 'Service')] }
     const result = await runGraph(filters)
     expect(result.payload.nodes).toHaveLength(1)
@@ -114,16 +108,10 @@ describe('graph adapter', () => {
   })
 
   it('degrades rather than throwing when the engine is unreachable', async () => {
-    stubFetch(() => jsonResponse({}, 404))
+    serveGraph(new Refusal(503, 'engine unreachable'))
     const result = await runGraph(EMPTY_FILTER_SET)
-    expect(result.degraded).toContain('404')
+    expect(result.degraded).toBe('engine unreachable')
     expect(result.payload.nodes).toHaveLength(0)
-  })
-
-  it('names the graphs it could not read', async () => {
-    stubFetch(() => jsonResponse({ ...graph3dBody, degraded_graphs: ['agent:x'] }))
-    const result = await runGraph(EMPTY_FILTER_SET)
-    expect(result.degraded).toContain('agent:x')
   })
 
   it('describes the compiled query in plain language, since it has no query text', () => {

@@ -202,17 +202,17 @@ close the public transcript, nested-run or installed-producer requirements.
 
 An embedded WebUI with Logfire disabled does not configure or replace its host tracing pipeline. Explicitly enabled WebUI tracing retains its existing export and instrumentation policy and directs console diagnostics to stderr. Structured application logging stays unchanged. No setting, credential or export destination is provisioned by this repair.
 
-### Host route migration, route by route (OVERSTORY-API-R012.1 to R012.11)
+### Host route migration, route by route (OVERSTORY-API-R012.1 to R012.14)
 
 Pre-untangled design for these rows, one line per answer.
 
-- Owner. Overstory owns the screen and the call from each view; Arbora owns each operation (the operation rows filed in Arbora); medulla owns the query constructs. The host owns static serving, the OIDC session and the generated-client proxy only.
-- Cohesion. Routes that call one target family migrate together, so the caller edit and the route deletion sit in one PR.
-- Dependency direction. A view imports the generated client; the client calls Arbora. The host imports neither a view nor a domain module.
-- Interface depth. The host has no domain route. The generated client is the one surface.
-- Special cases. None. Every route has a target operation or retires; the allowed host set is a closed list in the census test.
-- State. A migrated route has the census state `served`; `pending-arbora-operation` and `blocked-on-arbora` are the only other values, and the census lint closes the set.
-- Environment. None.
+- **Owner**: Overstory owns the screen and the call from each view; Arbora owns each operation (the operation rows filed in Arbora); medulla owns the query constructs. The host owns static serving, the OIDC session and the generated-client proxy only.
+- **Cohesion**: Routes that call one target family migrate together, so the caller edit and the route deletion sit in one PR. The text that a person types into a filter is escaped in one module (`OVERSTORY-API-R012.13`).
+- **Dependency direction**: A view imports the generated client; the client calls Arbora. The host imports neither a view nor a domain module.
+- **Interface depth**: The host has no domain route. The generated client is the one surface.
+- **Special cases**: None. Every route has a target operation or retires; the allowed host set is a closed list in the census test.
+- **State**: A migrated route has the census state `served`; `pending-arbora-operation` and `blocked-on-arbora` are the only other values, and the census lint closes the set.
+- **Environment**: None.
 
 Order. R012.1 and R012.3 wait for the aggregate query row only for the `node-types` view; the other groups wait for their operation row. Within the PRs the order is: groups whose operations already exist (graph reads, ecosystem services, memory read and delete), then each group as its operation lands, then R012.11. Merge order of the open PRs: 242, then 244 and 246.
 

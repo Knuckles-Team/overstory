@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useState } from 'react'
-import { AlertTriangle, ChevronDown, ChevronRight, History, Loader2, Play, Terminal, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, History, Loader2, Play, Terminal, Trash2 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -18,12 +18,12 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { StatusMessage } from '@/components/ui/status-message'
 import { toast } from 'sonner'
 import { runUql } from '@/lib/arbora-api/uql'
+import { isCypher, rewriteCypher } from '@/lib/atlas/adapters/property-graph-query'
+import { CypherNote } from './CypherNote'
 
-const DEFAULT_QUERY = 'MATCH (n) RETURN n LIMIT 10'
+const DEFAULT_QUERY = 'MATCH () |> LIMIT 10 |> RETURN name, node_type'
 const HISTORY_KEY = 'cypher-repl-history'
 const HISTORY_LIMIT = 10
-const DESTRUCTIVE_RE = /\b(DELETE|REMOVE|DROP|DETACH\s+DELETE|CREATE|MERGE|SET)\b/i
-
 interface HistoryEntry {
   query: string
   timestamp: number
@@ -114,6 +114,8 @@ export default function CypherReplView() {
       return
     }
 
+    if (isCypher(trimmed)) return
+
     const started = Date.now()
     setLoading(true)
     setLastError(null)
@@ -166,7 +168,7 @@ export default function CypherReplView() {
     setQuery(entry.query)
   }
 
-  const isDestructive = DESTRUCTIVE_RE.test(query)
+  const cypher = isCypher(query) ? rewriteCypher(query) : null
 
   return (
     <div className="space-y-6" data-testid="cypher-repl">
@@ -176,20 +178,8 @@ export default function CypherReplView() {
             <Terminal className="size-6" />
             UQL REPL
           </h1>
-          <p className="text-muted-foreground text-sm">Execute ad-hoc UQL queries against the knowledge graph.</p>
+          <p className="text-muted-foreground text-sm">Read the knowledge graph with your own UQL queries.</p>
         </div>
-      </div>
-
-      <div
-        className={
-          'rounded-md border border-amber-500/50 bg-amber-50/50 ' +
-          'dark:bg-amber-500/10 p-3 flex items-start gap-2 text-sm'
-        }
-      >
-        <AlertTriangle className="size-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
-        <p className="text-muted-foreground">
-          Read-only queries recommended; destructive queries may alter the graph.
-        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_18rem] gap-6">
@@ -206,7 +196,7 @@ export default function CypherReplView() {
                 onClick={() => {
                   void runQuery()
                 }}
-                disabled={loading}
+                disabled={loading || cypher !== null}
               >
                 {loading ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Play className="size-4 mr-2" />}
                 Run
@@ -223,12 +213,7 @@ export default function CypherReplView() {
                 className="font-mono text-sm"
                 spellCheck={false}
               />
-              {isDestructive && (
-                <div className="flex items-center gap-2 text-sm text-destructive">
-                  <AlertTriangle className="size-4" />
-                  <span>This query appears to be destructive. Double-check before running.</span>
-                </div>
-              )}
+              {cypher && <CypherNote {...cypher} onUse={setQuery} />}
             </CardContent>
           </Card>
 

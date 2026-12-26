@@ -11,7 +11,12 @@
 import type { CompileRequest, ParseRequest } from '../adapter'
 import type { FilterClause, FilterSet } from '../types'
 
-import type { UqlQuery } from './uql-contract'
+export interface UqlQuery {
+  text: string
+  graph: string | null
+  /** The single terminal LIMIT of the text. */
+  limit: number
+}
 
 export const UQL_SERVER_RESULT_LIMIT = 1000
 export const UQL_MIN_RESULT_LIMIT = 1
@@ -31,10 +36,8 @@ const MUTATION_WORDS = new Set([
   'LOAD',
 ])
 
-// The engine's v1 parser requires a leading MATCH source. REASON and FOREIGN
-// are native pipeline stages (and may reseed an empty intermediate), but a bare
-// leading REASON/FOREIGN is not accepted by `eg-plan::uql::parse`.
-const NATIVE_SOURCES = new Set(['MATCH'])
+// A UQL statement starts at nodes or at relationships.
+const NATIVE_SOURCES = new Set(['MATCH', 'EDGES'])
 
 export class UqlCompileError extends Error {
   constructor(message: string) {
@@ -199,6 +202,14 @@ function tokenizeUql(text: string): UqlToken[] {
   return tokens
 }
 
+/** After its LIMIT a text may only name what each row carries. */
+function endsAfterLimit(rest: UqlToken[]): boolean {
+  if (rest.length === 0) return true
+  if (rest[0].text.toUpperCase() === 'WITH') return true
+  const words = rest.map((token) => token.text.toUpperCase())
+  return words[0] === '|>' && words[1] === 'RETURN' && words.lastIndexOf('|>') === 0
+}
+
 function terminalLimit(tokens: UqlToken[]): number | null {
   const limits = tokens.flatMap((token, index) =>
     token.kind === 'word' && token.text.toUpperCase() === 'LIMIT' && index > 0 && tokens[index - 1].text === '|>'
@@ -209,9 +220,7 @@ function terminalLimit(tokens: UqlToken[]): number | null {
   const index = limits[0]
   if (index + 1 >= tokens.length) return null
   const value = tokens[index + 1]
-  if (value.kind !== 'number' || !/^\d+$/.test(value.text) || index + 2 !== tokens.length) {
-    return null
-  }
+  if (value.kind !== 'number' || !/^\d+$/.test(value.text) || !endsAfterLimit(tokens.slice(index + 2))) return null
   const limit = Number(value.text)
   return Number.isSafeInteger(limit) ? limit : null
 }
@@ -234,7 +243,7 @@ function validateUqlText(text: string, ctxLimit: number): number {
   if (tokens.length === 0) throw new UqlSafetyError('UQL query cannot be empty.')
   const first = tokens[0]
   if (first.kind !== 'word' || !NATIVE_SOURCES.has(first.text.toUpperCase())) {
-    throw new UqlSafetyError('UQL queries must start with the native MATCH source clause.')
+    throw new UqlSafetyError('UQL queries must start with the native MATCH source clause or with EDGES.')
   }
   if (hasMutation(tokens)) {
     throw new UqlSafetyError('UQL Atlas queries are read-only; mutation clauses are disabled.')
@@ -244,7 +253,9 @@ function validateUqlText(text: string, ctxLimit: number): number {
   }
   const limit = terminalLimit(tokens)
   if (limit === null) {
-    throw new UqlSafetyError('UQL queries must end with one terminal literal LIMIT.')
+    throw new UqlSafetyError(
+      'UQL queries must end with one terminal literal LIMIT; only RETURN or WITH may follow it.',
+    )
   }
   if (limit < UQL_MIN_RESULT_LIMIT) {
     throw new UqlSafetyError(`UQL LIMIT must be at least ${String(UQL_MIN_RESULT_LIMIT)}.`)

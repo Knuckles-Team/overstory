@@ -2,7 +2,7 @@ import { invalidateIdentity } from './identity-events'
 /**
  * @file auth-api.ts
  * @description The browser side of the Arbora identity broker's own routes:
- * sign-in, the second factor, first-run setup, sign-out and the list of
+ * sign-in, the second factor, sign-out and the list of
  * enabled identity providers. Every call is a same-origin JSON request, so
  * the browser attaches `Origin`; the CSRF chokepoint (`csrf.ts`) adds the
  * session's token where one exists. Answers are the server's fixed outcome
@@ -77,17 +77,6 @@ export async function signIn(username: string, password: string): Promise<SignIn
 
 export async function verifySecondFactor(method: 'totp' | 'recovery', code: string): Promise<SignInOutcome> {
   return outcomeOf(await postJson('/auth/mfa/verify', { method, code }, true))
-}
-
-/** First-run: create the first administrator with the operator's setup code. */
-export async function createFirstAdministrator(
-  setupCode: string,
-  username: string,
-  password: string,
-): Promise<SignInOutcome> {
-  const response = await postJson('/auth/setup', { setup_code: setupCode, username, password })
-  if (response.status === 403) return 'bad'
-  return outcomeOf(response)
 }
 
 /** Sign out: the broker revokes the session server-side. */

@@ -636,27 +636,6 @@ def test_graph_routes_are_not_admin_gated() -> None:
         '/api/v1/ops/fleet.status',
         '/api/v1/ops/fleet.catalog.list',
         '/api/v1/ops/runs.current_plan',
-        '/api/graph/ask',
-        '/api/graph/ask-data',
-        '/api/graph/catalog',
-        '/api/graph/code-nav',
-        '/api/graph/federated-search',
-        '/api/graph/projection',
-        '/api/graph/query',
-        '/api/graph/query/federated',
-        '/api/graph/search',
-        '/api/graph/search/analogy',
-        '/api/graph/search/concept',
-        '/api/graph/search/dci',
-        '/api/graph/search/discover',
-        '/api/graph/search/memory',
-        '/api/graph/search-synthesis',
-        '/api/graph/logs',
-        '/api/graph/nl-query',
-        '/api/graph/promql',
-        '/api/graph/sql-schema',
-        '/api/graph/traces',
-        '/api/sparql',
     ],
 )
 def test_governed_read_posts_are_read_scope_routes(path: str) -> None:
@@ -698,6 +677,9 @@ def test_unknown_post_route_keeps_the_write_floor() -> None:
         '/api/v1/ops/fleet.tools.unload',
         '/api/v1/ops/fleet.status/mutation',
         '/api/v1/ops/fleet.catalog.list/mutation',
+        '/api/graph/query',
+        '/api/graph/promql',
+        '/api/sparql',
         '/api/graph/table',
         '/api/graph/document-tree',
         '/api/graph/write',
@@ -723,7 +705,7 @@ def test_query_and_admin_boundaries_remain_distinct() -> None:
 
     assert (
         WebUIAuthorizationMiddleware._required_scope(
-            scope_type='http', path='/api/graph/query', method='POST'
+            scope_type='http', path='/api/v1/ops/fleet.status', method='POST'
         )
         == 'kg:read'
     )
@@ -747,7 +729,7 @@ def test_governed_read_paths_do_not_lower_non_post_mutations(method: str) -> Non
 
     assert (
         WebUIAuthorizationMiddleware._required_scope(
-            scope_type='http', path='/api/graph/query', method=method
+            scope_type='http', path='/api/v1/ops/fleet.status', method=method
         )
         == 'kg:write'
     )
@@ -793,6 +775,69 @@ def test_role_requirement_is_none_for_an_ordinary_read() -> None:
         )
         is None
     )
+
+
+# spec: OVERSTORY-IDENTITY-R013
+@pytest.mark.spec('OVERSTORY-IDENTITY-R013')
+@pytest.mark.parametrize(
+    ('roles', 'method', 'path', 'status'),
+    [
+        (('approvals:read',), 'GET', '/api/fleet/approvals', 200),
+        (('approvals:read',), 'POST', '/api/fleet/approvals/grant', 403),
+        (('approvals:decide',), 'POST', '/api/fleet/approvals/grant', 200),
+        (('kg:write',), 'GET', '/api/fleet/approvals', 403),
+        (('kg:write',), 'POST', '/api/fleet/approvals/grant', 403),
+        (('kg:admin',), 'POST', '/api/fleet/approvals/grant', 200),
+        (('approvals:read', 'approvals:decide'), 'GET', '/api/fleet/health', 403),
+        (('approvals:read', 'approvals:decide'), 'POST', '/api/fleet/kill', 403),
+        (('approvals:decide',), 'POST', '/api/fleet/approvals/other', 403),
+        (('approvals:decide',), 'POST', '/api/graph/write', 403),
+        ((), 'GET', '/api/fleet/approvals', 403),
+        (None, 'GET', '/api/fleet/approvals', 403),
+    ],
+)
+def test_an_approver_reaches_only_the_approval_routes(
+    roles: tuple[str, ...] | None, method: str, path: str, status: int
+) -> None:
+    """The approval scopes open two exact routes and nothing else of the fleet.
+
+    ``None`` is a caller without an identity, under an anonymous policy that
+    names the queue: the policy must not open it.
+    """
+    from overstory.auth_policy import AnonymousReadPolicy
+    from overstory.host import ActorContext, grant_for, use_grant
+
+    async def app(_scope, _receive, send) -> None:
+        await send({'type': 'http.response.start', 'status': 200, 'headers': []})
+        await send({'type': 'http.response.body', 'body': b''})
+
+    async def receive() -> dict:
+        return {'type': 'http.request', 'body': b'', 'more_body': False}
+
+    messages: list[dict] = []
+
+    async def send(message: dict) -> None:
+        messages.append(message)
+
+    middleware = WebUIAuthorizationMiddleware(
+        app,
+        anonymous_policy=AnonymousReadPolicy(frozenset({'/api/fleet/approvals'}))
+        if roles is None
+        else None,
+    )
+    grant = (
+        None
+        if roles is None
+        else grant_for(
+            ActorContext(
+                actor_id='person-1', tenant_id='t', roles=roles, authenticated=True
+            )
+        )
+    )
+    scope = {'type': 'http', 'method': method, 'path': path, 'headers': []}
+    with use_grant(grant):
+        asyncio.run(middleware(scope, receive, send))
+    assert messages[0]['status'] == status
 
 
 # ------------------------------------------- D-WUI-33: session cross-user scope

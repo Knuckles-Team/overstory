@@ -198,8 +198,6 @@ def test_a_arbora_refusal_keeps_its_status(app, arbora, code, status) -> None:
     ('path', 'operation'),
     [
         ('/graph/impact/main', 'graph.impact.read'),
-        ('/kb/list', 'kb.articles.read'),
-        ('/cron/calendar', 'schedule.tasks.read'),
     ],
 )
 # spec: OVERSTORY-API-R011.1

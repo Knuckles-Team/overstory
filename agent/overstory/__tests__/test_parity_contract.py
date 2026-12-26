@@ -193,7 +193,6 @@ class TestViewFetchEndpoints:
         normalisation regresses).
         """
         assert '/api/enhanced/graph/stats' in registered_routes
-        assert '/api/enhanced/sdd/specs' in registered_routes
 
     def test_chats_router_registers_the_canonical_resource(self) -> None:
         """Chat-history CRUD lives on ``chats_router`` (mounted at ``/api``,

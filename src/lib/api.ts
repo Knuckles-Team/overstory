@@ -8,15 +8,10 @@
  */
 
 import { z } from 'zod'
-import type {
-  CapabilityItem,
-  SavedWorkflow,
-  WorkflowCapabilities,
-  WorkflowCanvas,
-  WorkflowRunResult,
-} from './workflow'
+import type { CapabilityItem, WorkflowCapabilities, WorkflowCanvas } from './workflow'
 import type { OntologySchemaGraph } from '@/components/knowledge-graph/GraphAdapter'
 import { ApiError, validateShape, looseArray } from './api-validation'
+import { createServedWorkflow, listServedWorkflows, runServedWorkflow } from './arbora-api/workflows'
 import {
   usageSummarySchema,
   usageBreakdownSchema,
@@ -368,38 +363,6 @@ export interface SweProvenanceAction {
   obs_summary?: string
 }
 
-/** Spec-Driven-Development contracts (/api/enhanced/sdd/*). */
-export interface SddSpec {
-  id: string
-  title: string
-  description: string
-  user_stories: string[]
-  acceptance_criteria: string[]
-  status: 'draft' | 'active' | 'completed'
-  created_at: string
-}
-export interface SddPlan {
-  id: string
-  spec_id: string
-  technical_approach: string
-  status: 'draft' | 'in_progress' | 'completed'
-  created_at: string
-}
-export interface SddTask {
-  id: string
-  plan_id: string
-  title: string
-  description: string
-  dependencies: string[]
-  status: 'pending' | 'in_progress' | 'completed'
-  parallel: boolean
-}
-export interface SddConstitution {
-  governance_rules: string[]
-  tech_stack: Record<string, string>
-  quality_gates: string[]
-}
-
 /** A GPU-slot fact-extraction job row from /api/enhanced/extract/* (KG-2.65). */
 export interface ExtractionJob {
   job_id: string
@@ -564,14 +527,6 @@ class ApiClient {
     }
   }
 
-  // SDD Methods (D-WUI-25 — validated so a non-array response throws here rather
-  // than becoming a `specs`/`plans`/`tasks` the view unconditionally `.map()`s)
-  getConstitution = () => this.getValidated('/api/enhanced/sdd/constitution', sddConstitutionSchema)
-  listSpecs = () => this.getValidated('/api/enhanced/sdd/specs', looseArray(sddSpecSchema))
-  listPlans = () => this.getValidated('/api/enhanced/sdd/plans', looseArray(sddPlanSchema))
-  getTasks = (planId: string) =>
-    this.getValidated(`/api/enhanced/sdd/tasks?plan_id=${planId}`, z.object({ tasks: looseArray(sddTaskSchema) }))
-
   // SWE Developer-Workspace Runtime (OS-5.33 / ORCH-1.46) + SWE-bench (AHE-3.22)
   createSweSession = (body?: { prefer_docker?: boolean; image?: string; actor?: string }) =>
     this.post<{ session_id: string; backend: string; workdir: string }>('/api/runtime/sessions', body ?? {})
@@ -592,47 +547,6 @@ class ApiClient {
   // Workspace IDE (R4 — openvscode-server embed): the `overstory-bridge`
   // extension polls-publishes here; the Workspace IDE view polls it back.
   getEditorContext = () => this.getValidated('/api/enhanced/editor-context', editorContextSchema)
-
-  // Memory Methods
-  getGraphNodes = (type?: string) =>
-    this.get<unknown[]>(`/api/enhanced/graph/nodes${type ? `?node_type=${type}` : ''}`)
-
-  // Knowledge Base Methods
-  listKnowledgeBases = () => this.get<unknown[]>('/api/enhanced/kb')
-  searchKnowledgeBase = (id: string, query: string) => this.get<unknown[]>(`/api/enhanced/kb/${id}/search?q=${query}`)
-  getKBArticle = (kbId: string, articleId: string) =>
-    this.get<unknown>(`/api/enhanced/kb/${kbId}/article/${articleId}`)
-
-  // Graph Methods
-  // Headline totals only. The per-type breakdown is `getGraphNodeTypes()` — a
-  // separate, much slower engine-side aggregate that must not be able to hold
-  // these numbers up (see the route docstrings in api_extensions.py).
-  getGraphStats = () =>
-    this.get<{
-      total_nodes: number
-      total_relationships: number
-      // `false` means the server could not obtain a graph engine handle —
-      // distinct from a genuinely empty graph. Absent (older backend) means
-      // available.
-      available?: boolean
-      // Union-read provenance: which graphs these totals actually cover, and
-      // which accessible ones were skipped. `partial` is true iff some were.
-      source_graphs?: string[]
-      degraded_graphs?: string[]
-      partial?: boolean
-    }>('/api/enhanced/graph/stats')
-  getGraphNodeTypes = () =>
-    this.get<{
-      by_type: Record<string, number>
-      type_count: number
-      total_typed_nodes: number
-      truncated: boolean
-      available: boolean
-      source_graphs: string[]
-      degraded_graphs: string[]
-      partial: boolean
-    }>('/api/enhanced/graph/node-types')
-  getGraphRelationships = () => this.get<unknown[]>('/api/enhanced/graph/relationships')
 
   // Native visualization (D-VZ-1) — renders a ViewSpec through the eg-viz
   // LOD ColumnStore/export pipeline (Method::Viz) and returns image bytes as
@@ -679,10 +593,9 @@ class ApiClient {
   // saved.length / saved.map on a non-array response)
   listWorkflowCapabilities = () =>
     this.getValidated('/api/enhanced/workflows/capabilities', workflowCapabilitiesSchema)
-  listWorkflows = () => this.getValidated('/api/enhanced/workflows', looseArray(savedWorkflowSchema))
-  saveWorkflow = (payload: SaveWorkflowPayload) =>
-    this.post<{ id: string; saved: boolean }>('/api/enhanced/workflows', payload)
-  runWorkflow = (id: string) => this.post<WorkflowRunResult>(`/api/enhanced/workflows/${encodeURIComponent(id)}/run`)
+  listWorkflows = () => listServedWorkflows()
+  saveWorkflow = (payload: SaveWorkflowPayload) => createServedWorkflow(payload)
+  runWorkflow = (id: string) => runServedWorkflow(id)
 
   // -------------------------------------------------------------------------
   // Ontology metadata (KG-2.38 / KG-2.47) — registry surfaces.
@@ -973,17 +886,15 @@ class ApiClient {
   saveOntologyObjectView = (type: string, layout: unknown) =>
     this.post<Record<string, unknown>>(`/api/enhanced/ontology/object-view/${encodeURIComponent(type)}`, layout)
 
-  // Fleet supervisory plane (CONCEPT:OS-5.10) — swarm health, topology,
-  // emergency containment, and the mutation/risk approval queue.
-  getFleetHealth = () => this.getValidated('/api/fleet/health', fleetHealthSchema)
-  getFleetTopology = () => this.getValidated('/api/fleet/topology', fleetTopologySchema)
-  pauseFleet = (target: { domain?: string; session_ids?: string[] }) =>
-    this.post<FleetActionResult>('/api/fleet/pause', target)
-  killFleet = (target: { domain?: string; session_ids?: string[] }) =>
-    this.post<FleetActionResult>('/api/fleet/kill', target)
+  // The approval queue.
   getFleetApprovals = () => this.getValidated('/api/fleet/approvals', fleetApprovalsSchema)
-  grantFleetApproval = (jobId: string, decision: string) =>
-    this.post<unknown>('/api/fleet/approvals/grant', { job_id: jobId, decision })
+  /** `code` goes only into the request body: never a URL, storage or a message. */
+  grantFleetApproval = (jobId: string, decision: 'approved' | 'denied', code?: string) =>
+    this.post<unknown>('/api/fleet/approvals/grant', {
+      job_id: jobId,
+      decision,
+      ...(code ? { second_factor_code: code } : {}),
+    })
 
   // Usage / cost / observability (CONCEPT:ECO-4.41) — assimilated agentsview.
   // One surface over both ingested agent logs and our own runtime telemetry.
@@ -1121,37 +1032,6 @@ export interface UsageTraces {
   traces: { session_id: string; project: string; url: string }[]
 }
 
-export interface FleetDomainHealth {
-  total: number
-  active: number
-  errored: number
-  error_rate: number
-}
-export interface FleetHealth {
-  generated_at: number
-  sessions: { total: number; by_status: Record<string, number> }
-  goals: { active: number; tracked: number }
-  domains: Record<string, FleetDomainHealth>
-}
-export interface FleetTopologySession {
-  id: string
-  status: string
-  background: boolean
-  needs_input: boolean
-  updated_at: number
-}
-export interface FleetTopology {
-  domains: { domain: string; sessions: FleetTopologySession[] }[]
-  goals: unknown[]
-  totals: { domains: number; sessions: number }
-}
-export interface FleetActionResult {
-  status: string
-  action: string
-  affected: string[]
-  count: number
-}
-
 // ---------------------------------------------------------------------------
 // Validated-method schemas (PROGRAM.md R2 / D-WUI-7..25). One zod schema per
 // endpoint actually implicated in a hostile-payload crash, structurally
@@ -1163,38 +1043,6 @@ export interface FleetActionResult {
 // a response that fails one of these throws instead of becoming a `T` that
 // isn't actually shaped like one.
 // ---------------------------------------------------------------------------
-
-// SDD (D-WUI-25 — SDDView: specs.map / plans.map / tasks.map on a non-array response)
-const sddSpecSchema: z.ZodType<SddSpec> = z.object({
-  id: z.string(),
-  title: z.string(),
-  description: z.string(),
-  user_stories: looseArray(z.string()),
-  acceptance_criteria: looseArray(z.string()),
-  status: z.enum(['draft', 'active', 'completed']),
-  created_at: z.string(),
-})
-const sddPlanSchema: z.ZodType<SddPlan> = z.object({
-  id: z.string(),
-  spec_id: z.string(),
-  technical_approach: z.string(),
-  status: z.enum(['draft', 'in_progress', 'completed']),
-  created_at: z.string(),
-})
-const sddTaskSchema: z.ZodType<SddTask> = z.object({
-  id: z.string(),
-  plan_id: z.string(),
-  title: z.string(),
-  description: z.string(),
-  dependencies: looseArray(z.string()),
-  status: z.enum(['pending', 'in_progress', 'completed']),
-  parallel: z.boolean(),
-})
-const sddConstitutionSchema: z.ZodType<SddConstitution> = z.object({
-  governance_rules: looseArray(z.string()),
-  tech_stack: z.record(z.string(), z.string()),
-  quality_gates: looseArray(z.string()),
-})
 
 // Extraction (D-WUI-21 residual — ExtractionView: `jobs.length`/`jobs.map` on
 // a non-array response. `listExtractionJobs` used the unvalidated `get<T>`
@@ -1234,43 +1082,17 @@ const workflowCapabilitiesSchema: z.ZodType<WorkflowCapabilities> = z.object({
   tools: looseArray(capabilityItemSchema),
   skills: looseArray(capabilityItemSchema),
 })
-const savedWorkflowSchema: z.ZodType<SavedWorkflow> = z.object({
-  id: z.string(),
-  name: z.string(),
-  steps: looseArray(z.string()),
-  orchestrates: looseArray(z.string()),
-  canvas: z.unknown().optional().nullable() as z.ZodType<WorkflowCanvas | null | undefined>,
-})
 
 // Fleet supervisory plane (D-WUI-11 — FleetView: Object.entries(health.domains) on an
 // unguarded `.domains`; also crashes on the well-formed fixture via a test-shim gap, see
 // the register item — validating here means an unexpected shape throws inside the
 // existing `.catch(() => null)` at the call site instead of becoming a bad `health`.)
-const fleetDomainHealthSchema: z.ZodType<FleetDomainHealth> = z.object({
-  total: z.number(),
-  active: z.number(),
-  errored: z.number(),
-  error_rate: z.number(),
+const fleetApprovalsSchema = z.object({
+  pending: looseArray(z.unknown()),
+  note: z.string().optional(),
+  /** Sent only while the caller's own requests run without a decision. */
+  bypass: z.object({ active: z.boolean(), since_ms: z.number().nullish(), until_ms: z.number().nullish() }).optional(),
 })
-const fleetHealthSchema: z.ZodType<FleetHealth> = z.object({
-  generated_at: z.number(),
-  sessions: z.object({ total: z.number(), by_status: z.record(z.string(), z.number()) }),
-  goals: z.object({ active: z.number(), tracked: z.number() }),
-  domains: z.record(z.string(), fleetDomainHealthSchema),
-})
-const fleetTopologySessionSchema: z.ZodType<FleetTopologySession> = z.object({
-  id: z.string(),
-  status: z.string(),
-  background: z.boolean(),
-  needs_input: z.boolean(),
-  updated_at: z.number(),
-})
-const fleetTopologySchema: z.ZodType<FleetTopology> = z.object({
-  domains: looseArray(z.object({ domain: z.string(), sessions: looseArray(fleetTopologySessionSchema) })),
-  goals: looseArray(z.unknown()),
-  totals: z.object({ domains: z.number(), sessions: z.number() }),
-})
-const fleetApprovalsSchema = z.object({ pending: looseArray(z.unknown()) })
 
 // Ontology actions (feeds ObjectExplorerView's bulk-action menu — D-WUI-10 territory)
 const ontologyActionSchema = z.object({

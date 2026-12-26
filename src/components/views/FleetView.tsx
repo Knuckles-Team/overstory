@@ -1,401 +1,204 @@
 /**
  * @file FleetView.tsx
- * @description Swarm supervisory dashboard — the single pane of glass over the
- * running agent fleet (CONCEPT:OS-5.10).
- *
- * Surfaces the gateway's native /api/fleet/* endpoints: per-domain swarm health
- * and error rates, live session topology, one-click emergency containment
- * (pause / kill a whole domain), and the mutation/risk approval queue. No
- * separate supervisor service — these are native gateway endpoints.
+ * @description What runs now, and how to stop it: the health of every connector
+ * and the caller's own agent tasks (OVERSTORY-API-R012.12). A failed read is
+ * never shown as an empty fleet. Approvals have their own page.
  */
-
-import { useCallback, useEffect, useState } from 'react'
-import { Activity, AlertTriangle, Ban, PauseCircle, RefreshCw, ShieldCheck } from 'lucide-react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Activity, Ban, PauseCircle, PlayCircle, RefreshCw } from 'lucide-react'
+import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { StatusMessage } from '@/components/ui/status-message'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { UnavailableNotice } from '@/components/ui/unavailable-notice'
-import { StatusMessage } from '@/components/ui/status-message'
-import { toast } from 'sonner'
-import { api, type FleetHealth, type FleetTopology } from '@/lib/api'
+import {
+  agentTasks,
+  changeTask,
+  connectorHealth,
+  type AgentTask,
+  type ConnectorHealth,
+  type TaskAction,
+} from '@/lib/arbora-api/fleet-work'
+import { ArboraApiError } from '@/lib/arbora-api/invoke'
 
 const REFRESH_MS = 5000
+const HEALTHY = new Set(['up', 'running', 'connected'])
+const OPEN_STATES = new Set<AgentTask['state']>(['queued', 'pending_approval', 'active'])
+const STATE_WORDS: Record<AgentTask['state'], string> = {
+  queued: 'Queued',
+  pending_approval: 'Waiting for approval',
+  active: 'Active',
+  done: 'Done',
+  failed: 'Failed',
+}
+const ACTION_WORDS: Record<TaskAction, string> = { pause: 'Paused', resume: 'Resumed', cancel: 'Stopped' }
 
-// BUG-008 (dashboard-wide follow-on, GOC-28-W06): a failed `getFleetHealth`/
-// `getFleetTopology`/`getFleetApprovals` call used to be swallowed by
-// `.catch(() => null)` / `.catch(() => ({ pending: [] }))`, so an operator
-// whose fleet-supervisor fetch was actually failing (network error, 5xx,
-// auth expiry) saw the exact same "No active sessions." / "No pending
-// approvals." text as a genuinely healthy, empty fleet -- a false
-// reassurance on the surface that gates emergency pause/kill and the
-// mutation/risk approval queue. Each section now tracks its own fetch
-// outcome so "confirmed empty" and "couldn't be confirmed" never render
-// identically. Mirrors `EcosystemView.tsx`'s `EcoStatus`/`ServiceNotice`.
-type FleetSectionStatus = 'loading' | 'ready' | 'unavailable'
-
-function renderDomainRow({
-  domain,
-  d,
-  onContain,
-}: {
-  domain: string
-  d: FleetHealth['domains'][string]
-  onContain: (domain: string, action: 'pause' | 'kill') => void
-}) {
+function ConnectorRow({ connector }: { connector: ConnectorHealth }) {
+  const healthy = HEALTHY.has(connector.state)
   return (
-    <div key={domain} className="flex items-center justify-between border rounded-md px-3 py-2">
-      <div className="flex items-center gap-3">
-        <span className="font-medium">{domain}</span>
-        <Badge variant="secondary">{d.active} active</Badge>
-        <Badge variant={d.error_rate > 0.2 ? 'destructive' : 'outline'}>
-          {(d.error_rate * 100).toFixed(0)}% errors
+    <li className="flex flex-wrap items-center gap-3 rounded-md border px-3 py-2">
+      <span className="font-medium [overflow-wrap:anywhere]">{connector.title}</span>
+      <Badge variant={healthy ? 'outline' : 'destructive'}>{connector.state}</Badge>
+      {connector.breaker && connector.breaker !== 'closed' && (
+        <Badge variant="destructive">calls held back ({connector.breaker})</Badge>
+      )}
+      <span className="text-xs text-muted-foreground">
+        {connector.inFlight} running, {connector.queued} waiting, {connector.restarts} restarts
+      </span>
+    </li>
+  )
+}
+
+function TaskRow({ task, onChanged }: { task: AgentTask; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const change = async (action: TaskAction) => {
+    setBusy(true)
+    try {
+      await changeTask(task, action)
+      toast.success(ACTION_WORDS[action])
+      onChanged()
+    } catch (error) {
+      const code = error instanceof ArboraApiError ? error.code : null
+      if (code !== 'CANCELLED') toast.error(`Nothing was changed${code ? ` (${code})` : ''}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const control = (action: TaskAction, label: string, icon: ReactNode) => (
+    <Button
+      size="sm"
+      variant={action === 'cancel' ? 'destructive' : 'outline'}
+      disabled={busy}
+      aria-label={`${label} ${task.task_id}`}
+      onClick={() => {
+        void change(action)
+      }}
+    >
+      {icon} {label}
+    </Button>
+  )
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2">
+      <div className="min-w-0">
+        <p className="font-medium [overflow-wrap:anywhere]">{task.agent_id ?? 'Default agent'}</p>
+        <p className="break-all font-mono text-xs text-muted-foreground">{task.task_id}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant={task.state === 'failed' ? 'destructive' : 'secondary'}>
+          {STATE_WORDS[task.state]}
+          {task.error_code && ` (${task.error_code})`}
         </Badge>
-        <span className="text-xs text-muted-foreground">{d.total} total</span>
+        {task.state === 'active' && task.run_id && (
+          <>
+            {control('pause', 'Pause', <PauseCircle className="mr-1 size-4" aria-hidden />)}
+            {control('resume', 'Resume', <PlayCircle className="mr-1 size-4" aria-hidden />)}
+          </>
+        )}
+        {OPEN_STATES.has(task.state) && control('cancel', 'Stop', <Ban className="mr-1 size-4" aria-hidden />)}
       </div>
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            onContain(domain, 'pause')
-          }}
-        >
-          <PauseCircle className="h-4 w-4 mr-1" /> Pause
-        </Button>
-        <Button
-          size="sm"
-          variant="destructive"
-          onClick={() => {
-            onContain(domain, 'kill')
-          }}
-        >
-          <Ban className="h-4 w-4 mr-1" /> Kill
-        </Button>
-      </div>
-    </div>
+    </li>
   )
 }
 
-function renderHealthTab({
-  healthStatus,
-  domains,
-  onContain,
-}: {
-  healthStatus: FleetSectionStatus
-  domains: [string, FleetHealth['domains'][string]][]
-  onContain: (domain: string, action: 'pause' | 'kill') => void
-}) {
+function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Per-domain error rates & containment</CardTitle>
-        <CardDescription>
-          Pause halts goal loops; Kill cancels every session in the domain (blast-radius stop).
-        </CardDescription>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-2">
-        {healthStatus === 'unavailable' && <UnavailableNotice what="Domain health" />}
-        {healthStatus === 'ready' && domains.length === 0 && (
-          <StatusMessage status="empty" label="No active sessions." />
-        )}
-        {domains.map(([domain, d]) => renderDomainRow({ domain, d, onContain }))}
-      </CardContent>
+      <CardContent className="space-y-2">{children}</CardContent>
     </Card>
   )
 }
 
-function sessionBadgeVariant(s: { status: string; needs_input: boolean }): 'destructive' | 'secondary' | 'outline' {
-  if (s.status === 'cancelled' || s.status === 'failed') return 'destructive'
-  if (s.needs_input) return 'secondary'
-  return 'outline'
-}
-
-function renderTopologyDomain(dom: FleetTopology['domains'][number]) {
-  return (
-    <div key={dom.domain}>
-      <div className="font-medium mb-1">{dom.domain}</div>
-      <div className="flex flex-wrap gap-2">
-        {dom.sessions.map((s) => (
-          <Badge key={s.id} variant={sessionBadgeVariant(s)} title={`${s.id} · ${s.status}`}>
-            {s.id.slice(0, 8)} · {s.status}
-          </Badge>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function renderTopologyTab({
-  topologyStatus,
-  topology,
-}: {
-  topologyStatus: FleetSectionStatus
-  topology: FleetTopology | null
-}) {
+function SummaryCard({ label, value }: { label: string; value: number | undefined }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Live agent topology</CardTitle>
-        <CardDescription>Durable sessions grouped by enterprise domain.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {topologyStatus === 'unavailable' && <UnavailableNotice what="Topology" />}
-        {topologyStatus === 'ready' && (topology?.domains.length ?? 0) === 0 && (
-          <StatusMessage status="empty" label="No active sessions." />
-        )}
-        {(topology?.domains ?? []).map(renderTopologyDomain)}
+      <CardContent className="pt-4">
+        <div className="text-2xl font-semibold">{value ?? '—'}</div>
+        <div className="text-xs text-muted-foreground">{label}</div>
       </CardContent>
     </Card>
-  )
-}
-
-function renderApprovalRow({
-  raw,
-  index,
-  onGrant,
-}: {
-  raw: unknown
-  index: number
-  onGrant: (jobId: string, decision: 'approved' | 'denied') => void
-}) {
-  const item = raw as Record<string, unknown>
-  const idVal = item.id ?? item.job_id
-  const jobId = typeof idVal === 'string' ? idVal : `job-${index}`
-  return (
-    <div key={jobId} className="flex items-center justify-between border rounded-md px-3 py-2">
-      <div className="flex items-center gap-2 min-w-0">
-        <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
-        <span className="font-mono text-xs truncate">{jobId}</span>
-        <span className="text-sm text-muted-foreground truncate">
-          {typeof item.description === 'string' ? item.description : ''}
-        </span>
-      </div>
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            onGrant(jobId, 'approved')
-          }}
-        >
-          Approve
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            onGrant(jobId, 'denied')
-          }}
-        >
-          Deny
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-function renderApprovalsTab({
-  approvalsStatus,
-  approvals,
-  onGrant,
-}: {
-  approvalsStatus: FleetSectionStatus
-  approvals: unknown[]
-  onGrant: (jobId: string, decision: 'approved' | 'denied') => void
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5" /> Mutation / risk approval queue
-        </CardTitle>
-        <CardDescription>Pending high-risk actions awaiting human sign-off.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-2">
-        {approvalsStatus === 'unavailable' && <UnavailableNotice what="The mutation/risk approval queue" />}
-        {approvalsStatus === 'ready' && approvals.length === 0 && (
-          <StatusMessage status="empty" label="No pending approvals." />
-        )}
-        {approvals.map((raw, i) => renderApprovalRow({ raw, index: i, onGrant }))}
-      </CardContent>
-    </Card>
-  )
-}
-
-function totalErrored(health: FleetHealth | null): number | '—' {
-  if (!health) return '—'
-  return Object.values(health.domains).reduce((n, d) => n + d.errored, 0)
-}
-
-function renderFleetSummaryCards({
-  health,
-  topology,
-}: {
-  health: FleetHealth | null
-  topology: FleetTopology | null
-}) {
-  return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-      <SummaryCard label="Sessions" value={health?.sessions.total ?? '—'} />
-      <SummaryCard label="Active goal loops" value={health?.goals.active ?? '—'} />
-      <SummaryCard label="Domains" value={topology?.totals.domains ?? '—'} />
-      <SummaryCard label="Failed / cancelled" value={totalErrored(health)} />
-    </div>
   )
 }
 
 export default function FleetView() {
-  const [health, setHealth] = useState<FleetHealth | null>(null)
-  const [healthStatus, setHealthStatus] = useState<FleetSectionStatus>('loading')
-  const [topology, setTopology] = useState<FleetTopology | null>(null)
-  const [topologyStatus, setTopologyStatus] = useState<FleetSectionStatus>('loading')
-  const [approvals, setApprovals] = useState<unknown[]>([])
-  const [approvalsStatus, setApprovalsStatus] = useState<FleetSectionStatus>('loading')
-  const [loading, setLoading] = useState(false)
-
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    try {
-      const [h, t, a] = await Promise.all([
-        api
-          .getFleetHealth()
-          .then((v) => ({ ok: true as const, v }))
-          .catch(() => ({ ok: false as const, v: null })),
-        api
-          .getFleetTopology()
-          .then((v) => ({ ok: true as const, v }))
-          .catch(() => ({ ok: false as const, v: null })),
-        api
-          .getFleetApprovals()
-          .then((v) => ({ ok: true as const, v }))
-          .catch(() => ({ ok: false as const, v: null })),
-      ])
-      if (h.ok) {
-        setHealth(h.v)
-        setHealthStatus('ready')
-      } else {
-        setHealthStatus('unavailable')
-      }
-      if (t.ok) {
-        setTopology(t.v)
-        setTopologyStatus('ready')
-      } else {
-        setTopologyStatus('unavailable')
-      }
-      if (a.ok) {
-        setApprovals(a.v.pending)
-        setApprovalsStatus('ready')
-      } else {
-        setApprovalsStatus('unavailable')
-      }
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void refresh()
-    const id = setInterval(() => {
-      void refresh()
-    }, REFRESH_MS)
-    return () => {
-      clearInterval(id)
-    }
-  }, [refresh])
-
-  const containDomain = async (domain: string, action: 'pause' | 'kill') => {
-    try {
-      const fn = action === 'pause' ? api.pauseFleet : api.killFleet
-      const res = await fn({ domain })
-      toast.success(`${action === 'pause' ? 'Paused' : 'Killed'} ${res.count} session(s) in "${domain}"`)
-      void refresh()
-    } catch (e) {
-      toast.error(`Failed to ${action} domain: ${String(e)}`)
-    }
+  const options = { refetchInterval: REFRESH_MS, retry: false } as const
+  const fleet = useQuery({
+    queryKey: ['fleet-connectors'],
+    queryFn: ({ signal }) => connectorHealth(signal),
+    ...options,
+  })
+  const work = useQuery({ queryKey: ['fleet-tasks'], queryFn: ({ signal }) => agentTasks(signal), ...options })
+  const refresh = () => {
+    void fleet.refetch()
+    void work.refetch()
   }
-
-  const grant = async (jobId: string, decision: 'approved' | 'denied') => {
-    try {
-      await api.grantFleetApproval(jobId, decision)
-      toast.success(`Approval ${decision}`)
-      void refresh()
-    } catch (e) {
-      toast.error(`Failed to ${decision}: ${String(e)}`)
-    }
-  }
-
-  const domains = health ? Object.entries(health.domains) : []
+  const connectors = fleet.isError ? undefined : fleet.data
+  const listed = work.isError ? undefined : work.data
+  const open = listed?.tasks.filter((task) => OPEN_STATES.has(task.state))
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 p-4">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold flex items-center gap-2">
-            <Activity className="h-6 w-6" /> Fleet Supervisor
+          <h2 className="flex items-center gap-2 text-2xl font-semibold">
+            <Activity className="size-6" aria-hidden /> Fleet Supervisor
           </h2>
-          <p className="text-sm text-muted-foreground">
-            Live swarm health, topology, and emergency containment across the enterprise.
-          </p>
+          <p className="text-sm text-muted-foreground">The state of every connector, and your agents that run now.</p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            void refresh()
-          }}
-          disabled={loading}
-        >
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} /> Refresh
+        <Button variant="outline" size="sm" onClick={refresh} disabled={fleet.isFetching || work.isFetching}>
+          <RefreshCw className="mr-2 size-4" aria-hidden /> Refresh
         </Button>
       </div>
 
-      {/* Summary cards */}
-      {renderFleetSummaryCards({ health, topology })}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <SummaryCard label="Connectors" value={connectors?.length} />
+        <SummaryCard
+          label="Connectors not running"
+          value={connectors?.filter((connector) => !HEALTHY.has(connector.state)).length}
+        />
+        <SummaryCard label="Open tasks" value={open?.length} />
+        <SummaryCard label="Failed tasks" value={listed?.tasks.filter((task) => task.state === 'failed').length} />
+      </div>
 
       <Tabs defaultValue="health">
         <TabsList>
           <TabsTrigger value="health">Domain Health</TabsTrigger>
-          <TabsTrigger value="topology">Topology</TabsTrigger>
-          <TabsTrigger value="approvals">Approvals{approvals.length ? ` (${approvals.length})` : ''}</TabsTrigger>
+          <TabsTrigger value="work">Running agents</TabsTrigger>
         </TabsList>
-
-        {/* Per-domain health + containment */}
         <TabsContent value="health">
-          {renderHealthTab({
-            healthStatus,
-            domains,
-            onContain: (domain, action) => {
-              void containDomain(domain, action)
-            },
-          })}
+          <Section title="Connectors" description="What arbora reports for each connector it runs.">
+            {fleet.isLoading && <StatusMessage status="loading" label="Reading the connectors…" />}
+            {fleet.isError && <UnavailableNotice what="Connector health" />}
+            {connectors?.length === 0 && <StatusMessage status="empty" label="Arbora runs no connector." />}
+            <ul className="space-y-2">
+              {connectors?.map((connector) => (
+                <ConnectorRow key={connector.id} connector={connector} />
+              ))}
+            </ul>
+          </Section>
         </TabsContent>
-
-        {/* Topology */}
-        <TabsContent value="topology">{renderTopologyTab({ topologyStatus, topology })}</TabsContent>
-
-        {/* Approval queue */}
-        <TabsContent value="approvals">
-          {renderApprovalsTab({
-            approvalsStatus,
-            approvals,
-            onGrant: (jobId, decision) => {
-              void grant(jobId, decision)
-            },
-          })}
+        <TabsContent value="work">
+          <Section title="Your agents" description="Tasks that you started and that are not finished.">
+            {work.isLoading && <StatusMessage status="loading" label="Reading the tasks…" />}
+            {work.isError && <UnavailableNotice what="The task list" />}
+            {open?.length === 0 && <StatusMessage status="empty" label="No agent of yours runs now." />}
+            <ul className="space-y-2">
+              {open?.map((task) => (
+                <TaskRow key={task.task_id} task={task} onChanged={refresh} />
+              ))}
+            </ul>
+            {listed?.more && (
+              <p className="text-sm text-muted-foreground">Only your newest 500 tasks are counted here.</p>
+            )}
+          </Section>
         </TabsContent>
       </Tabs>
     </div>
-  )
-}
-
-function SummaryCard({ label, value }: { label: string; value: number | string }) {
-  return (
-    <Card>
-      <CardContent className="pt-4">
-        <div className="text-2xl font-semibold">{value}</div>
-        <div className="text-xs text-muted-foreground">{label}</div>
-      </CardContent>
-    </Card>
   )
 }

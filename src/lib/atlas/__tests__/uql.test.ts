@@ -4,47 +4,17 @@ import uqlAdapter, { compileUql, parseUql, UqlCompileError, UqlSafetyError } fro
 import { createClause } from '../filters'
 import { DEFAULT_ATLAS_CONTEXT, EMPTY_FILTER_SET, type FilterSet } from '../types'
 
+const invoke = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/arbora-api/invoke', async (original) => ({ ...(await original<object>()), invoke }))
+
 const signal = new AbortController().signal
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: () => Promise.resolve(body),
-    text: () => Promise.resolve(JSON.stringify(body)),
-  } as unknown as Response
-}
-
-function stubFetch(handler: (url: string, init?: RequestInit) => Response): ReturnType<typeof vi.fn> {
-  const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
-    Promise.resolve(handler(String(input), init)),
-  )
-  global.fetch = fetchMock as unknown as typeof fetch
-  return fetchMock
-}
-
-function completeBundle(): Record<string, unknown> {
-  return {
-    answer_candidate: 'one result',
-    claims: [{ id: 'n1', text: 'one' }],
-    evidence_spans: [{ ref: 'source:n1' }],
-    source_authority: { source: 'arbora' },
-    contradictions: [],
-    confidence: null,
-    freshness: { observed_at: '2026-08-29T00:00:00Z' },
-    policy_exclusions: [],
-    reasoning_trace: [],
-    next_actions: [],
-    error: null,
-  }
-}
 
 function query(text: string, ctx = DEFAULT_ATLAS_CONTEXT) {
   return parseUql({ text, ctx })
 }
 
 afterEach(() => {
-  vi.restoreAllMocks()
+  invoke.mockReset()
 })
 
 describe('UQL Atlas adapter', () => {
@@ -132,8 +102,6 @@ describe('UQL Atlas adapter', () => {
   })
 
   it('rejects unsafe or unbounded console text before transport', async () => {
-    const fetchMock = vi.fn()
-    global.fetch = fetchMock as unknown as typeof fetch
     expect(() =>
       parseUql({
         text: 'MATCH (:Entity) |> DELETE x |> LIMIT 1',
@@ -159,255 +127,50 @@ describe('UQL Atlas adapter', () => {
       signal,
     })
     expect(result.degraded).toContain('terminal literal LIMIT')
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(invoke).not.toHaveBeenCalled()
   })
 
-  it('posts unchanged UQL to the governed route and keeps bundle, plan, and provenance', async () => {
-    const plan = { grammar_version: 'eg-plan.uql.v1', bounded: true }
-    const provenance = {
-      source_graphs: ['__commons__'],
-      graph: '__commons__',
-      connection: 'arbora',
-      citations: ['source:n1'],
-    }
-    const bundle = completeBundle()
-    const fetchMock = stubFetch((url, init) => {
-      expect(url).toBe('/api/graph/query')
-      const body = JSON.parse(String(init?.body)) as Record<string, unknown>
-      expect(body).toEqual({
-        query: 'MATCH (:Entity) |> LIMIT 1',
-        params: '{}',
-        scope: 'uql',
-        graph: '__commons__',
-      })
-      return jsonResponse({
-        status: 'success',
-        result: {
-          rows: [{ id: 'n1', score: 0.9, name: 'one' }],
-          evidence_bundle: bundle,
-          plan,
-          provenance,
-        },
-      })
+  it('sends the text unchanged and shows the rows of the engine', async () => {
+    invoke.mockResolvedValue({
+      Rows: { columns: ['bm25'], rows: [{ id: 'n1', score: 0.9, channels: [2], provenance: { name: 'one' } }] },
     })
-    const result = await uqlAdapter.execute({
-      query: query('MATCH (:Entity) |> LIMIT 1', { ...DEFAULT_ATLAS_CONTEXT, graph: 'stale' }),
-      ctx: { ...DEFAULT_ATLAS_CONTEXT, graph: '__commons__' },
-      signal,
-    })
-    expect(fetchMock).toHaveBeenCalledOnce()
+    const text = "MATCH (:Entity) |> TEXT 'one' |> LIMIT 1 |> RETURN name, bm25"
+    const result = await uqlAdapter.execute({ query: query(text), ctx: DEFAULT_ATLAS_CONTEXT, signal })
+    expect(invoke.mock.calls[0].slice(0, 2)).toEqual(['query.uql', { text, params: {} }])
     expect(result.degraded).toBeNull()
-    expect(result.payload.rows).toEqual([{ id: 'n1', score: 0.9, name: 'one' }])
-    expect(result.payload.metadata.evidenceBundle).toEqual(bundle)
-    expect(result.payload.metadata.plan).toEqual(plan)
-    expect(result.payload.metadata.provenance).toMatchObject({
-      sourceGraphs: ['__commons__'],
-      graph: '__commons__',
-      connection: 'arbora',
-      citations: ['source:n1'],
-    })
-    expect(result.sources).toEqual(['__commons__'])
-    expect(result.stats).toMatchObject({ rowCount: 1, truncated: false })
-    expect(uqlAdapter.toRows(result).rows).toEqual(result.payload.rows)
+    expect(uqlAdapter.toRows(result).rows).toEqual([{ id: 'n1', score: 0.9, name: 'one', bm25: 2 }])
     const projection = uqlAdapter.toGraph?.(result)
     expect(projection?.nodes).toHaveLength(1)
-    expect(projection?.edges).toEqual([])
     expect(projection?.note).toContain('unconnected')
   })
 
-  it('recovers rows and sidecars from the complete EvidenceBundle trace', async () => {
-    const plan = { stage: 'uql', limit: 1 }
-    stubFetch(() =>
-      jsonResponse({
-        status: 'success',
-        result: {
-          ...completeBundle(),
-          reasoning_trace: [
-            {
-              step: 'graph_query',
-              payload: {
-                rows: [{ id: 'n1', score: 0.7 }],
-                plan,
-                provenance: {
-                  source_graphs: ['foreign:postgres'],
-                  graph: 'foreign:postgres',
-                },
-              },
-            },
-          ],
-        },
-      }),
-    )
-    const result = await uqlAdapter.execute({
-      query: query('MATCH (:Entity) |> LIMIT 1'),
-      ctx: DEFAULT_ATLAS_CONTEXT,
-      signal,
+  it('shows a refusal as a refusal, not as an empty graph', async () => {
+    invoke.mockRejectedValue(new Error('FOREIGN source unavailable'))
+    const request = { query: query('MATCH (:Entity) |> LIMIT 1'), ctx: DEFAULT_ATLAS_CONTEXT, signal }
+    expect((await uqlAdapter.execute(request)).degraded).toBe('FOREIGN source unavailable')
+    expect(await uqlAdapter.introspect(request)).toMatchObject({
+      unavailable: true,
+      note: 'FOREIGN source unavailable',
     })
-    expect(result.payload.rows).toEqual([{ id: 'n1', score: 0.7 }])
-    expect(result.payload.metadata.rowSource).toBe('trace')
-    expect(result.payload.metadata.plan).toEqual(plan)
-    expect(result.payload.metadata.provenance.sourceGraphs).toEqual(['foreign:postgres'])
-    expect(result.payload.metadata.provenance.graph).toBe('foreign:postgres')
-    expect(result.payload.metadata.evidenceBundle?.reasoning_trace).toHaveLength(1)
-    expect(uqlAdapter.toGraph?.(result)?.edges).toEqual([])
   })
 
-  it('flattens governed fan-out targets and retains partial-target evidence', async () => {
-    const targetRows = {
-      'graph:one': [{ id: 'n1', score: 0.9 }],
-      'graph:two': [{ id: 'n2', score: 0.8 }],
-    }
-    stubFetch(() =>
-      jsonResponse({
-        status: 'success',
-        result: {
-          ...completeBundle(),
-          reasoning_trace: [
-            {
-              step: 'graph_query',
-              payload: {
-                targets: targetRows,
-                errors: { 'graph:three': { code: 'unavailable' } },
-                graph: 'union',
-              },
-            },
-          ],
-        },
-      }),
-    )
-    const result = await uqlAdapter.execute({
-      query: query('MATCH (:Entity) |> LIMIT 1'),
-      ctx: DEFAULT_ATLAS_CONTEXT,
-      signal,
-    })
-    expect(result.payload.rows).toEqual([
-      { id: 'n1', score: 0.9 },
-      { id: 'n2', score: 0.8 },
-    ])
-    expect(result.payload.metadata.rowSource).toBe('targets')
-    expect(result.payload.metadata.provenance.sourceGraphs).toEqual(
-      expect.arrayContaining(['graph:one', 'graph:two', 'union']),
-    )
-    expect(result.payload.metadata.provenance.degradedGraphs).toContain('graph:three')
-    expect(result.degraded).toContain('graph:three')
-  })
-
-  it('keeps degraded native FOREIGN and REASON results explicit', async () => {
-    stubFetch(() => jsonResponse({ status: 'degraded', message: 'FOREIGN source unavailable' }))
-    const foreign = await uqlAdapter.execute({
-      query: query('MATCH (:Entity) |> FOREIGN "postgres" |> LIMIT 1'),
-      ctx: DEFAULT_ATLAS_CONTEXT,
-      signal,
-    })
-    expect(foreign.payload.rows).toEqual([])
-    expect(foreign.degraded).toBe('FOREIGN source unavailable')
-
-    stubFetch(() => jsonResponse({ status: 'degraded', message: 'REASON capability unavailable' }))
-    const reason = await uqlAdapter.execute({
-      query: query('MATCH (:Entity) |> REASON Mammal |> LIMIT 1'),
-      ctx: DEFAULT_ATLAS_CONTEXT,
-      signal,
-    })
-    expect(reason.payload.rows).toEqual([])
-    expect(reason.degraded).toBe('REASON capability unavailable')
-  })
-
-  it('does not expose raw credential-bearing metadata and keeps claims table-only', async () => {
-    const secret = 'postgres://user:password@db.example.test:5432/catalog?token=abc'
-    stubFetch(() =>
-      jsonResponse({
-        status: 'success',
-        result: {
-          rows: [{ id: 'n1' }],
-          provenance: {
-            source_graphs: ['safe-graph'],
-            graph: 'safe-graph',
-            connection: 'arbora',
-            dsn: secret,
-            endpoint: 'https://db.example.test/query',
-            citations: [secret, 'source:n1'],
-          },
-          plan: { grammar_version: 'eg-plan.uql.v1', password: secret },
-          leaked: secret,
-        },
-      }),
-    )
-    const rowResult = await uqlAdapter.execute({
-      query: query('MATCH (:Entity) |> LIMIT 1'),
-      ctx: DEFAULT_ATLAS_CONTEXT,
-      signal,
-    })
-    expect(JSON.stringify(rowResult.payload.metadata)).not.toContain(secret)
-    expect(rowResult.payload.metadata.provenance.citations).toEqual(['source:n1'])
-    expect(rowResult.payload.metadata.provenance).not.toHaveProperty('raw')
-    expect(rowResult.payload.metadata).not.toHaveProperty('raw')
-
-    stubFetch(() => jsonResponse({ status: 'success', result: completeBundle() }))
-    const claims = await uqlAdapter.execute({
-      query: query('MATCH (:Entity) |> LIMIT 1'),
-      ctx: DEFAULT_ATLAS_CONTEXT,
-      signal,
-    })
-    expect(claims.payload.metadata.rowSource).toBe('claims')
-    expect(uqlAdapter.toGraph?.(claims)).toMatchObject({ nodes: [], edges: [] })
-    expect(uqlAdapter.toGraph?.(claims)?.note).toContain('not projectable')
-  })
-
-  it('returns a stated unavailable result for an absent UQL capability', async () => {
-    stubFetch(() => jsonResponse({}, 404))
-    const result = await uqlAdapter.execute({
-      query: query('MATCH (:Entity) |> LIMIT 1'),
-      ctx: DEFAULT_ATLAS_CONTEXT,
-      signal,
-    })
-    expect(result.shape).toBe('empty')
-    expect(result.payload.rows).toEqual([])
-    expect(result.degraded).toContain('404')
-  })
-
-  it('degrades on status errors and malformed row payloads without coercion', async () => {
-    stubFetch(() => jsonResponse({ status: 'error', message: 'UQL parser unavailable' }))
-    const statusError = await uqlAdapter.execute({
-      query: query('MATCH (:Entity) |> LIMIT 1'),
-      ctx: DEFAULT_ATLAS_CONTEXT,
-      signal,
-    })
-    expect(statusError.degraded).toBe('UQL parser unavailable')
-
-    stubFetch(() => jsonResponse({ rows: [{ id: 'valid' }, 42] }))
-    const malformed = await uqlAdapter.execute({
-      query: query('MATCH (:Entity) |> LIMIT 1'),
-      ctx: DEFAULT_ATLAS_CONTEXT,
-      signal,
-    })
-    expect(malformed.payload.rows).toEqual([])
-    expect(malformed.degraded).toContain('API shape violation')
-  })
-
-  it('reports introspection absence separately from an empty label catalog', async () => {
-    stubFetch((url) => {
-      expect(url).toBe('/api/enhanced/graph/node-types')
-      return jsonResponse({ by_type: { Service: 3 }, available: true, partial: true })
+  it('offers a query for each node type that UQL can name', async () => {
+    invoke.mockResolvedValue({
+      Rows: {
+        columns: ['count'],
+        rows: [
+          { id: 'Doc', channels: [7] },
+          { id: 'a b', channels: [1] },
+        ],
+      },
     })
     const tree = await uqlAdapter.introspect({ ctx: DEFAULT_ATLAS_CONTEXT, signal })
-    expect(tree.unavailable).toBe(false)
-    expect(tree.roots[0].children?.[0].seedQuery).toBe('MATCH (:Service) |> LIMIT 200')
-    expect(tree.roots[1].children?.map((child) => child.id)).toEqual(['id', 'score'])
-    expect(tree.note).toContain('partial')
+    expect(tree.roots[0].children?.map((node) => node.seedQuery)).toEqual(['MATCH (:Doc) |> LIMIT 200', undefined])
+  })
 
-    stubFetch(() => jsonResponse({}, 404))
-    const unavailable = await uqlAdapter.introspect({ ctx: DEFAULT_ATLAS_CONTEXT, signal })
-    expect(unavailable.unavailable).toBe(true)
-    expect(unavailable.note).toContain('404')
-
-    stubFetch((url) => {
-      expect(url).toBe('/api/enhanced/graph/node-types?graph=agent%3Aone')
-      return jsonResponse({ by_type: { Service: 1 }, available: true })
-    })
-    const scoped = await uqlAdapter.introspect({
-      ctx: { ...DEFAULT_ATLAS_CONTEXT, graph: 'agent:one' },
-      signal,
-    })
-    expect(scoped.unavailable).toBe(false)
+  it('keeps a stage after the limit out, except the fields a row carries', () => {
+    expect(() => query('MATCH (:Entity) |> LIMIT 1 |> TRAVERSE -[*]->')).toThrow(UqlSafetyError)
+    expect(() => query('MATCH (:Entity) |> LIMIT 1 |> RETURN name |> LIMIT 9')).toThrow(UqlSafetyError)
+    expect(query('EDGES |> LIMIT 1 WITH KNOWLEDGE').limit).toBe(1)
   })
 })
