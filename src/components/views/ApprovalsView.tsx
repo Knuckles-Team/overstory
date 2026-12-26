@@ -1,12 +1,11 @@
 /**
  * @file ApprovalsView.tsx
  * @description The requests that wait for a person's decision
- * (OVERSTORY-IDENTITY-R013). A row shows what is asked, by whom and until when.
- * arbora decides whether this person may approve; the page only says what is
- * missing. The code of a second factor lives in one input: it is sent once in
- * the request body and cleared before the answer arrives.
+ * (OVERSTORY-IDENTITY-R013). A row shows what is asked, by whom, why and until
+ * when. A decision needs a reason. arbora decides whether this person may
+ * decide; the page shows its answer and sends nothing by itself.
  */
-import { useCallback, useEffect, useState, type SyntheticEvent } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -14,121 +13,149 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { StatusMessage } from '@/components/ui/status-message'
 import { UnavailableNotice } from '@/components/ui/unavailable-notice'
-import { api } from '@/lib/api'
-import { ApiError } from '@/lib/api-validation'
+import { ArboraApiError } from '@/lib/arbora-api/invoke'
 import {
   BYPASS_OFF_COMMAND,
-  approvalItem,
   approvalRefusal,
   bypassWarning,
-  normalizedCode,
+  decideAnswers,
+  decideApproval,
+  listApprovals,
+  readBypass,
+  refusalOf,
   type ApprovalItem,
   type ApprovalRefusal,
+  type DecideAnswers,
   type Decision,
 } from '@/lib/approvals'
 
 const REFRESH_MS = 5000
 type QueueStatus = 'loading' | 'ready' | 'denied' | 'unavailable'
 
+function Refusal({ refusal }: { refusal: ApprovalRefusal }) {
+  return (
+    <div role="alert" className="space-y-1 text-sm">
+      <p>{refusal.text}</p>
+      {refusal.link && (
+        <a className="underline" href={refusal.link.href}>
+          {refusal.link.label}
+        </a>
+      )}
+    </div>
+  )
+}
+
+/** What arbora says now about approving this request, before anything is sent. */
+function useAnswers(approvalId: string): DecideAnswers | null {
+  const [answers, setAnswers] = useState<DecideAnswers | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    decideAnswers(approvalId, controller.signal).then(setAnswers, () => {
+      // Without the answer both buttons stay; the decision itself says why not.
+      setAnswers(null)
+    })
+    return () => {
+      controller.abort()
+    }
+  }, [approvalId])
+  return answers
+}
+
+function ApprovalFacts({ item }: { item: ApprovalItem }) {
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="font-medium break-words">{item.op ?? item.call?.name ?? 'Unnamed operation'}</p>
+      <p className="text-sm text-muted-foreground break-all">Asked by {item.asked_by.id}</p>
+      <p className="text-sm break-words">{item.why_asked}</p>
+      {item.approvers_needed > 1 && (
+        <p className="text-sm text-muted-foreground">Needs {item.approvers_needed} people</p>
+      )}
+      {item.expires_at_ms && (
+        <p className="text-sm text-muted-foreground">Open until {new Date(item.expires_at_ms).toLocaleString()}</p>
+      )}
+      <p className="font-mono text-xs text-muted-foreground break-all">{item.approval_id}</p>
+    </div>
+  )
+}
+
 function ApprovalRow({ item, onDecided }: { item: ApprovalItem; onDecided: () => void }) {
   const [busy, setBusy] = useState(false)
   const [refusal, setRefusal] = useState<ApprovalRefusal | null>(null)
-  const [code, setCode] = useState('')
+  const [reason, setReason] = useState('')
+  const answers = useAnswers(item.approval_id)
+  const approve = answers?.approve
+  const foreseen =
+    approve && !approve.allowed
+      ? refusalOf(item.approval_id, { ...approve, code: approve.code ?? 'POLICY_DENIED' })
+      : null
+  const shown = refusal ?? foreseen
 
-  const decide = async (decision: Decision, secondFactor?: string) => {
+  const decide = async (decision: Decision) => {
     setBusy(true)
-    setCode('')
     try {
-      await api.grantFleetApproval(item.id, decision, secondFactor)
+      await decideApproval(item, decision, reason.trim())
       setRefusal(null)
-      toast.success(decision === 'approved' ? 'Approved' : 'Denied')
+      toast.success(decision === 'approved' ? 'Approved' : 'Refused')
       onDecided()
     } catch (error) {
-      setRefusal(approvalRefusal(error))
+      setRefusal(approvalRefusal(item.approval_id, error))
     } finally {
       setBusy(false)
     }
   }
-  const sendCode = (event: SyntheticEvent) => {
-    event.preventDefault()
-    void decide('approved', normalizedCode(code))
-  }
-  const inputId = `second-factor-${item.id}`
+  const blocked = busy || !reason.trim()
+  const inputId = `reason-${item.approval_id}`
   return (
     <li className="space-y-3 rounded-md border px-3 py-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <p className="font-medium break-words">{item.operation}</p>
-          {item.proposer && <p className="text-sm text-muted-foreground break-all">Asked by {item.proposer}</p>}
-          {item.expiresAt && (
-            <p className="text-sm text-muted-foreground">Open until {item.expiresAt.toLocaleString()}</p>
-          )}
-          <p className="font-mono text-xs text-muted-foreground break-all">{item.id}</p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={busy}
-            onClick={() => {
-              void decide('approved')
-            }}
-          >
-            Approve
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => {
-              void decide('denied')
-            }}
-          >
-            Deny
-          </Button>
-        </div>
-      </div>
-      {item.details && (
+      <ApprovalFacts item={item} />
+      {item.call && (
         <details className="text-sm">
           <summary className="cursor-pointer">What will run</summary>
           <pre className="mt-2 max-h-64 overflow-auto rounded bg-muted p-2 text-xs whitespace-pre-wrap break-words">
-            {item.details}
+            {JSON.stringify(item.call, null, 2)}
           </pre>
         </details>
       )}
-      {refusal && (
-        <div role="alert" className="space-y-2 text-sm">
-          <p>{refusal.text}</p>
-          {refusal.command && <code className="block text-xs break-all">{refusal.command}</code>}
-        </div>
-      )}
-      {refusal?.asksForCode && (
-        <form onSubmit={sendCode} className="flex flex-wrap items-end gap-2">
-          <label htmlFor={inputId} className="text-sm">
-            Code from your authenticator, or a recovery code
-          </label>
-          <Input
-            id={inputId}
-            className="w-52"
-            autoComplete="one-time-code"
-            autoCapitalize="characters"
-            spellCheck={false}
-            maxLength={32}
-            value={code}
-            onChange={(event) => {
-              setCode(event.target.value)
-            }}
-          />
-          <Button type="submit" size="sm" disabled={busy || !normalizedCode(code)}>
-            Approve with this code
-          </Button>
-        </form>
-      )}
+      <div className="flex flex-wrap items-end gap-2">
+        <label htmlFor={inputId} className="text-sm">
+          Reason
+        </label>
+        <Input
+          id={inputId}
+          className="min-w-52 flex-1"
+          maxLength={500}
+          value={reason}
+          onChange={(event) => {
+            setReason(event.target.value)
+          }}
+        />
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={blocked || approve?.allowed === false}
+          onClick={() => {
+            void decide('approved')
+          }}
+        >
+          Approve
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={blocked || answers?.deny.allowed === false}
+          onClick={() => {
+            void decide('denied')
+          }}
+        >
+          Refuse
+        </Button>
+      </div>
+      {shown && <Refusal refusal={shown} />}
     </li>
   )
 }
 
-export default function ApprovalsView() {
+function useApprovalQueue() {
   const [items, setItems] = useState<ApprovalItem[]>([])
   const [status, setStatus] = useState<QueueStatus>('loading')
   const [refreshing, setRefreshing] = useState(false)
@@ -136,19 +163,22 @@ export default function ApprovalsView() {
 
   const refresh = useCallback(async () => {
     setRefreshing(true)
+    // The warning is independent of the list: it stands also when the list could not be read.
+    const bypass = readBypass().then(
+      (answer) => {
+        setWarning(bypassWarning(answer))
+      },
+      () => {
+        setWarning(null)
+      },
+    )
     try {
-      const answer = await api.getFleetApprovals()
-      setWarning(bypassWarning(answer.bypass))
-      // arbora answers an empty list with a note when it could not read the queue.
-      if (answer.note) {
-        setStatus('unavailable')
-        return
-      }
-      setItems(answer.pending.flatMap((raw) => approvalItem(raw) ?? []))
+      setItems(await listApprovals())
       setStatus('ready')
     } catch (error) {
-      setStatus(error instanceof ApiError && error.status === 403 ? 'denied' : 'unavailable')
+      setStatus(error instanceof ArboraApiError && error.status === 403 ? 'denied' : 'unavailable')
     } finally {
+      await bypass
       setRefreshing(false)
     }
   }, [])
@@ -163,6 +193,11 @@ export default function ApprovalsView() {
     }
   }, [refresh])
 
+  return { items, status, refreshing, warning, refresh }
+}
+
+export default function ApprovalsView() {
+  const { items, status, refreshing, warning, refresh } = useApprovalQueue()
   return (
     <div className="space-y-4 p-4">
       <div className="flex items-center justify-between gap-3">
@@ -191,7 +226,7 @@ export default function ApprovalsView() {
         <CardHeader>
           <CardTitle>Waiting for a decision</CardTitle>
           <CardDescription>
-            Read what will run before you approve it. For a request of your own, arbora asks for your second factor.
+            Read what will run and give a reason. For a request of your own, arbora may ask you to sign in again.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -206,7 +241,7 @@ export default function ApprovalsView() {
             <ul className="space-y-2">
               {items.map((item) => (
                 <ApprovalRow
-                  key={item.id}
+                  key={item.approval_id}
                   item={item}
                   onDecided={() => {
                     void refresh()

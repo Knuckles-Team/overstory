@@ -12,6 +12,7 @@ import { api } from '@/lib/api'
 import { readCurrentPlan } from '@/lib/current-plan'
 import { navigateWork, parseWorkState, workApi, workHref } from '@/lib/work-workspace'
 import { useConversations } from '@/lib/chat-store'
+import { workTask } from './work-task'
 import WorkWorkspace from '../WorkWorkspace'
 const state = vi.hoisted(() => ({
   tools: [] as WebMcpToolDefinition[],
@@ -42,8 +43,8 @@ vi.mock('@/lib/webmcp/provider', () => ({
 vi.mock('@/lib/work-workspace', async (original) => ({
   ...(await original<object>()),
   workApi: {
-    listTasks: vi.fn(async () => [{ id: 'task-a' }]),
-    getTask: vi.fn(async () => ({ id: 'task-a', status: { state: 'working' } })),
+    listTasks: vi.fn(async () => [(await import('./work-task')).workTask({ id: 'task-a' })]),
+    getTask: vi.fn(async () => (await import('./work-task')).workTask({ id: 'task-a' })),
     listRuns: vi.fn(async () => ({
       ok: true,
       unavailable: false,
@@ -110,7 +111,7 @@ describe('retained Work composition', () => {
     })
     expect(await screen.findByText('Current conversation selected')).toBeInTheDocument()
     fireEvent.click(await screen.findByRole('link', { name: 'task-a' }))
-    await screen.findByText('Status: working')
+    await screen.findByText('Status: Active')
     fireEvent.click(await screen.findByRole('link', { name: 'Recorded trace' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Recorded span · span' }))
     expect(await screen.findByText('Not reported')).toBeInTheDocument()
@@ -130,15 +131,17 @@ describe('retained Work composition', () => {
     expect(screen.getByLabelText('Selected evidence')).toHaveTextContent('task-a')
   })
   it('reads only the selected task run metadata, never its independent trace URL or reference', async () => {
-    vi.mocked(workApi.getTask).mockResolvedValueOnce({
-      id: 'task-a',
-      metadata: {
-        arbora: {
-          runId: 'authoritative-run',
-          runTraceRef: 'trace-not-a-run',
+    vi.mocked(workApi.getTask).mockResolvedValueOnce(
+      workTask({
+        id: 'task-a',
+        metadata: {
+          arbora: {
+            runId: 'authoritative-run',
+            runTraceRef: 'trace-not-a-run',
+          },
         },
-      },
-    })
+      }),
+    )
     window.history.replaceState({}, '', '/workspace/work?task=task-a&run=trace-a')
     mount()
     await screen.findByText('Current plan is not available for this run.')
@@ -149,10 +152,10 @@ describe('retained Work composition', () => {
     expect(readCurrentPlan).toHaveBeenCalledTimes(1)
   })
   it('retires the previous task plan request when selecting another task', async () => {
-    vi.mocked(workApi.listTasks).mockResolvedValueOnce([{ id: 'task-a' }, { id: 'task-b' }])
+    vi.mocked(workApi.listTasks).mockResolvedValueOnce([workTask({ id: 'task-a' }), workTask({ id: 'task-b' })])
     vi.mocked(workApi.getTask)
-      .mockResolvedValueOnce({ id: 'task-a', metadata: { arbora: { runId: 'run-a' } } })
-      .mockResolvedValueOnce({ id: 'task-b', metadata: { arbora: { runId: 'run-b' } } })
+      .mockResolvedValueOnce(workTask({ id: 'task-a', metadata: { arbora: { runId: 'run-a' } } }))
+      .mockResolvedValueOnce(workTask({ id: 'task-b', metadata: { arbora: { runId: 'run-b' } } }))
     let resolve!: (value: Awaited<ReturnType<typeof readCurrentPlan>>) => void
     vi.mocked(readCurrentPlan).mockReturnValueOnce(
       new Promise((done) => {
@@ -189,19 +192,21 @@ describe('retained Work composition', () => {
     expect(readCurrentPlan).not.toHaveBeenCalled()
   })
   it('inspects only returned task output and keeps the conversation while refreshing', async () => {
-    vi.mocked(workApi.getTask).mockResolvedValueOnce({
-      id: 'task-a',
-      status: { state: 'completed' },
-      contextId: 'opaque-task-context',
-      metadata: { arbora: { runId: 'opaque-run', runTraceRef: 'urn:trace:unresolved' } },
-      artifacts: [
-        {
-          artifactId: 'reply-a',
-          name: 'Recorded output',
-          parts: [{ kind: 'text', text: '<script>untrusted output</script>' }],
-        },
-      ],
-    })
+    vi.mocked(workApi.getTask).mockResolvedValueOnce(
+      workTask({
+        id: 'task-a',
+        status: { state: 'done' },
+        contextId: 'opaque-task-context',
+        metadata: { arbora: { runId: 'opaque-run', runTraceRef: 'urn:trace:unresolved' } },
+        artifacts: [
+          {
+            artifactId: 'reply-a',
+            name: 'Recorded output',
+            parts: [{ kind: 'text', text: '<script>untrusted output</script>' }],
+          },
+        ],
+      }),
+    )
     window.history.replaceState({}, '', '/workspace/work?conversation=conversation-a&task=task-a')
     mount()
     await screen.findByText('<script>untrusted output</script>')
@@ -217,12 +222,12 @@ describe('retained Work composition', () => {
   it.each(['success', 'refusal', 'navigation'] as const)(
     'withdraws selected-task evidence during a deferred refresh: %s',
     async (outcome) => {
-      const recorded = {
+      const recorded = workTask({
         id: 'task-a',
-        status: { state: 'working' },
+        status: { state: 'active' },
         contextId: 'old-context',
         artifacts: [{ artifactId: 'reply-a', parts: [{ kind: 'text', text: 'Old recorded output' }] }],
-      }
+      })
       vi.mocked(workApi.getTask).mockResolvedValueOnce(recorded)
       window.history.replaceState({}, '', '/workspace/work?conversation=conversation-a&task=task-a')
       mount()
@@ -242,11 +247,11 @@ describe('retained Work composition', () => {
       expect(refresh).toHaveFocus()
       expect(screen.queryByText('Old recorded output')).not.toBeInTheDocument()
       expect(screen.queryByText('old-context')).not.toBeInTheDocument()
-      expect(screen.queryByText('Status: working')).not.toBeInTheDocument()
+      expect(screen.queryByText('Status: Active')).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Cancel task…' })).toBeDisabled()
       expect(parseWorkState(window.location.href).conversation).toBe('conversation-a')
       if (outcome === 'navigation') {
-        vi.mocked(workApi.getTask).mockResolvedValueOnce({ id: 'task-b', status: { state: 'completed' } })
+        vi.mocked(workApi.getTask).mockResolvedValueOnce(workTask({ id: 'task-b', status: { state: 'done' } }))
         await act(async () => {
           navigateWork({ conversation: 'conversation-a', task: 'task-b', run: null, node: null }, 'user')
         })
@@ -254,13 +259,13 @@ describe('retained Work composition', () => {
       }
       await act(async () => {
         if (outcome === 'refusal') reject(new ApiError(403, 'Denied'))
-        else resolve({ ...recorded, contextId: 'renewed-context', artifacts: [] })
+        else resolve(workTask({ ...recorded, contextId: 'renewed-context', artifacts: [] }))
       })
       if (outcome === 'success') {
         await screen.findByText('renewed-context')
         expect(screen.getByRole('button', { name: 'Refresh task' })).toBe(refresh)
         expect(refresh).toHaveFocus()
-        expect(screen.getByText('Status: working')).toBeInTheDocument()
+        expect(screen.getByText('Status: Active')).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Cancel task…' })).toBeEnabled()
       } else if (outcome === 'refusal') {
         await screen.findByText(/Task detail could not be loaded/)
@@ -379,7 +384,7 @@ describe('retained Work composition', () => {
         { signal: new AbortController().signal },
       )
     })
-    await screen.findByText('Status: working')
+    await screen.findByText('Status: Active')
     await expect(
       state.tools[0].execute(
         { conversation: null, task: 'unknown', run: null, node: null },
@@ -388,7 +393,7 @@ describe('retained Work composition', () => {
     ).rejects.toThrow('outside')
   })
   it('rejects returned task and trace identities that differ from the requested selection', async () => {
-    vi.mocked(workApi.getTask).mockResolvedValueOnce({ id: 'wrong-task' })
+    vi.mocked(workApi.getTask).mockResolvedValueOnce(workTask({ id: 'wrong-task' }))
     vi.mocked(workApi.getRun).mockResolvedValueOnce({
       ok: true,
       unavailable: false,
@@ -404,7 +409,7 @@ describe('retained Work composition', () => {
 
   it('acknowledges maximal multibyte selection without failing after committed navigation', async () => {
     const large = '界'.repeat(256)
-    vi.mocked(workApi.getTask).mockResolvedValueOnce({ id: large })
+    vi.mocked(workApi.getTask).mockResolvedValueOnce(workTask({ id: large }))
     vi.mocked(workApi.getRun).mockResolvedValueOnce({
       ok: true,
       unavailable: false,
@@ -503,7 +508,7 @@ it('keeps inspection secondary by default and opens real task deep links', async
     window.history.pushState({}, '', '/workspace/work?task=task-a')
     window.dispatchEvent(new Event('history-state-changed'))
   })
-  expect(await screen.findByText('Status: working')).toBeVisible()
+  expect(await screen.findByText('Status: Active')).toBeVisible()
   expect(screen.getByText('Tasks and conversations').closest('details')).toHaveAttribute('open')
   expect(
     screen.getByText('Up to 50 tasks you can access. They are not automatically linked to this conversation.'),

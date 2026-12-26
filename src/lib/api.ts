@@ -886,16 +886,6 @@ class ApiClient {
   saveOntologyObjectView = (type: string, layout: unknown) =>
     this.post<Record<string, unknown>>(`/api/enhanced/ontology/object-view/${encodeURIComponent(type)}`, layout)
 
-  // The approval queue.
-  getFleetApprovals = () => this.getValidated('/api/fleet/approvals', fleetApprovalsSchema)
-  /** `code` goes only into the request body: never a URL, storage or a message. */
-  grantFleetApproval = (jobId: string, decision: 'approved' | 'denied', code?: string) =>
-    this.post<unknown>('/api/fleet/approvals/grant', {
-      job_id: jobId,
-      decision,
-      ...(code ? { second_factor_code: code } : {}),
-    })
-
   // Usage / cost / observability (CONCEPT:ECO-4.41) — assimilated agentsview.
   // One surface over both ingested agent logs and our own runtime telemetry.
   private obs<T>(path: string, filters?: UsageFilters): Promise<T> {
@@ -1087,13 +1077,6 @@ const workflowCapabilitiesSchema: z.ZodType<WorkflowCapabilities> = z.object({
 // unguarded `.domains`; also crashes on the well-formed fixture via a test-shim gap, see
 // the register item — validating here means an unexpected shape throws inside the
 // existing `.catch(() => null)` at the call site instead of becoming a bad `health`.)
-const fleetApprovalsSchema = z.object({
-  pending: looseArray(z.unknown()),
-  note: z.string().optional(),
-  /** Sent only while the caller's own requests run without a decision. */
-  bypass: z.object({ active: z.boolean(), since_ms: z.number().nullish(), until_ms: z.number().nullish() }).optional(),
-})
-
 // Ontology actions (feeds ObjectExplorerView's bulk-action menu — D-WUI-10 territory)
 const ontologyActionSchema = z.object({
   name: z.string(),

@@ -36,8 +36,18 @@ export const responses = {
   '/api/chats/': { messages: [] },
   '/api/enhanced/mcp/servers/arbora/tools': { tools: [], total: 0, offset: 0, limit: 200, has_more: false },
   '/api/v1/ops/agents.tasks.list': operation({
-    tasks: [{ id: 'synthetic-research', status: { state: 'completed' } }],
-    nextCursor: null,
+    items: [
+      {
+        task_id: 'synthetic-research',
+        agent_id: 'synthetic-agent',
+        state: 'done',
+        step: 1,
+        updated_at_ms: 1_768_478_400_000,
+        error_code: null,
+        run_id: 'synthetic-research',
+      },
+    ],
+    next_cursor: null,
   }),
   '/api/graph/traces': { result: [{ id: 'synthetic-trace', name: 'Synthetic project task', status: 'completed' }] },
   '/api/enhanced/ontology/object-set/search': {

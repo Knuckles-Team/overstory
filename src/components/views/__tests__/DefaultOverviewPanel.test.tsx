@@ -6,7 +6,7 @@ import DefaultOverviewPanel from '@/components/views/DefaultOverviewPanel'
 function modelsEnvelope(models: unknown[]) {
   return {
     ok: true,
-    result: { value: { kind: 'chat', models } },
+    result: { value: { models, next_cursor: null } },
     meta: { registry_digest: 'digest', api_version: 'v1' },
   }
 }
@@ -50,7 +50,12 @@ describe('DefaultOverviewPanel', () => {
       '/api/enhanced/prompts': { body: [{ name: 'a' }, { name: 'b' }, { name: 'c' }] },
       '/api/v1/ops/fleet.servers': { body: served({ servers: [], total: 5 }) },
       '/auth/session': { body: { authenticated: true, csrf_token: 'csrf-test' } },
-      '/api/v1/ops/models.list': { body: modelsEnvelope([{ id: 'gpt' }, { id: 'claude' }]) },
+      '/api/v1/ops/models.list': {
+        body: modelsEnvelope([
+          { id: 'gpt', display_name: 'GPT', provider: 'p' },
+          { id: 'claude', display_name: 'Claude', provider: 'p' },
+        ]),
+      },
       '/api/v1/ops/graph.stats.read': {
         body: served({ node_count: 43579, by_source: [{ source: 'records', node_count: 43579 }] }),
       },

@@ -240,22 +240,6 @@
     "evidence": "source"
   },
   {
-    "id": "control:control-plane.sessions.reload",
-    "kind": "control",
-    "parent": "route:control-plane.sessions",
-    "component": "@/components/views/SessionsView",
-    "role": "user",
-    "manual": "button \"Reload\"",
-    "webmcp": {
-      "status": "not-registered",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "ui-local",
-    "spec_id": "OVERSTORY-APPS-R047",
-    "evidence": "source"
-  },
-  {
     "id": "route:control-plane.fleet",
     "kind": "route",
     "parent": "section:control-plane",
@@ -717,6 +701,22 @@
     "operation": null,
     "disposition": "ui-local",
     "spec_id": "OVERSTORY-APPS-R047",
+    "evidence": "source"
+  },
+  {
+    "id": "route:console.approve",
+    "kind": "detail",
+    "parent": "section:control-plane",
+    "component": "@/components/views/ConsoleApproveView",
+    "role": "reader",
+    "manual": "Open /console/approve/:approvalId",
+    "webmcp": {
+      "status": "navigation",
+      "action": "overstory.navigate"
+    },
+    "operation": null,
+    "disposition": "ui-local",
+    "spec_id": "OVERSTORY-APPS-R049.1",
     "evidence": "source"
   },
   {
@@ -5190,54 +5190,6 @@
     "component": "src/lib/chat-store.ts",
     "role": null,
     "manual": "Browser request GET /api/chats/{chat_id}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:POST /api/chats",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/chat-store.ts",
-    "role": null,
-    "manual": "Browser request POST /api/chats",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:PUT /api/chats/{chat_id}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/chat-store.ts",
-    "role": null,
-    "manual": "Browser request PUT /api/chats/{chat_id}",
-    "webmcp": {
-      "status": "not-applicable",
-      "action": null
-    },
-    "operation": null,
-    "disposition": "retire",
-    "spec_id": "OVERSTORY-API-R003.1",
-    "evidence": "unavailable"
-  },
-  {
-    "id": "backend:DELETE /api/chats/{chat_id}",
-    "kind": "backend-route",
-    "parent": null,
-    "component": "src/lib/chat-store.ts",
-    "role": null,
-    "manual": "Browser request DELETE /api/chats/{chat_id}",
     "webmcp": {
       "status": "not-applicable",
       "action": null

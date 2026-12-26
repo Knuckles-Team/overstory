@@ -104,10 +104,43 @@ const RunDetailSchema = z.object({
 export type WorkRun = z.infer<typeof TraceRowSchema>
 export type WorkRunDetail = z.infer<typeof RunDetailSchema>['result']
 /** Existing read-only trace surface. No invented conversation-to-run association. */
-const AgentTaskSchema = z.object({ id, status: z.object({ state: z.string() }).optional() }).loose()
+export const TASK_STATES = ['queued', 'pending_approval', 'active', 'done', 'failed'] as const
+const TASK_STATE_LABELS: Record<string, string> = {
+  queued: 'Queued',
+  pending_approval: 'Waiting for approval',
+  active: 'Active',
+  done: 'Done',
+  failed: 'Failed',
+}
+/** The state as a person reads it; a failed task names arbora's error code. */
+export function taskStateLabel(status?: { state?: string; errorCode?: string | null }): string {
+  const label = TASK_STATE_LABELS[status?.state ?? ''] ?? 'Not reported'
+  return status?.errorCode ? `${label} (${status.errorCode})` : label
+}
+/** arbora's TaskRecord, the one answer of the task list, read and cancel; a new field is not an error. */
+const TaskRecordSchema = z
+  .object({
+    task_id: id,
+    agent_id: z.string().nullable(),
+    state: z.enum(TASK_STATES),
+    step: z.number().int().nonnegative(),
+    updated_at_ms: z.number().int().nonnegative().nullable(),
+    error_code: z.string().nullable(),
+    run_id: z.string().nullish(),
+  })
+  .transform((record) => ({
+    id: record.task_id,
+    status: { state: record.state, errorCode: record.error_code },
+    agentId: record.agent_id,
+    step: record.step,
+    updatedAtMs: record.updated_at_ms,
+    // Set before the run starts and often equal to the task id: `state` says whether it runs.
+    ...(record.run_id ? { metadata: { arbora: { runId: record.run_id } } } : {}),
+  }))
 const TaskPageSchema = z
-  .object({ tasks: z.array(AgentTaskSchema).max(100), nextCursor: z.string().min(1).max(1024).nullable() })
+  .object({ items: z.array(TaskRecordSchema).max(100), next_cursor: z.string().min(1).max(1024).nullable() })
   .strict()
+  .transform((page) => ({ tasks: page.items, nextCursor: page.next_cursor }))
 /** Keep the provider cursor opaque; no inferred task/run identities or legacy fallback. */
 async function listTaskPage(signal?: AbortSignal, cursor?: string) {
   const params = z
@@ -128,7 +161,7 @@ export const workApi = {
   listTasks: async (signal?: AbortSignal) => (await listTaskPage(signal)).tasks,
   getTask: async (taskId: string, signal?: AbortSignal) => {
     const task_id = id.max(80).parse(taskId)
-    const result = await invoke('agents.tasks.get', { task_id }, z.object({ value: AgentTaskSchema }).strict(), {
+    const result = await invoke('agents.tasks.get', { task_id }, z.object({ value: TaskRecordSchema }).strict(), {
       signal,
     })
     if (result.value.id !== task_id) throw new Error('Served task identity does not match this read')

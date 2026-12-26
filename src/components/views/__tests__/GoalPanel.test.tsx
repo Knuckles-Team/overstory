@@ -1,3 +1,4 @@
+import { fleetStatusAnswer } from '@/__tests__/arbora-answers/fleet-status'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -26,7 +27,7 @@ const SESSIONS = {
   ],
   partial: false,
 }
-const FLEETS = { value: { children: { 'fleet-a': {} } } }
+const FLEETS = fleetStatusAnswer({ 'fleet-a': {} })
 
 let calls: string[]
 

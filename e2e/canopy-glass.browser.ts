@@ -2,7 +2,8 @@
 // spec: OVERSTORY-DESIGN-R004.1.1
 // spec: OVERSTORY-DESIGN-R005.2
 // spec: OVERSTORY-APPS-R049.2.1
-import { expect, test, type Page, type Locator } from '@playwright/test'
+import { type Page, type Locator } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 import { writeFile } from 'node:fs/promises'
 import { baseURL, fixedTime, responses } from './fixtures/documentation-screenshots.mjs'
 
@@ -32,7 +33,13 @@ const records = names.map((title, index) => ({
 }))
 
 // This suite qualifies the opt-in Canopy photo theme; the fresh-default test passes null.
-async function prepare(page: Page, theme: string, securityWarning = false, selected = true, scene: string | null = 'canopy') {
+async function prepare(
+  page: Page,
+  theme: string,
+  securityWarning = false,
+  selected = true,
+  scene: string | null = 'canopy',
+) {
   const failures: string[] = []
   page.on('pageerror', (error) => failures.push(error.message))
   await page.route('**/*', (route) => {

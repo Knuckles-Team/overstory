@@ -56,3 +56,5 @@
 - [ ] T047 [US1] OVERSTORY-API-R012.14 Pages without an operation are not in the navigation. Size: S, 1 PR, 2 hours. Depends: OVERSTORY-API-R012.12.
 - [x] T048 [US1] OVERSTORY-API-R012.15 The SQL catalog pages read through `query.sql`. Size: S, 1 PR, 4 hours. Depends: OVERSTORY-API-R012.13.
 - [x] T049 [US1] OVERSTORY-API-R012.16 A question in plain language goes to the engine's planner. Size: S, 1 PR, 3 hours. Depends: OVERSTORY-API-R012.13.
+- [ ] T041 [US1] OVERSTORY-API-R011.6 Say why a chat message got no answer. Size: S, 1 PR, 2 hours.
+- [ ] T042 [US1] OVERSTORY-API-R011.7 Ask before arbora changes something. Size: M, 1 PR, 5 hours.

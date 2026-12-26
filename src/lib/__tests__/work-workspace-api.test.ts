@@ -1,26 +1,57 @@
 // spec: OVERSTORY-APPS-R049.1.3
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api-validation'
+import { currentPlanRunId } from '../current-plan'
 import { workApi, retryWorkTaskRead } from '../work-workspace'
 afterEach(() => vi.unstubAllGlobals())
+const taskRecord = (task_id: string) => ({
+  task_id,
+  agent_id: null,
+  state: 'active',
+  step: 0,
+  updated_at_ms: null,
+  error_code: null,
+})
 describe('Work existing contract adapters', () => {
   const meta = { registry_digest: 'installed-contract', api_version: 'v1' }
   const envelope = (value: unknown) => Response.json({ ok: true, result: { value }, meta })
+  it('binds the plan and the graph to the run id of the record and to nothing else', async () => {
+    const read = async (value: unknown) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(session()).mockResolvedValueOnce(envelope(value)),
+      )
+      return currentPlanRunId(await workApi.getTask('task-a'))
+    }
+    expect(await read({ ...taskRecord('task-a'), run_id: 'run-a' })).toBe('run-a')
+    expect(await read({ ...taskRecord('task-a'), run_id: null })).toBeNull()
+    expect(await read(taskRecord('task-a'))).toBeNull()
+  })
   const session = () => Response.json({ authenticated: true, csrf_token: 'disposable-csrf' })
   it('reads canonical envelopes and preserves distinct task/context/run identities', async () => {
+    // The answer of a running arbora, except for the shortened digits of the id.
+    const record = {
+      task_id: 'work-item:' + 'a'.repeat(64),
+      agent_id: null,
+      state: 'active',
+      step: 0,
+      updated_at_ms: 1797950544576,
+      error_code: null,
+    }
     const task = {
-      id: 'work-item:' + 'a'.repeat(64),
-      contextId: 'a2a-context-' + 'b'.repeat(64),
-      status: { state: 'working' },
-      metadata: { arbora: { runId: 'distinct-run' } },
+      id: record.task_id,
+      agentId: null,
+      status: { state: 'active', errorCode: null },
+      step: 0,
+      updatedAtMs: 1797950544576,
     }
     const signal = new AbortController().signal
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(session())
-      .mockResolvedValueOnce(envelope({ tasks: [task], nextCursor: 'opaque-next' }))
+      .mockResolvedValueOnce(envelope({ items: [record], next_cursor: 'opaque-next' }))
       .mockResolvedValueOnce(session())
-      .mockResolvedValueOnce(envelope(task))
+      .mockResolvedValueOnce(envelope(record))
     vi.stubGlobal('fetch', fetch)
     expect(await workApi.listTaskPage(signal, 'opaque-before')).toEqual({ tasks: [task], nextCursor: 'opaque-next' })
     expect(await workApi.getTask(task.id, signal)).toEqual(task)
@@ -44,17 +75,19 @@ describe('Work existing contract adapters', () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(session())
-      .mockResolvedValueOnce(envelope({ tasks: [{ id: 'task-a' }], nextCursor: 'more' }))
+      .mockResolvedValueOnce(envelope({ items: [taskRecord('task-a')], next_cursor: 'more' }))
     vi.stubGlobal('fetch', fetch)
-    expect(await workApi.listTasks()).toEqual([{ id: 'task-a' }])
+    expect(await workApi.listTasks()).toMatchObject([{ id: 'task-a' }])
     expect(fetch).toHaveBeenCalledTimes(2)
     expect(JSON.parse(String(fetch.mock.calls[1][1]?.body))).toEqual({ limit: 50 })
   })
   it.each([
     { sessions: [] },
-    { tasks: [] },
-    { tasks: [], nextCursor: 12 },
-    { tasks: [{ status: {} }], nextCursor: null },
+    { tasks: [], nextCursor: null },
+    { items: [] },
+    { items: [], next_cursor: 12 },
+    { items: [{ id: 'task-a', status: { state: 'working' } }], next_cursor: null },
+    { items: [{ ...taskRecord('task-a'), state: 'working' }], next_cursor: null },
   ])('rejects malformed pages without legacy fallback: %j', async (value) => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
@@ -68,7 +101,7 @@ describe('Work existing contract adapters', () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(session())
-      .mockResolvedValueOnce(envelope({ id: 'other-task' }))
+      .mockResolvedValueOnce(envelope(taskRecord('other-task')))
     vi.stubGlobal('fetch', fetch)
     await expect(workApi.getTask('task-a')).rejects.toThrow('identity')
     expect(fetch).toHaveBeenCalledTimes(2)

@@ -318,12 +318,24 @@ export function SignInPanel({ identity }: { identity: Identity }) {
       </Shell>
     )
   }
+  if (raw?.mode === 'none') {
+    return (
+      <Shell
+        title="Open this page again"
+        description="This installation has no sign-in. Its page opens from the terminal."
+      >
+        <Message text={raw.refusal?.message ?? null} />
+        <Button onClick={reloadHome}>Reload</Button>
+      </Shell>
+    )
+  }
   if (raw?.setup_required) return <SetupNotice />
   if (raw?.second_factor_required) return <SecondFactorForm />
   if (raw?.mode === undefined) {
     // A standalone WebUI's single-client OIDC boundary owns a redirect login.
     return (
       <Shell title="Sign in" description="Sign in with your organisation's identity provider.">
+        <Message text={raw?.refusal?.message ?? null} />
         <Button asChild className="w-full">
           <a href="/auth/login">Sign in</a>
         </Button>

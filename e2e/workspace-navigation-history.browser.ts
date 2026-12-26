@@ -1,5 +1,6 @@
 // spec: OVERSTORY-APPS-R046.2.2
-import { expect, test, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 
 // Synthetic responses. They prove browser history and focus, never served authority.
 async function serveFleet(page: Page) {

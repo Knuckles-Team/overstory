@@ -18,3 +18,16 @@ export async function listModels(kind: ModelKind, signal?: AbortSignal): Promise
   const result = await invoke('models.list', { kind }, modelsResultSchema, { signal })
   return result.value.models
 }
+
+const profilesResultSchema = z.object({
+  value: z.looseObject({
+    models: z.array(z.looseObject({ id: z.string(), display_name: z.string(), provider: z.string() })),
+  }),
+})
+
+export type ModelProfile = z.infer<typeof profilesResultSchema>['value']['models'][number]
+
+/** The model profiles the caller may prefer; arbora tells no chat from embedding here. */
+export async function listModelProfiles(signal?: AbortSignal): Promise<ModelProfile[]> {
+  return (await invoke('models.list', {}, profilesResultSchema, { signal })).value.models
+}

@@ -2,7 +2,8 @@
 // spec: OVERSTORY-DESIGN-R004.2.1, OVERSTORY-DESIGN-R004.2, OVERSTORY-APPS-R049.2
 // Partial parent evidence only; retained acceptance children keep both parent rollups open.
 // Rendered synthetic app evidence only, not native WebMCP or live provider acceptance.
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { type Locator, type Page } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 import { writeFile } from 'node:fs/promises'
 import { baseURL, responses } from './fixtures/documentation-screenshots.mjs'
 

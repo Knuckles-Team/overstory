@@ -2,7 +2,8 @@
 // Also binds OVERSTORY-DESIGN-R002.3 (contrast, glass, control edges), R003.1 (click counts), R005.6 (stillness)
 // and R010.1 (budgets). Each test carries its own row in a `// spec:` comment.
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 import { scanTextContrast } from './support/contrast-scan'
 import { idleFrameP95, observeLoad, readLoad } from './support/perf-measure'
 import { responses } from './fixtures/documentation-screenshots.mjs'

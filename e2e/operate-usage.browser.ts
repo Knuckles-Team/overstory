@@ -1,5 +1,6 @@
 // spec: OVERSTORY-APPS-R049.2.1
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { type Locator, type Page } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 
 // Browser qualification for OVERSTORY-APPS-R049.1.16; not a local verification receipt.
 // Synthetic source qualification only, not installed analytics producers.

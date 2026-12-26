@@ -20,6 +20,7 @@ import {
   parseWorkState,
   workApi,
   retryWorkTaskRead,
+  taskStateLabel,
   workHref,
   WorkStateSchema,
   type WorkState,
@@ -282,7 +283,7 @@ function AuthorizedWork({
                       }}
                     >
                       {entry.id}
-                      {entry.status?.state && ` · ${entry.status.state}`}
+                      {` · ${taskStateLabel(entry.status)}`}
                     </a>
                   </li>
                 ))}
@@ -309,10 +310,10 @@ function AuthorizedWork({
                 {taskData && !task.isError && (
                   <>
                     <h3 className="break-all font-medium">Task {taskData.id}</h3>
-                    {!task.isFetching && <p>Status: {taskData.status?.state ?? 'Not reported'}</p>}
+                    {!task.isFetching && <p>Status: {taskStateLabel(taskData.status)}</p>}
                     <WorkTaskControls
                       taskId={taskData.id}
-                      taskState={taskData.status?.state}
+                      taskState={taskData.status.state}
                       context={location}
                       refreshing={task.isFetching}
                       cancellation={cancellation}

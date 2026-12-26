@@ -1,4 +1,5 @@
-import { chromium, expect, test, type Locator, type Page } from '@playwright/test'
+import { chromium, type Locator, type Page } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

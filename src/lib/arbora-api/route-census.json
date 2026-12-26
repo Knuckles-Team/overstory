@@ -1033,32 +1033,5 @@
     "scope": "chat history domain; retirement is pending a generated Arbora operation; preserve chat-store callers until parity and cutover proof",
     "effect_class": "read",
     "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "POST /api/chats",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/lib/chat-store.ts",
-    "scope": "chat history domain; retirement is pending a generated Arbora operation; preserve chat-store callers until parity and cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "PUT /api/chats/{chat_id}",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/lib/chat-store.ts",
-    "scope": "chat history domain; retirement is pending a generated Arbora operation; preserve chat-store callers until parity and cutover proof",
-    "effect_class": "write",
-    "migration_state": "pending-arbora-operation"
-  },
-  {
-    "route": "DELETE /api/chats/{chat_id}",
-    "disposition": "retire",
-    "owning_operation": null,
-    "caller": "src/lib/chat-store.ts",
-    "scope": "chat history domain; retirement is pending a generated Arbora operation; preserve chat-store callers until parity and cutover proof",
-    "effect_class": "delete",
-    "migration_state": "pending-arbora-operation"
   }
 ]

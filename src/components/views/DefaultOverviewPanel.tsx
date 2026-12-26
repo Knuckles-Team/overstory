@@ -15,7 +15,7 @@ import { apiGet } from '@/lib/gateway'
 import { looseArray } from '@/lib/api-validation'
 import { readDoctor } from '@/lib/arbora-api/doctor'
 import { invoke } from '@/lib/arbora-api/invoke'
-import { listModels } from '@/lib/arbora-api/models'
+import { listModelProfiles } from '@/lib/arbora-api/models'
 import { z } from 'zod'
 
 /* ── Schemas (loose — count-only consumers tolerate extra/missing fields) ── */
@@ -94,7 +94,7 @@ async function readTile(read: () => Promise<{ value: string; detail: string | nu
 }
 
 async function readModels() {
-  return { value: String((await listModels('chat')).length), detail: 'configured chat models' }
+  return { value: String((await listModelProfiles()).length), detail: 'configured chat models' }
 }
 
 async function readGraph() {

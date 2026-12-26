@@ -2,7 +2,7 @@
 // spec: OVERSTORY-DESIGN-R002.1
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 import { useSyntheticWorkspace } from './fixtures/synthetic-workspace'
 
 /**

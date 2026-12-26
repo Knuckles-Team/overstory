@@ -38,6 +38,9 @@
  * host, and the app gets exactly the tools the host named.
  */
 
+import { askPerson, canAsk } from '@/lib/arbora-api/confirm'
+import { PLAN_REF } from '@/lib/arbora-api/identity'
+
 /** Backend route that proxies one MCP `tools/call` through the governed seam. */
 export const MCP_TOOL_CALL_ROUTE = '/api/enhanced/mcp/tools/call'
 
@@ -107,6 +110,8 @@ export interface McpRequestOptions {
   signal?: AbortSignal
   /** Optional per-request deadline, bounded to the BFF's supported ceiling. */
   timeoutMs?: number
+  /** The plan of an earlier identical call, after the person approved it. */
+  planRef?: string
 }
 
 /** The `ui://` resource an MCP App renders, as returned by the backend. */
@@ -419,11 +424,24 @@ function toolCallBody(
     arguments: args,
   }
   if (options.timeoutMs !== undefined) body.timeout_ms = boundedTimeoutMs(options.timeoutMs)
+  if (options.planRef !== undefined) body.plan_ref = options.planRef
   return body
+}
+
+/** Arbora ran nothing and holds the call until the person approves its plan. */
+export class McpApprovalNeeded extends McpClientError {
+  readonly planRef: string
+
+  constructor(planRef: string) {
+    super('This tool needs your approval in the page')
+    this.planRef = planRef
+  }
 }
 
 function toolCallError(payload: unknown, name: string): McpClientError | null {
   if (!payload || typeof payload !== 'object' || (payload as { isError?: unknown }).isError !== true) return null
+  const planRef = (payload as { plan_ref?: unknown }).plan_ref
+  if (typeof planRef === 'string' && PLAN_REF.test(planRef)) return new McpApprovalNeeded(planRef)
   const text = (payload as { error?: unknown }).error
   return new McpClientError(sanitizeMcpErrorDetail(text) || `Tool "${name}" reported an error`)
 }
@@ -471,6 +489,29 @@ function parseMcpAppResource(uri: string, payload: unknown): McpAppResource {
  */
 export function createMcpToolCaller(
   options: McpRequestOptions = {},
-): (name: string, args: Record<string, unknown>) => Promise<unknown> {
-  return (name, args) => callMcpTool(name, args, options)
+): (name: string, args: Record<string, unknown>, waitForPerson?: () => void) => Promise<unknown> {
+  return (name, args, waitForPerson) => callWithApproval(name, args, options, waitForPerson)
+}
+
+/**
+ * One tool call of an app. When arbora holds it, the page's own dialog asks the person.
+ * The app cannot draw, answer or name that approval: it only sees the call stay open,
+ * then its result or a refusal.
+ */
+async function callWithApproval(
+  name: string,
+  args: Record<string, unknown>,
+  options: McpRequestOptions,
+  waitForPerson?: () => void,
+): Promise<unknown> {
+  try {
+    return await callMcpTool(name, args, options)
+  } catch (error) {
+    if (!(error instanceof McpApprovalNeeded) || !canAsk()) throw error
+    waitForPerson?.()
+    const params = { server: options.server ?? DEFAULT_MCP_SERVER, tool: name, arguments: args }
+    if (!(await askPerson({ op: 'fleet.call', params }, options.signal)))
+      throw new McpClientError(`You did not approve "${name}". Nothing ran.`)
+    return callMcpTool(name, args, { ...options, planRef: error.planRef })
+  }
 }

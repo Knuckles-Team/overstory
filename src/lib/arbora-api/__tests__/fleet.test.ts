@@ -1,4 +1,5 @@
 // spec: OVERSTORY-API-R012
+import { fleetStatusAnswer } from '@/__tests__/arbora-answers/fleet-status'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { listFleetServices } from '../fleet'
 
@@ -17,7 +18,7 @@ describe('Arbora fleet status', () => {
         status: 200,
         json: async () => ({
           ok: true,
-          result: { value: { children: { 'gitlab-api': {}, 'github-agent': {} }, session: null } },
+          result: fleetStatusAnswer({ 'gitlab-api': {}, 'github-agent': {} }),
           meta,
         }),
       })

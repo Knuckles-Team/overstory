@@ -77,6 +77,10 @@ from .browser_control import (
     browser_control_port_enabled,
 )
 from .browser_control_canonical import canonical_protocol_json, parse_protocol_json
+from .host import ActorContext, actor_from_claims
+from .open_connection import OpenConnection
+from .page_sessions import PageSessions
+from .people import People, PersonRefused
 from .request_origin import is_secure, loopback_host, trusted_request_origin
 
 logger = logging.getLogger(__name__)
@@ -262,7 +266,7 @@ def load_settings() -> OIDCSettings | None:
     return OIDCSettings(
         client_id=client_id,
         client_secret=client_secret,
-        issuer=issuer.rstrip('/'),
+        issuer=issuer,
         redirect_uri=redirect_uri,
         scope=scope,
         session_key=session_key,
@@ -651,8 +655,12 @@ class OIDCBrowserSessionMiddleware:
         settings: OIDCSettings,
         browser_control: Any | None = None,
         mint_graph_session: Any | None = None,
+        people: People | None = None,
+        sessions: PageSessions | None = None,
     ) -> None:
         self.app = app
+        self.sessions = sessions
+        self.people = people
         self.settings = settings
         self.browser_control = browser_control
         self.mint_graph_session = mint_graph_session
@@ -668,7 +676,7 @@ class OIDCBrowserSessionMiddleware:
             return self._discovery
         import httpx
 
-        url = f'{self.settings.issuer}/.well-known/openid-configuration'
+        url = self.settings.issuer.rstrip('/') + '/.well-known/openid-configuration'
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
                 response = await client.get(url)
@@ -912,6 +920,16 @@ class OIDCBrowserSessionMiddleware:
             return None
         return session
 
+    async def _live_session(self, scope: Any) -> dict[str, Any] | None:
+        """The current session, unless it ended at the host."""
+        session = self._current_session(scope)
+        if session is None or await self._goes_on(session):
+            return session
+        return None
+
+    async def _goes_on(self, session: dict[str, Any]) -> bool:
+        return self.sessions is None or await self.sessions.live(session)
+
     def _attended_receipt(
         self,
         scope: Any,
@@ -1041,7 +1059,7 @@ class OIDCBrowserSessionMiddleware:
             )
         origin_header = _single_header(scope, b'origin')
         origin = trusted_request_origin(scope, origin_header) if origin_header else None
-        session = self._current_session(scope)
+        session = await self._live_session(scope)
         body = await self._read_json(receive)
         if origin is None or session is None or body is None:
             await self._respond(send, 403, body=b'{"detail":"Attended arm denied"}')
@@ -1162,7 +1180,7 @@ class OIDCBrowserSessionMiddleware:
         return flow, authorization_url, now
 
     async def _handle_attended_arm_status(self, scope: Any, send: Any) -> None:
-        session = self._current_session(scope)
+        session = await self._live_session(scope)
         origin = trusted_request_origin(scope)
         receipt = (
             self._attended_receipt(
@@ -1557,7 +1575,7 @@ class OIDCBrowserSessionMiddleware:
     ) -> tuple[dict[str, Any], dict[str, Any]] | None:
         if _single_header(scope, b'origin') is None:
             return None
-        session_cookie = self._current_session(scope)
+        session_cookie = await self._live_session(scope)
         body = await self._read_json(receive)
         if session_cookie is None or body is None:
             return None
@@ -1615,7 +1633,7 @@ class OIDCBrowserSessionMiddleware:
         if not _cookies(scope).get(ATTENDED_ARM_COOKIE):
             await self._respond(send, 204, headers=[clear_arm, clear_recent])
             return
-        session = self._current_session(scope)
+        session = await self._live_session(scope)
         if session is None:
             await self._respond(
                 send,
@@ -1891,7 +1909,10 @@ class OIDCBrowserSessionMiddleware:
             )
             return
 
-        session = self._seal(self._session_from_tokens(tokens))
+        opened = self._session_from_tokens(tokens)
+        if self.sessions is not None:
+            opened = await self.sessions.named(opened)
+        session = self._seal(opened)
         await self._redirect(
             send,
             _safe_next(str(flow.get('next') or '/')),
@@ -1901,7 +1922,58 @@ class OIDCBrowserSessionMiddleware:
             ],
         )
 
+    async def _end_session(self, scope: Any) -> str:
+        """End the session here; its renewal token, which the provider may take back."""
+        session = self._unseal(_read_session_cookie(_cookies(scope)))
+        if session is None:
+            return ''
+        if self.sessions is not None:
+            await self.sessions.end(session)
+        if self.people is not None:
+            self.people.forget(str(session.get('access_token') or ''))
+        return str(session.get('refresh_token') or '')
+
+    async def _provider_after_sign_out(self) -> dict[str, Any]:
+        """The provider's addresses; none when it does not answer, for the person is out."""
+        try:
+            return await self._endpoints()
+        except OIDCConfigurationError:
+            logger.warning('signed out here; the provider did not answer')
+            return {}
+
+    async def _give_back(self, endpoint: str, renewal: str) -> None:
+        import httpx
+
+        form = {
+            'token': renewal,
+            'token_type_hint': 'refresh_token',
+            'client_id': self.settings.client_id,
+            'client_secret': self.settings.client_secret,
+        }
+        try:
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                answer = await client.post(endpoint, data=form)
+        except httpx.HTTPError as fault:
+            logger.warning('the provider took no token back (%s)', type(fault).__name__)
+            return
+        if answer.status_code != 200:
+            logger.warning('the provider took no token back (%s)', answer.status_code)
+
     async def _handle_logout(self, scope: Any, send: Any) -> None:
+        try:
+            renewal = await self._end_session(scope)
+        except PersonRefused:
+            # The cookie stays: it is still valid, and so the person can try again.
+            await self._respond(
+                send,
+                503,
+                body=b'{"detail":"You are still signed in. Try again in a minute."}',
+            )
+            return
+        document = await self._provider_after_sign_out()
+        endpoint = _trusted_backchannel_url(document.get('revocation_endpoint'))
+        if endpoint and renewal:
+            await self._give_back(endpoint, renewal)
         secure = is_secure(scope)
         cleared = [
             *_clear_session_cookie_headers(secure=secure),
@@ -1909,7 +1981,6 @@ class OIDCBrowserSessionMiddleware:
             _set_cookie_header(ATTENDED_ARM_COOKIE, '', secure=secure, max_age=0),
             _set_cookie_header(RECENT_AUTH_COOKIE, '', secure=secure, max_age=0),
         ]
-        document = await self._endpoints()
         end_session = str(document.get('end_session_endpoint') or '')
         if not end_session:
             await self._redirect(send, '/', headers=cleared)
@@ -1933,10 +2004,30 @@ class OIDCBrowserSessionMiddleware:
                 send, 200, body=b'{"authenticated":false}', headers=cookies
             )
             return
-        claims = _unverified_claims(str(session['access_token']))
-        realm_roles = [
-            str(role) for role in (claims.get('realm_access') or {}).get('roles', [])
-        ]
+        token = str(session['access_token'])
+        claims = _unverified_claims(token)
+        person: ActorContext
+        if self.people is not None:
+            try:
+                person = await self.people.actor(token)
+            except PersonRefused as refused:
+                body = json.dumps(
+                    {
+                        'authenticated': False,
+                        'refusal': {
+                            'code': refused.code,
+                            'message': refused.sentence,
+                        },
+                    },
+                    sort_keys=True,
+                ).encode('utf-8')
+                await self._respond(send, 200, body=body, headers=cookies)
+                return
+        else:
+            try:
+                person = actor_from_claims(claims)
+            except ValueError:  # a token that names nobody gives no right either
+                person = ActorContext(authenticated=True)
         from .rbac import resolve_webui_role
 
         body = json.dumps(
@@ -1953,16 +2044,16 @@ class OIDCBrowserSessionMiddleware:
                 # "no IdP value", not an error.
                 'name': claims.get('name'),
                 'picture': claims.get('picture'),
-                'tenant': claims.get('tenant_id'),
+                'tenant': person.tenant_id or None,
                 'roles': sorted(
-                    role for role in realm_roles if role.startswith(('kg:', 'webui:'))
+                    role for role in person.roles if role.startswith(('kg:', 'webui:'))
                 ),
                 # The WebUI page/feature role (R9: reader < user < maintainer <
                 # admin), computed the SAME way `WebUIAuthorizationMiddleware`
                 # computes it server-side (see `rbac.py`) — the frontend reads
                 # this rather than re-deriving a role from claims itself, so the
                 # two surfaces cannot drift into disagreeing.
-                'webui_role': resolve_webui_role(realm_roles, authenticated=True),
+                'webui_role': resolve_webui_role(person.roles, authenticated=True),
                 'expires_at': session.get('expires_at'),
             },
             sort_keys=True,
@@ -2126,9 +2217,15 @@ class OIDCBrowserSessionMiddleware:
                 await self._handle_attended_arm(scope, receive, send)
             else:
                 await self._handle_session(scope, send)
+        except PersonRefused as refused:
+            await self._refuse(send, refused)
         except OIDCConfigurationError:
             logger.exception('Overstory browser SSO is misconfigured')
             await self._respond(send, 503, body=b'{"detail":"Sign-in is unavailable"}')
+
+    async def _refuse(self, send: Any, refused: PersonRefused) -> None:
+        body = json.dumps({'detail': refused.sentence, 'code': refused.code})
+        await self._respond(send, refused.status, body=body.encode('utf-8'))
 
     @staticmethod
     def _is_owned_http_path(scope_type: str, path: str) -> bool:
@@ -2152,6 +2249,29 @@ class OIDCBrowserSessionMiddleware:
             for key, _value in scope.get('headers') or []
         )
 
+    def _while_signed_in(
+        self, kind: str, session: dict[str, Any], receive: Any, send: Any
+    ) -> tuple[Any, Any]:
+        """``receive`` and ``send`` for as long as ``session`` goes on."""
+        if self.sessions is None:
+            return receive, send
+        open_now = OpenConnection(kind, receive, send, lambda: self._goes_on(session))
+        return open_now.receive, open_now.send
+
+    async def _is_superseded(self, session: dict[str, Any]) -> bool:
+        """Whether arbora no longer takes this token, though the session goes on.
+
+        That is so after a sign-out on another device. The provider gives a new token.
+        Every other refusal goes to the gate behind, which shows its reason.
+        """
+        if self.people is None or not session.get('access_token'):
+            return False
+        try:
+            await self.people.person(str(session['access_token']))
+        except PersonRefused as refused:
+            return refused.code == 'TOKEN_SUPERSEDED'
+        return False
+
     async def _renew_expired_session(
         self, scope: Any, session: dict[str, Any]
     ) -> tuple[dict[str, Any] | None, list[tuple[bytes, bytes]] | None]:
@@ -2165,7 +2285,7 @@ class OIDCBrowserSessionMiddleware:
         )
         if refreshed is None:
             return None, _clear_session_cookie_headers(secure=is_secure(scope))
-        new_session = self._session_from_tokens(refreshed)
+        new_session = PageSessions.kept(session, self._session_from_tokens(refreshed))
         cookies = _session_cookie_headers(
             self._seal(new_session), secure=is_secure(scope)
         )
@@ -2180,12 +2300,14 @@ class OIDCBrowserSessionMiddleware:
         session = self._unseal(_read_session_cookie(_cookies(scope)))
         if session is None:
             return None, None
+        if not await self._goes_on(session):
+            return None, _clear_session_cookie_headers(secure=is_secure(scope))
         expires_at = session.get('expires_at')
         expired = (
             not isinstance(expires_at, int | float)
             or time.time() >= float(expires_at) - _EXPIRY_SKEW_S
         )
-        if not expired:
+        if not (expired or await self._is_superseded(session)):
             return session, None
         if session.get('refresh_token'):
             return await self._renew_expired_session(scope, session)
@@ -2206,13 +2328,19 @@ class OIDCBrowserSessionMiddleware:
             await self.app(scope, receive, send)
             return
 
-        session, refreshed_cookies = await self._resolve_session(scope)
+        try:
+            session, refreshed_cookies = await self._resolve_session(scope)
+        except PersonRefused as refused:
+            if scope_type == 'http':
+                await self._refuse(send, refused)
+            else:  # without a session the gate behind refuses the socket
+                await self.app(scope, receive, send)
+            return
 
         if self._session_has_access_token(session):
             await self._forward(
                 scope,
-                receive,
-                send,
+                *self._while_signed_in(scope_type, session, receive, send),
                 token=str(session['access_token']),
                 set_cookies=refreshed_cookies,
             )

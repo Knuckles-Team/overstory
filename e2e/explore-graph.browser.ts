@@ -1,6 +1,6 @@
 // spec: OVERSTORY-APPS-R049.1.14
 // Synthetic rendered acceptance fixture; installed-provider parity is separate.
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 import { baseURL, responses } from './fixtures/documentation-screenshots.mjs'
 
 for (const viewport of [

@@ -291,13 +291,15 @@ export const ROUTES: readonly RouteDef[] = [
   {
     id: 'control-plane.sessions',
     path: '/sessions',
+    // arbora serves agent tasks, not sessions with a title, model or turn count.
+    redirects: [{ routeId: 'workspace.work-proof' }],
     label: 'Active Sessions',
     section: 'control-plane',
-    blurb: "See every agent session that's running or has run, and jump back into one.",
+    blurb: 'Open your agent tasks in Work.',
     icon: Terminal,
     minRole: 'user',
     mobile: 'adapted',
-    actions: [{ id: 'control-plane.sessions.reload', role: 'button', name: 'Reload' }],
+    actions: [],
     element: lazy(() => import('@/components/views/SessionsView')),
   },
   {
@@ -509,6 +511,19 @@ export const ROUTES: readonly RouteDef[] = [
       { id: 'control-plane.mcp-apps.reload-mcp-tool-inventory', role: 'button', name: 'Reload MCP tool inventory' },
     ],
     element: lazy(() => import('@/components/views/McpAppsView')),
+  },
+  {
+    id: 'console.approve',
+    path: '/console/approve/:approvalId',
+    label: 'Confirm approval',
+    section: 'control-plane',
+    navigation: 'deep-link',
+    blurb: 'Approve one waiting request after a new sign-in.',
+    icon: FileCheck2,
+    minRole: 'reader',
+    mobile: 'adapted',
+    actions: [],
+    element: lazy(() => import('@/components/views/ConsoleApproveView')),
   },
   {
     id: 'console.confirm',

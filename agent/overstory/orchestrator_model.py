@@ -18,6 +18,7 @@ from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from typing import Any
 
+import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic_ai.messages import (
     ModelMessage,
@@ -28,6 +29,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+from .chat_faults import chat_fault, refused_answer, unanswered_run
 from .turn_usage import bound_turn_usage
 
 logger = logging.getLogger(__name__)
@@ -220,7 +222,7 @@ def build_orchestrator_model(
     async def _run_turn(
         messages: list[ModelMessage], agent_info: AgentInfo
     ) -> tuple[str, dict[str, Any] | None]:
-        from .host import invoke_operation
+        from .host import OperationUnavailable, config, invoke_operation
 
         task = _latest_user_text(messages)
         if not task:
@@ -234,14 +236,25 @@ def build_orchestrator_model(
             'contextId': conversation_context,
             'parts': [{'kind': 'text', 'text': task}],
             'metadata': {
-                'agent': resolved_agent_name,
+                'agent_name': resolved_agent_name,
                 'execution_profile': 'chat',
                 'instructions': agent_info.instructions or '',
             },
         }
-        result = await (invoke or invoke_operation)(
-            'agents.run', {'message': message}, idempotency_key=run_id
-        )
+        try:
+            result = await (invoke or invoke_operation)(
+                'agents.run', {'message': message}, idempotency_key=run_id
+            )
+        except (httpx.HTTPError, OperationUnavailable) as fault:
+            logger.warning(
+                'a chat message got no answer (%s, request %s)',
+                type(fault).__name__,
+                run_id,
+            )
+            raise chat_fault(fault, config.arbora_api_url, run_id) from fault
+        refused = refused_answer(result, run_id)
+        if refused is not None:
+            raise refused
         # Mark every canonical turn, including missing/invalid receipts, so the
         # browser never mistakes FunctionModel estimates for producer usage.
         # Explicit null clears a previous value in the SDK metadata deep merge.
@@ -249,7 +262,10 @@ def build_orchestrator_model(
             'arbora': {'usage': None},
             **(_run_identity(result, conversation_context) or {}),
         }
-        return _reply_text(result).strip(), metadata
+        text = _reply_text(result).strip()
+        if not text:
+            raise unanswered_run(result, run_id)
+        return text, metadata
 
     async def _reply(
         messages: list[ModelMessage], agent_info: AgentInfo

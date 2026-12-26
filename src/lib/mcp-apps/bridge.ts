@@ -145,7 +145,10 @@ export function attachMcpAppBridge(options: McpAppBridgeOptions): () => void {
     }, CALL_TIMEOUT_MS)
     inFlight.set(id, timer)
 
-    callTool(name, args)
+    // A person reads the approval in the page for as long as they need.
+    callTool(name, args, () => {
+      clearTimeout(timer)
+    })
       .then((result) => {
         settleCall(id, { type: 'mcpapp/tool-result', id, result })
       })

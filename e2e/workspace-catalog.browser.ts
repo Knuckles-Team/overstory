@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 
 // Synthetic responses only; keep browser evidence when the journey fails.
 test.use({ trace: 'retain-on-failure' })

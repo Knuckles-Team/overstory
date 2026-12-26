@@ -33,6 +33,7 @@ import { ResponsiveLimitation } from './components/ResponsiveLimitation.tsx'
 import { SignInPanel } from './components/SignInPanel.tsx'
 import { ThemeProvider } from './components/theme-provider.tsx'
 import { SidebarProvider } from './components/ui/sidebar.tsx'
+import { ConfirmDialog } from './components/served/ConfirmDialog.tsx'
 import { Toaster } from './components/ui/sonner.tsx'
 import ChatPanel from './components/ChatPanel'
 import { useIdentity, type Identity } from './lib/auth.ts'
@@ -564,6 +565,7 @@ export default function App() {
             </PageContextProvider>
           </ThemeProvider>
         </MCPProvider>
+        <ConfirmDialog />
         <Toaster richColors />
       </QueryClientProvider>
     </ErrorBoundary>

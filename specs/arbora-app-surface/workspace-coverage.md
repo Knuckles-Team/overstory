@@ -142,7 +142,7 @@ OVERSTORY-APPS-R049.1 owns this migration. All 58 app destinations below become 
 | `workspace.files` | `/files` | Work. | Task assets / files. | Scoped file tool in task context. |
 | `workspace.dashboards` | `/data-dashboards` | Explore. | Saved analysis / dashboard lens. | Saved workspace composition. |
 | `workspace.ide` | `/ide` | Work. | Task assets / editor. | Editor tool over selected repository/file. |
-| `control-plane.sessions` | `/sessions` | Work. | Session / run history. | Session switcher and run timeline. |
+| `control-plane.sessions` | `/sessions` | Work. | The person's agent tasks. | The address leads to Work, because arbora serves tasks and no chat sessions here. |
 | `control-plane.fleet` | `/fleet` | Operate. | Fleet / selected host or agent. | Fleet collection and entity inspector. |
 | `control-plane.approvals` | `/approvals` | Operate. | Approval request. | Request queue and decision. |
 | `control-plane.goals` | `/goals` | Work. | Goal / plan. | Goal tree and execution plan. |

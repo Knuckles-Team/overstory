@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { ApiShapeError } from '@/lib/api-validation'
 import { matchRoute } from '@/lib/nav-registry'
-import { ArboraApiError, invoke } from './invoke'
+import { ArboraApiError, CANCELLED, invoke } from './invoke'
 export type IdentityOp =
   | 'identity.users.list'
   | 'identity.users.create'
@@ -208,6 +208,7 @@ function refusal(error: ArboraApiError, op: IdentityOp): IdentityReply<never> {
     if (url) return { kind: 'confirmation', message: 'Review and confirm this action in the console.', url }
     return { kind: 'step_up', message: 'A fresh administrator MFA confirmation is required.' }
   }
+  if (error.code === CANCELLED) return { kind: 'error', message: 'Cancelled. Nothing was changed.' }
   if (error.code === 'CONFIRMATION_REQUIRED')
     return { kind: 'confirmation', message: 'Review and confirm the operation plan in the administrator console.' }
   if ([401, 403].includes(error.status) || ['SURFACE_NOT_ALLOWED', 'SCOPE_REQUIRED'].includes(error.code))

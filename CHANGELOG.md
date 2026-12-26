@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Sign-in with Okta was not tested against a live Okta organisation in this release. Sign-in through Keycloak and with an engine account is tested against real servers.
 
 ### Added
+- The model picker and the overview count list arbora's model profiles; the panels for issuer key
+  rotation and SCIM clients are gone, because arbora serves neither (ARBORA-IDENTITY-R018.5, R018.8).
 - An earth page: a globe over the served world data, with bundled public-domain imagery and no third-party tile host.
 - Knowledge pages compare retrieval quality, search bookmarks and lay gallery items out by embedding.
 - The graph view follows live changes, expands neighborhoods with animation and draws engine overlays.
@@ -20,16 +22,27 @@ Sign-in with Okta was not tested against a live Okta organisation in this releas
 - The design tokens carry the biome palette and the feature-motion scale. They also ship as the `@knuckles-team/arbora-design-tokens` package.
 
 ### Changed
+- The page asks before arbora changes something: it says what changes, and sends the change after your yes. Before, a new installation refused most changes.
+- Signing out ends the session itself, so a copy of its cookie opens nothing. This also works while the sign-in provider does not answer.
+- When a chat message gets no answer, the chat says why and names the request number. It names arbora's address when arbora can not be reached.
+- A local install without a sign-in gives its page a secret of its own. The address that `arbora open` prints works once; other programs on the computer get nothing. Without the secret the page says how to open it again.
+- **Action needed: update arbora together with this version.** With a sign-in provider, arbora now says who a person is and what they may do; rights in the provider's token are no longer read. With an older arbora the old rule stays, and a refused operation says that arbora needs an update.
 - Arbora City comes from the `@knuckles-team/arbora-city` package.
 - Pages reserve their space, so no screen shifts while data loads.
 - The sign-in page of an installation without an administrator shows the command that creates one. It no longer shows a form with a setup code, because no server accepted it.
 
 ### Fixed
+- In-page connector apps can call tools and load their page for every signed-in person again; arbora decides per tool and resource. Before, both answered "forbidden" below administrator. A call that needs an approval asks in the page's own dialog. Adding, changing and deleting servers stays with administrators.
 - An identity change ends every live stream and clears the state of other tabs. Drafts stay.
 - Text contrast and accessible names meet the accessibility checks on every screen.
 - A release rebuilds from its commit with identical bytes.
 - The server starts with the local browser boundary that arbora issues. It refused it before.
 
+- Without a sign-in, pages that ask arbora (sessions, connector tools, data sources) now ask as you. A refusal of arbora shows as an error and no longer as an empty result.
+- A route never answers success with a refusal or an error inside: an unreachable service is a 502, a failed or
+  unavailable file delete is an error. The three routes that wrote chat history are gone; the page only reads it.
+- Approvals: approve or refuse with a reason, say who has to decide, and confirm your own request with a new
+  sign-in on its own page. The page asks arbora's approval operations; there is no code field any more.
 ## [3.1.1] - 2026-11-20
 
 ### Fixed

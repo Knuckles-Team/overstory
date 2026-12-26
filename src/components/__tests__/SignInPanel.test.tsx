@@ -140,6 +140,14 @@ describe('SignInPanel', () => {
     renderWithProviders(<SignInPanel identity={identity({})} />)
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/auth/login')
   })
+
+  it('shows why arbora does not let a signed-in person in', () => {
+    const message = 'Your account may not use this installation. Ask the administrator for access.'
+    const refused = identity({ refusal: { code: 'PERSON_NOT_ADMITTED', message } })
+    renderWithProviders(<SignInPanel identity={refused} />)
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument()
+  })
 })
 
 describe('AuthModeBanner', () => {

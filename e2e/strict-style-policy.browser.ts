@@ -1,6 +1,7 @@
 // spec: OVERSTORY-DESIGN-R008
 // spec: OVERSTORY-DESIGN-R009
-import { expect, test, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 import { useSyntheticWorkspace } from './fixtures/synthetic-workspace'
 
 interface Violation {

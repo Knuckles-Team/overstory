@@ -1,7 +1,7 @@
 // spec: OVERSTORY-APPS-R049.1.3
 // Native keyboard acceptance with synthetic reads, not installed-provider qualification.
-import { expect, test } from '@playwright/test'
-import { operation, taskPage, refusal } from './fixtures/work-task-operations'
+import { expect, test } from './fixtures/checked-test'
+import { operation, taskPage, taskRecord, refusal } from './fixtures/work-task-operations'
 
 test('records Chromium native disabled-button focus behavior', async ({ page }, info) => {
   await page.setContent('<button id="refresh">Refresh</button>')
@@ -48,7 +48,8 @@ for (const outcome of ['renewed', 'refused'] as const) {
       if (path === '/api/configure') return route.fulfill({ json: { models: [], builtinTools: [] } })
       if (path === '/api/enhanced/models') return route.fulfill({ json: { models: [], default_id: '' } })
       if (path === '/api/chats') return route.fulfill({ json: [] })
-      if (path === '/api/v1/ops/agents.tasks.list') return route.fulfill({ json: taskPage([{ id: 'refresh-task' }]) })
+      if (path === '/api/v1/ops/agents.tasks.list')
+        return route.fulfill({ json: taskPage([taskRecord('refresh-task', { state: 'active' })]) })
       if (path === '/api/v1/ops/agents.tasks.get') {
         if (refreshing) {
           reads++
@@ -56,20 +57,15 @@ for (const outcome of ['renewed', 'refused'] as const) {
           if (outcome === 'refused') return route.fulfill({ status: 403, json: refusal() })
         }
         return route.fulfill({
-          json: operation({
-            id: 'refresh-task',
-            status: { state: 'working' },
-            contextId: 'retained-context',
-            artifacts: [
-              { artifactId: 'reply', parts: [{ kind: 'text', text: refreshing ? 'Renewed output' : 'Old output' }] },
-            ],
-          }),
+          json: operation(
+            taskRecord('refresh-task', { state: refreshing ? 'done' : 'active', run_id: 'retained-run' }),
+          ),
         })
       }
       return route.fulfill({ status: 501, json: { detail: 'Unavailable in read-only fixture' } })
     })
     await page.goto('/workspace/work?task=refresh-task')
-    await expect(page.getByText('Old output', { exact: true })).toBeVisible()
+    await expect(page.getByText('Status: Active', { exact: true })).toBeVisible()
     const refresh = page.getByRole('button', { name: 'Refresh task', exact: true })
     const cancel = page.getByRole('button', { name: 'Cancel task…', exact: true })
     await refresh.focus()
@@ -80,8 +76,8 @@ for (const outcome of ['renewed', 'refused'] as const) {
     await expect(refresh).toHaveAttribute('aria-disabled', 'true')
     await expect(refresh).toBeFocused()
     await expect(cancel).toBeDisabled()
-    await expect(page.getByText('Old output', { exact: true })).toHaveCount(0)
-    await expect(page.getByText('retained-context', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('Status: Active', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('retained-run', { exact: true })).toHaveCount(0)
     await page.keyboard.press('Enter')
     await page.keyboard.press('Space')
     await refresh.evaluate((element) => {
@@ -91,14 +87,15 @@ for (const outcome of ['renewed', 'refused'] as const) {
     expect(reads).toBe(1)
     release()
     if (outcome === 'renewed') {
-      await expect(page.getByText('Renewed output', { exact: true })).toBeVisible()
+      await expect(page.getByText('Status: Done', { exact: true })).toBeVisible()
       await expect(refresh).toHaveAttribute('aria-disabled', 'false')
       await expect(refresh).toBeFocused()
-      await expect(cancel).toBeEnabled()
+      // A finished task has nothing left to cancel.
+      await expect(cancel).toBeDisabled()
     } else {
       await expect(page.getByText('Task detail could not be loaded.', { exact: false })).toBeVisible()
       await expect(cancel).toHaveCount(0)
-      await expect(page.getByText('Renewed output', { exact: true })).toHaveCount(0)
+      await expect(page.getByText('Status: Done', { exact: true })).toHaveCount(0)
     }
     expect(reads).toBe(1)
   })

@@ -74,7 +74,12 @@ export type McpAppInboundMessage = McpAppInitMessage | McpAppToolResultMessage |
 /** A host-side tool-call executor: the ONLY way an app's iframe can ever
  * reach a real MCP tool. Never resolved from anything the app declares --
  * the caller of `attachMcpAppBridge` supplies its own real MCP client call. */
-export type McpAppToolCaller = (name: string, args: Record<string, unknown>) => Promise<unknown>
+export type McpAppToolCaller = (
+  name: string,
+  args: Record<string, unknown>,
+  /** Called when the call now waits for the person: its time limit no longer runs. */
+  waitForPerson?: () => void,
+) => Promise<unknown>
 
 /** Host policy gate: decides whether a given tool name may be called for
  * this app instance. Independent of, and never derived from, any

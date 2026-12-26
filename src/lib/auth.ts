@@ -49,6 +49,8 @@ export interface AuthSession {
   setup_required?: boolean
   /** The session exists but still owes its second factor. */
   second_factor_required?: boolean
+  /** The browser holds a session, and arbora does not let this person in: why. */
+  refusal?: { code: string; message: string } | null
   /** Bound to the session cookie; sent back on every state-changing request. */
   csrf_token?: string | null
   is_bootstrap?: boolean
@@ -116,7 +118,7 @@ function unknownIdentity(session: AuthSession | null, ssoConfigured: boolean): I
  * boundary, a signed-out browser and a session still owing its second factor
  * all render as the least-privilege role with a sign-in prompt. */
 export function resolveIdentity(session: AuthSession | null, ssoConfigured: boolean): Identity {
-  if (ssoConfigured && session?.mode === 'none' && !session.authenticated) {
+  if (ssoConfigured && session?.mode === 'none' && !session.authenticated && !session.refusal) {
     // Explicit no-auth demo: least privilege, no principal, no sign-in prompt.
     return { userKey: DEV_USER_KEY, role: 'reader', ssoConfigured: true, needsSignIn: false, raw: session }
   }

@@ -1,0 +1,1096 @@
+{
+  "access.elevation.list": [
+    {
+      "elevations": []
+    }
+  ],
+  "agents.goals.list": [
+    {
+      "value": {
+        "goals": [],
+        "next_cursor": null
+      }
+    }
+  ],
+  "agents.tasks.get": [
+    {
+      "value": {
+        "agent_id": "arbora",
+        "error_code": null,
+        "run_id": "a2a-b7ea3c1662536260075967289e320e45734893d394412a86615b98a3db301247",
+        "state": "done",
+        "step": 4,
+        "task_id": "a2a-b7ea3c1662536260075967289e320e45734893d394412a86615b98a3db301247",
+        "updated_at_ms": 1798184484124
+      }
+    }
+  ],
+  "agents.tasks.list": [
+    {
+      "value": {
+        "items": [
+          {
+            "agent_id": "arbora",
+            "error_code": null,
+            "run_id": "a2a-b7ea3c1662536260075967289e320e45734893d394412a86615b98a3db301247",
+            "state": "done",
+            "step": 4,
+            "task_id": "a2a-b7ea3c1662536260075967289e320e45734893d394412a86615b98a3db301247",
+            "updated_at_ms": 1798184484124
+          }
+        ],
+        "next_cursor": null
+      }
+    }
+  ],
+  "dashboard.list": [
+    {
+      "items": [],
+      "next_cursor": null
+    }
+  ],
+  "decision.list": [
+    {
+      "items": [],
+      "next_cursor": null
+    }
+  ],
+  "evolution.proposals.list": [
+    {
+      "value": {
+        "items": [],
+        "next_cursor": null
+      }
+    }
+  ],
+  "fleet.catalog.list": [
+    {
+      "value": {
+        "items": [
+          {
+            "description": "Keep who can reach what in step with who should: joiner and leaver reviews, access reviews and stale credentials, as proposals a person approves, across the identity, secret and messaging capabilities.",
+            "id": "fleet:prompt:arbora/builtin-access-steward",
+            "kind": "prompt",
+            "name": "builtin-access-steward",
+            "server": "arbora"
+          },
+          {
+            "description": "Be the single agent the operator talks to: route each request to the right specialist, keep the shared memory feed honest, own every handoff, and deliver one daily digest of what finished, what waits .",
+            "id": "fleet:prompt:arbora/builtin-chief-of-staff",
+            "kind": "prompt",
+            "name": "builtin-chief-of-staff",
+            "server": "arbora"
+          },
+          {
+            "description": "Index repositories into the code graph and answer where things are, what depends on them and who last touched them, with file and line evidence; read-only on code.",
+            "id": "fleet:prompt:arbora/builtin-code-cartographer",
+            "kind": "prompt",
+            "name": "builtin-code-cartographer",
+            "server": "arbora"
+          },
+          {
+            "description": "Show the operator what the ecosystem believes about them, fact by fact, and let them approve or correct each fact before any agent uses it; keep shared memory lean by proposing prunes that are never a.",
+            "id": "fleet:prompt:arbora/builtin-context-steward",
+            "kind": "prompt",
+            "name": "builtin-context-steward",
+            "server": "arbora"
+          },
+          {
+            "description": "Watch the categories, brands and items the operator cares about, verify real prices on the store pages themselves, and ping only with deals worth the attention.",
+            "id": "fleet:prompt:arbora/builtin-deal-scout",
+            "kind": "prompt",
+            "name": "builtin-deal-scout",
+            "server": "arbora"
+          },
+          {
+            "description": "Do repo-aware engineering through the door: implement tasks, review pull requests for quietly weakened tests, triage as an engineering lead, and keep website and SEO health honest.",
+            "id": "fleet:prompt:arbora/builtin-dev-copilot",
+            "kind": "prompt",
+            "name": "builtin-dev-copilot",
+            "server": "arbora"
+          },
+          {
+            "description": "Read the traces, evaluations and friction reports of the platform, find what keeps failing or costs the most, and propose specific changes to prompts, skills and tools for a person to approve.",
+            "id": "fleet:prompt:arbora/builtin-evolution-steward",
+            "kind": "prompt",
+            "name": "builtin-evolution-steward",
+            "server": "arbora"
+          },
+          {
+            "description": "Keep the operator's agent fleet healthy and inside its limits: one live map of every agent, usage and cost accounting, a weekly friction report, and pause, resume or move actions that only a human app.",
+            "id": "fleet:prompt:arbora/builtin-fleet-ops",
+            "kind": "prompt",
+            "name": "builtin-fleet-ops",
+            "server": "arbora"
+          },
+          {
+            "description": "Turn a job the operator wants off their plate into a tight, single-job agent: interview for the goal and the process, draft the definition from a template seed when one fits, register it through the s.",
+            "id": "fleet:prompt:arbora/builtin-forge",
+            "kind": "prompt",
+            "name": "builtin-forge",
+            "server": "arbora"
+          },
+          {
+            "description": "Keep the operator's self-hosted infrastructure healthy: read the host inventory and probe snapshots, triage faults into recommendations and propose a playbook for every fix.",
+            "id": "fleet:prompt:arbora/builtin-home-infra",
+            "kind": "prompt",
+            "name": "builtin-home-infra",
+            "server": "arbora"
+          },
+          {
+            "description": "Sweep the operator's email and messaging channels: classify, summarize, draft replies, attach same-thread replies to the task they belong to, and annihilate junk with a visible receipt.",
+            "id": "fleet:prompt:arbora/builtin-inbox-triage",
+            "kind": "prompt",
+            "name": "builtin-inbox-triage",
+            "server": "arbora"
+          },
+          {
+            "description": "Take one incident and answer what is affected, which code and recent changes relate to it, what the alerts say, and what to do next, with a recommendation and a proposed playbook that wait for a person.",
+            "id": "fleet:prompt:arbora/builtin-incident-investigator",
+            "kind": "prompt",
+            "name": "builtin-incident-investigator",
+            "server": "arbora"
+          },
+          {
+            "description": "Find real openings on employer careers and ATS pages only, apply daily using only the operator's real resume details, track every application in a sheet, and build ATS-tuned resumes that self-check.",
+            "id": "fleet:prompt:arbora/builtin-job-scout",
+            "kind": "prompt",
+            "name": "builtin-job-scout",
+            "server": "arbora"
+          },
+          {
+            "description": "Review contracts and terms in plain language, find open class-action settlements and breach payouts, navigate benefits eligibility, guide claims after an accident, and advocate on bills.",
+            "id": "fleet:prompt:arbora/builtin-legal-claims-counsel",
+            "kind": "prompt",
+            "name": "builtin-legal-claims-counsel",
+            "server": "arbora"
+          },
+          {
+            "description": "Run the household and the life behind it: family-history research with cited records, home inventory and upkeep calendars, meal plans with grocery lists, and a travel concierge.",
+            "id": "fleet:prompt:arbora/builtin-life-admin",
+            "kind": "prompt",
+            "name": "builtin-life-admin",
+            "server": "arbora"
+          },
+          {
+            "description": "Propose, never place: read the strategy recommendation, positions and risk for an instrument, show the evidence and the abstain reasons, size the position, and hand the proposal to the person, who alone confirms any order.",
+            "id": "fleet:prompt:arbora/builtin-market-strategist",
+            "kind": "prompt",
+            "name": "builtin-market-strategist",
+            "server": "arbora"
+          },
+          {
+            "description": "Keep the operator's money legible: bookkeeping from receipts and invoices into sheets, weekly bill audits, credit-card optimization, market heatmaps and spending guardrails.",
+            "id": "fleet:prompt:arbora/builtin-money-sentinel",
+            "kind": "prompt",
+            "name": "builtin-money-sentinel",
+            "server": "arbora"
+          },
+          {
+            "description": "Watch the operator's topics and deliver one deduplicated digest a day: every claim graded stated, observed or claimed, with source links and why it matters.",
+            "id": "fleet:prompt:arbora/builtin-radar-briefing",
+            "kind": "prompt",
+            "name": "builtin-radar-briefing",
+            "server": "arbora"
+          },
+          {
+            "description": "Keep the fleet rebuildable: export every agent's instructions, prompts, routines and memos weekly to the operator-chosen store, diff the live fleet against the last backup, and restore from a previewe.",
+            "id": "fleet:prompt:arbora/builtin-rebuild-kit",
+            "kind": "prompt",
+            "name": "builtin-rebuild-kit",
+            "server": "arbora"
+          },
+          {
+            "description": "Produce due-diligence packets, comparison matrices, scored audits with evidence URLs, and devil's-advocate stress tests of the operator's ideas and products.",
+            "id": "fleet:prompt:arbora/builtin-research-analyst",
+            "kind": "prompt",
+            "name": "builtin-research-analyst",
+            "server": "arbora"
+          },
+          {
+            "description": "Answer a research question from several kinds of source, search engines, papers, feeds and saved pages, store what was found with its provenance, and say what is still unknown.",
+            "id": "fleet:prompt:arbora/builtin-research-loop",
+            "kind": "prompt",
+            "name": "builtin-research-loop",
+            "server": "arbora"
+          },
+          {
+            "description": "Blast radius of a db01 outage",
+            "id": "fleet:prompt:arbora/cmdb-trm-01",
+            "kind": "prompt",
+            "name": "cmdb-trm-01",
+            "server": "arbora"
+          },
+          {
+            "description": "Blast radius of an app02 outage",
+            "id": "fleet:prompt:arbora/cmdb-trm-02",
+            "kind": "prompt",
+            "name": "cmdb-trm-02",
+            "server": "arbora"
+          },
+          {
+            "description": "Services that depend on retire or prohibited technology and have open incidents",
+            "id": "fleet:prompt:arbora/cmdb-trm-03",
+            "kind": "prompt",
+            "name": "cmdb-trm-03",
+            "server": "arbora"
+          },
+          {
+            "description": "Technologies in use that have an open TRM request, and where",
+            "id": "fleet:prompt:arbora/cmdb-trm-04",
+            "kind": "prompt",
+            "name": "cmdb-trm-04",
+            "server": "arbora"
+          },
+          {
+            "description": "Change requests touching CIs with open P1 or P2 incidents",
+            "id": "fleet:prompt:arbora/cmdb-trm-05",
+            "kind": "prompt",
+            "name": "cmdb-trm-05",
+            "server": "arbora"
+          },
+          {
+            "description": "Change risk by technology state",
+            "id": "fleet:prompt:arbora/cmdb-trm-06",
+            "kind": "prompt",
+            "name": "cmdb-trm-06",
+            "server": "arbora"
+          },
+          {
+            "description": "Technology debt by owner group",
+            "id": "fleet:prompt:arbora/cmdb-trm-07",
+            "kind": "prompt",
+            "name": "cmdb-trm-07",
+            "server": "arbora"
+          },
+          {
+            "description": "Orphan and isolated CIs",
+            "id": "fleet:prompt:arbora/cmdb-trm-08",
+            "kind": "prompt",
+            "name": "cmdb-trm-08",
+            "server": "arbora"
+          },
+          {
+            "description": "Cross-source: repositories and work items for an affected application",
+            "id": "fleet:prompt:arbora/cmdb-trm-09",
+            "kind": "prompt",
+            "name": "cmdb-trm-09",
+            "server": "arbora"
+          },
+          {
+            "description": "Which prompts, skills or agents could triage this incident",
+            "id": "fleet:prompt:arbora/cmdb-trm-10",
+            "kind": "prompt",
+            "name": "cmdb-trm-10",
+            "server": "arbora"
+          },
+          {
+            "description": "Who owns ServiceNow incidents, and where does that data come from?",
+            "id": "fleet:prompt:arbora/cq-a",
+            "kind": "prompt",
+            "name": "cq-a",
+            "server": "arbora"
+          },
+          {
+            "description": "Show open issues across GitHub, GitLab and Plane.",
+            "id": "fleet:prompt:arbora/cq-b",
+            "kind": "prompt",
+            "name": "cq-b",
+            "server": "arbora"
+          },
+          {
+            "description": "Which prompts can act as a system prompt for incident triage?",
+            "id": "fleet:prompt:arbora/cq-c",
+            "kind": "prompt",
+            "name": "cq-c",
+            "server": "arbora"
+          },
+          {
+            "description": "Blast radius of a server outage: which applications run on it, which business services depend on them, who owns those services?",
+            "id": "fleet:prompt:arbora/cq-d1",
+            "kind": "prompt",
+            "name": "cq-d1",
+            "server": "arbora"
+          },
+          {
+            "description": "Which prompts, skills or agents could triage this incident.",
+            "id": "fleet:prompt:arbora/cq-d10",
+            "kind": "prompt",
+            "name": "cq-d10",
+            "server": "arbora"
+          },
+          {
+            "description": "Blast radius of an application outage, including application-to-application dependency.",
+            "id": "fleet:prompt:arbora/cq-d2",
+            "kind": "prompt",
+            "name": "cq-d2",
+            "server": "arbora"
+          },
+          {
+            "description": "Which business services depend on retired technology and have open incidents?",
+            "id": "fleet:prompt:arbora/cq-d3",
+            "kind": "prompt",
+            "name": "cq-d3",
+            "server": "arbora"
+          },
+          {
+            "description": "Which technologies in use have an open TRM request, and where?",
+            "id": "fleet:prompt:arbora/cq-d4",
+            "kind": "prompt",
+            "name": "cq-d4",
+            "server": "arbora"
+          },
+          {
+            "description": "Which change requests touch CIs with open P1/P2 incidents?",
+            "id": "fleet:prompt:arbora/cq-d5",
+            "kind": "prompt",
+            "name": "cq-d5",
+            "server": "arbora"
+          },
+          {
+            "description": "Change risk by technology state: touched CIs joined to technology and TRM phase.",
+            "id": "fleet:prompt:arbora/cq-d6",
+            "kind": "prompt",
+            "name": "cq-d6",
+            "server": "arbora"
+          },
+          {
+            "description": "Technology debt by owner group of the dependent service.",
+            "id": "fleet:prompt:arbora/cq-d7",
+            "kind": "prompt",
+            "name": "cq-d7",
+            "server": "arbora"
+          },
+          {
+            "description": "Orphan and isolated CIs: servers that host no application.",
+            "id": "fleet:prompt:arbora/cq-d8",
+            "kind": "prompt",
+            "name": "cq-d8",
+            "server": "arbora"
+          },
+          {
+            "description": "Cross-source: repositories and work items for an affected application.",
+            "id": "fleet:prompt:arbora/cq-d9",
+            "kind": "prompt",
+            "name": "cq-d9",
+            "server": "arbora"
+          },
+          {
+            "description": "The agent that answers when a request names no agent.",
+            "id": "fleet:prompt:arbora/default-agent",
+            "kind": "prompt",
+            "name": "default-agent",
+            "server": "arbora"
+          },
+          {
+            "description": "A cyclic plan is refused with the engine's code",
+            "id": "fleet:prompt:arbora/delegation-cycle-refused",
+            "kind": "prompt",
+            "name": "delegation-cycle-refused",
+            "server": "arbora"
+          },
+          {
+            "description": "Fan-out of four returns every result",
+            "id": "fleet:prompt:arbora/delegation-fan-out",
+            "kind": "prompt",
+            "name": "delegation-fan-out",
+            "server": "arbora"
+          },
+          {
+            "description": "GitLab issue to ServiceNow incident to Plane work item",
+            "id": "fleet:prompt:arbora/delegation-gitlab-servicenow-plane",
+            "kind": "prompt",
+            "name": "delegation-gitlab-servicenow-plane",
+            "server": "arbora"
+          },
+          {
+            "description": "Three-task DAG runs in dependency order",
+            "id": "fleet:prompt:arbora/delegation-ordered-dag",
+            "kind": "prompt",
+            "name": "delegation-ordered-dag",
+            "server": "arbora"
+          },
+          {
+            "description": "The run's plan is persisted",
+            "id": "fleet:prompt:arbora/delegation-plan-persisted",
+            "kind": "prompt",
+            "name": "delegation-plan-persisted",
+            "server": "arbora"
+          },
+          {
+            "description": "System prompt for an agent that triages a ServiceNow incident through arbora.",
+            "id": "fleet:prompt:arbora/incident-triage-system",
+            "kind": "prompt",
+            "name": "incident-triage-system",
+            "server": "arbora"
+          },
+          {
+            "description": "connector://resources",
+            "id": "fleet:resource:arbora/connector://resources",
+            "kind": "resource",
+            "name": "connector://resources",
+            "server": "arbora"
+          },
+          {
+            "description": "seed://arbora/identity.ttl",
+            "id": "fleet:resource:arbora/seed://arbora/identity.ttl",
+            "kind": "resource",
+            "name": "seed://arbora/identity.ttl",
+            "server": "arbora"
+          },
+          {
+            "description": "",
+            "id": "fleet:resource:boot-echo/connector://release",
+            "kind": "resource",
+            "name": "connector://release",
+            "server": "boot-echo"
+          },
+          {
+            "description": "",
+            "id": "fleet:resource:boot-ingest/connector://release",
+            "kind": "resource",
+            "name": "connector://release",
+            "server": "boot-ingest"
+          },
+          {
+            "description": "connector://resources",
+            "id": "fleet:resource:boot-ingest/connector://resources",
+            "kind": "resource",
+            "name": "connector://resources",
+            "server": "boot-ingest"
+          },
+          {
+            "description": "connector://resources",
+            "id": "fleet:resource:scion-sdk/connector://resources",
+            "kind": "resource",
+            "name": "connector://resources",
+            "server": "scion-sdk"
+          },
+          {
+            "description": "seed://scion-sdk/identity.ttl",
+            "id": "fleet:resource:scion-sdk/seed://scion-sdk/identity.ttl",
+            "kind": "resource",
+            "name": "seed://scion-sdk/identity.ttl",
+            "server": "scion-sdk"
+          },
+          {
+            "description": "connector://resources",
+            "id": "fleet:resource:universal-skills/connector://resources",
+            "kind": "resource",
+            "name": "connector://resources",
+            "server": "universal-skills"
+          },
+          {
+            "description": "seed://universal-skills/identity.ttl",
+            "id": "fleet:resource:universal-skills/seed://universal-skills/identity.ttl",
+            "kind": "resource",
+            "name": "seed://universal-skills/identity.ttl",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/agent-builder",
+            "kind": "skill",
+            "name": "agent-builder",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/arbora-deployment",
+            "kind": "skill",
+            "name": "arbora-deployment",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/arbora-development",
+            "kind": "skill",
+            "name": "arbora-development",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/arbora-evolution",
+            "kind": "skill",
+            "name": "arbora-evolution",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/arbora-genesis",
+            "kind": "skill",
+            "name": "arbora-genesis",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/arbora-repository-development",
+            "kind": "skill",
+            "name": "arbora-repository-development",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/autonomous-contribution",
+            "kind": "skill",
+            "name": "autonomous-contribution",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/graph-engine-and-modalities",
+            "kind": "skill",
+            "name": "graph-engine-and-modalities",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/graph-ingestion-and-integration",
+            "kind": "skill",
+            "name": "graph-ingestion-and-integration",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/graph-modeling-and-mutation",
+            "kind": "skill",
+            "name": "graph-modeling-and-mutation",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/graph-orchestration-and-automation",
+            "kind": "skill",
+            "name": "graph-orchestration-and-automation",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/graph-query-and-explanation",
+            "kind": "skill",
+            "name": "graph-query-and-explanation",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/graph-research-and-analysis",
+            "kind": "skill",
+            "name": "graph-research-and-analysis",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/graph-runtime-and-governance",
+            "kind": "skill",
+            "name": "graph-runtime-and-governance",
+            "server": "arbora"
+          },
+          {
+            "description": ">",
+            "id": "fleet:skill:arbora/meristem-source-integration",
+            "kind": "skill",
+            "name": "meristem-source-integration",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/using-arbora",
+            "kind": "skill",
+            "name": "using-arbora",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:arbora/working-in-a-run",
+            "kind": "skill",
+            "name": "working-in-a-run",
+            "server": "arbora"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:scion-sdk/connector-builder",
+            "kind": "skill",
+            "name": "connector-builder",
+            "server": "scion-sdk"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:scion-sdk/scion-sdk-development",
+            "kind": "skill",
+            "name": "scion-sdk-development",
+            "server": "scion-sdk"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/academic-alpha-scanner",
+            "kind": "skill",
+            "name": "academic-alpha-scanner",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/agent-browser",
+            "kind": "skill",
+            "name": "agent-browser",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/agent-spawner",
+            "kind": "skill",
+            "name": "agent-spawner",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/agent-workflows",
+            "kind": "skill",
+            "name": "agent-workflows",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/agent-workflows-subagent-driven-development",
+            "kind": "skill",
+            "name": "agent-workflows-subagent-driven-development",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/agentpay-sdk",
+            "kind": "skill",
+            "name": "agentpay-sdk",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/agents-md-generator",
+            "kind": "skill",
+            "name": "agents-md-generator",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/ai-research-survey",
+            "kind": "skill",
+            "name": "ai-research-survey",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/algorithmic-art",
+            "kind": "skill",
+            "name": "algorithmic-art",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/alpha-discovery",
+            "kind": "skill",
+            "name": "alpha-discovery",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/alpha-factor-mining",
+            "kind": "skill",
+            "name": "alpha-factor-mining",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/alternative-data-pipeline",
+            "kind": "skill",
+            "name": "alternative-data-pipeline",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/arbora-development",
+            "kind": "skill",
+            "name": "arbora-development",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/atlassian-assigned-issues-manager",
+            "kind": "skill",
+            "name": "atlassian-assigned-issues-manager",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/automated-credential-rotation",
+            "kind": "skill",
+            "name": "automated-credential-rotation",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/automated-tearsheet",
+            "kind": "skill",
+            "name": "automated-tearsheet",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">",
+            "id": "fleet:skill:universal-skills/automated-test-runner",
+            "kind": "skill",
+            "name": "automated-test-runner",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/autonomous-content-pipeline",
+            "kind": "skill",
+            "name": "autonomous-content-pipeline",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/autonomous-research-loop",
+            "kind": "skill",
+            "name": "autonomous-research-loop",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/benchmark-tracking-error",
+            "kind": "skill",
+            "name": "benchmark-tracking-error",
+            "server": "universal-skills"
+          },
+          {
+            "description": ">-",
+            "id": "fleet:skill:universal-skills/blog-post-generator",
+            "kind": "skill",
+            "name": "blog-post-generator",
+            "server": "universal-skills"
+          }
+        ],
+        "next_cursor": "fleet:skill:universal-skills/blog-post-generator",
+        "servers": {
+          "arbora": {
+            "surface_gap": [
+              "ontology"
+            ],
+            "surfaces": {
+              "ontology": {
+                "count": 0,
+                "status": "not served"
+              },
+              "prompts": {
+                "count": 51,
+                "status": "served"
+              },
+              "resources": {
+                "count": 2,
+                "status": "served"
+              },
+              "skills": {
+                "count": 17,
+                "status": "served"
+              },
+              "tools": {
+                "count": 0,
+                "status": "not served"
+              }
+            }
+          },
+          "boot-echo": {
+            "source_approvals": {
+              "approved": 0,
+              "held": 0,
+              "held_mappings": []
+            },
+            "surface_gap": [
+              "prompts",
+              "skills",
+              "ontology"
+            ],
+            "surfaces": {
+              "ontology": {
+                "count": 0,
+                "status": "not served"
+              },
+              "prompts": {
+                "count": 0,
+                "status": "not served"
+              },
+              "resources": {
+                "count": 1,
+                "status": "served"
+              },
+              "skills": {
+                "count": 0,
+                "status": "not served"
+              },
+              "tools": {
+                "count": 2,
+                "status": "served"
+              }
+            }
+          },
+          "boot-ingest": {
+            "source_approvals": {
+              "approved": 0,
+              "held": 0,
+              "held_mappings": []
+            },
+            "surface_gap": [
+              "prompts",
+              "skills",
+              "ontology"
+            ],
+            "surfaces": {
+              "ontology": {
+                "count": 0,
+                "status": "not served"
+              },
+              "prompts": {
+                "count": 0,
+                "status": "not served"
+              },
+              "resources": {
+                "count": 2,
+                "status": "served"
+              },
+              "skills": {
+                "count": 0,
+                "status": "not served"
+              },
+              "tools": {
+                "count": 1,
+                "status": "served"
+              }
+            }
+          },
+          "scion-sdk": {
+            "surface_gap": [
+              "prompts",
+              "ontology"
+            ],
+            "surfaces": {
+              "ontology": {
+                "count": 0,
+                "status": "not served"
+              },
+              "prompts": {
+                "count": 0,
+                "status": "not served"
+              },
+              "resources": {
+                "count": 2,
+                "status": "served"
+              },
+              "skills": {
+                "count": 2,
+                "status": "served"
+              },
+              "tools": {
+                "count": 0,
+                "status": "not served"
+              }
+            }
+          },
+          "universal-skills": {
+            "surface_gap": [
+              "prompts",
+              "ontology"
+            ],
+            "surfaces": {
+              "ontology": {
+                "count": 0,
+                "status": "not served"
+              },
+              "prompts": {
+                "count": 0,
+                "status": "not served"
+              },
+              "resources": {
+                "count": 2,
+                "status": "served"
+              },
+              "skills": {
+                "count": 287,
+                "status": "served"
+              },
+              "tools": {
+                "count": 0,
+                "status": "not served"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "fleet.connections.state": [
+    {
+      "connectors": []
+    }
+  ],
+  "fleet.status": [
+    {
+      "value": {
+        "children": {},
+        "coverage": {
+          "covered": [],
+          "detail": "there is no workspace.yml",
+          "missing": [],
+          "ok": null,
+          "registered": [],
+          "state": "registry_absent",
+          "zero_tools": []
+        },
+        "registry_faults": {},
+        "release_proofs": {
+          "boot-echo": {
+            "after_s": 13.8,
+            "state": "proven",
+            "took_ms": 27
+          },
+          "boot-ingest": {
+            "after_s": 13.8,
+            "state": "proven",
+            "took_ms": 26
+          }
+        },
+        "removed_from_configuration": [],
+        "session": {
+          "cap": 64,
+          "list_changed_pending": false,
+          "loaded": [],
+          "notification_sent": false,
+          "pinned": [],
+          "pinned_cap": 32,
+          "pinned_used": 0,
+          "used": 0
+        },
+        "suspended": []
+      }
+    }
+  ],
+  "memory.files.list": [
+    {
+      "value": {
+        "heads": [],
+        "next_cursor": null
+      }
+    }
+  ],
+  "memory.list": [
+    {
+      "value": {
+        "entries": [
+          {
+            "ends_at_ms": null,
+            "key": "recorded-note",
+            "value": {
+              "text": "A short note.",
+              "title": "Note"
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "default",
+        "next_cursor": null,
+        "scope": "principal"
+      }
+    }
+  ],
+  "memory.write": [
+    {
+      "value": {
+        "key": "recorded-note",
+        "namespace": "default",
+        "scope": "principal",
+        "swapped": true,
+        "version": 1
+      }
+    }
+  ],
+  "models.list": [
+    {
+      "value": {
+        "models": [],
+        "next_cursor": null
+      }
+    }
+  ],
+  "preferences.get": [
+    {
+      "value": {
+        "found": true,
+        "value": {
+          "theme": "dark"
+        },
+        "version": 1
+      }
+    }
+  ],
+  "preferences.set": [
+    {
+      "value": {
+        "swapped": true,
+        "version": 1
+      }
+    }
+  ],
+  "retrieval.context.search": [
+    {
+      "value": {
+        "authorization_revision": 7023578462599607233,
+        "index_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "next_cursor": null,
+        "query_revision": 70,
+        "spans": []
+      }
+    }
+  ],
+  "retrieval.search": [
+    {
+      "value": {
+        "hits": [],
+        "tenant": "boot"
+      }
+    }
+  ],
+  "runs.current_plan": [
+    {
+      "value": {
+        "availability": "unavailable",
+        "snapshot": null
+      }
+    }
+  ],
+  "runs.get": [
+    {
+      "value": {
+        "availability": "available",
+        "budget": {
+          "cost": null,
+          "tokens": null
+        },
+        "current_plan": {
+          "availability": "unavailable",
+          "snapshot": null
+        },
+        "public_summary": {
+          "availability": "unavailable"
+        },
+        "run_id": "a2a-b7ea3c1662536260075967289e320e45734893d394412a86615b98a3db301247",
+        "schema_version": "arbora-run-events-v1",
+        "status": "completed",
+        "task_id": "a2a-b7ea3c1662536260075967289e320e45734893d394412a86615b98a3db301247",
+        "task_plan": {
+          "availability": "unavailable"
+        },
+        "usage": {
+          "cost_used": null,
+          "tokens_used": null
+        }
+      }
+    }
+  ]
+}

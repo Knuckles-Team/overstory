@@ -1,6 +1,6 @@
 // spec: OVERSTORY-API-R012.8
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { listModels } from '../models'
+import { listModelProfiles, listModels } from '../models'
 
 const meta = { registry_digest: 'digest', api_version: 'v1' }
 const session = { authenticated: true, csrf_token: 'csrf-secret' }
@@ -43,5 +43,20 @@ describe('Arbora models.list adapter', () => {
     expect(JSON.parse(String((fetcher.mock.calls[1] as [string, RequestInit])[1].body))).toEqual({
       kind: 'embedding',
     })
+  })
+
+  it('lists the model profiles with no kind', async () => {
+    const models = [{ id: 'm1', display_name: 'Model one', provider: 'p' }]
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => session })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, result: { value: { models, next_cursor: null } }, meta }),
+      })
+    vi.stubGlobal('fetch', fetcher)
+    expect(await listModelProfiles()).toEqual(models)
+    expect(JSON.parse(String((fetcher.mock.calls[1] as [string, RequestInit])[1].body))).toEqual({})
   })
 })

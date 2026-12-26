@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 import { baseURL, captures, fixedTime, fixture, responses, theme } from './fixtures/documentation-screenshots.mjs'
 
 for (const capture of captures) {

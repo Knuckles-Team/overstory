@@ -1,5 +1,5 @@
 // spec: OVERSTORY-DESIGN-R004.1.1
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/checked-test'
 import { useSyntheticWorkspace } from './fixtures/synthetic-workspace'
 
 /**
