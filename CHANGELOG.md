@@ -31,6 +31,9 @@ Sign-in with Okta was not tested against a live Okta organisation in this releas
 - Pages reserve their space, so no screen shifts while data loads.
 - The sign-in page of an installation without an administrator shows the command that creates one. It no longer shows a form with a setup code, because no server accepted it.
 
+### Removed
+- The ON and OFF button of a tool on the skills page. It only stored a mark; the tool stayed in use either way.
+
 ### Fixed
 - In-page connector apps can call tools and load their page for every signed-in person again; arbora decides per tool and resource. Before, both answered "forbidden" below administrator. A call that needs an approval asks in the page's own dialog. Adding, changing and deleting servers stays with administrators.
 - An identity change ends every live stream and clears the state of other tabs. Drafts stay.

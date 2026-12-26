@@ -156,12 +156,10 @@ _ADMIN_ROUTE_PREFIXES = (
     '/api/enhanced/security',
     '/api/enhanced/systems-manager',
     '/api/enhanced/system',
-    '/api/enhanced/tools/toggle',
     '/api/enhanced/tunnel-manager',
     '/api/enhanced/upload',
     '/api/enhanced/voice',
     '/api/enhanced/workflows',
-    '/api/tools/toggle',
 )
 _ADMIN_MUTATION_ROUTE_PREFIXES = (
     # Adding, changing and deleting MCP servers is administration. The two routes

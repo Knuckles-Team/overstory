@@ -1605,56 +1605,6 @@ async def list_config_files() -> list[str]:
     return sorted(all_files)
 
 
-async def get_toggle_state(engine: Any, item_type: str, item_id: str) -> bool:
-    """Check if an item is enabled or disabled in the KG.
-
-    Degrades to the same "enabled by default" answer on a query FAILURE as on
-    a genuinely-absent preference, rather than raising. Found live (D-W6-7):
-    every caller of this helper is a per-item read inside a LIST endpoint
-    (``list_all_tools``'s mcp/builtin/skill/skill-graph/workflow loops) --
-    this previously raised ``HTTPException(500)`` on ANY backend error
-    (confirmed live: a real, non-cluster-admin authenticated principal's
-    ``query_cypher`` call here hits ``CypherEngineError``/
-    ``PlacementAuthorityError`` -- ``graph_compute``'s per-call
-    ``resolve_placement`` still requires ``admin:cluster-read``, a DIFFERENT
-    call site than the one D-WD-1 already fixed at identity-mint time), which
-    killed the ENTIRE ``/api/enhanced/tools`` response for every item behind
-    it -- not a partial degrade, a hard 500 the frontend renders as an empty
-    view + a toast, for any caller who is not a cluster admin. A single
-    toggle-preference lookup failing must not take down the whole list.
-
-    FIX LANE Priority 4 (BUG: a written-disabled preference read back as
-    "enabled", proven end to end): this query used to ``RETURN p.value as
-    value`` with NO id projection at all. Row-governance
-    (``secured_reads.row_node_ids()``) REQUIRES every row to carry an
-    ``id``/``node_id``/``n.id``/``_id`` column or it raises ``PermissionError:
-    Graph result contains a row without a governed node id`` -- which the
-    broad ``except Exception`` below silently swallowed into this function's
-    OWN fail-open ``return True``, indistinguishable from "no preference
-    set". ``p.id AS id`` is added to the RETURN so every row is governable.
-    """
-    if not engine:
-        return True
-    pref_id = f'preference:toggle:{item_type}:{item_id}'
-    try:
-        res = await invoke_governed_helper(
-            engine.query_cypher,
-            'MATCH (p:Preference) WHERE p.id = $pref_id '
-            'RETURN p.id AS id, p.value AS value',
-            {'pref_id': pref_id},
-            deadline=5.0,
-        )
-        if res and len(res) > 0:
-            return res[0]['value'] == 'enabled'
-    except FastAPIHTTPException as e:
-        if e.status_code == 503:
-            raise
-        _log_failure('query_toggle_state', e)
-    except Exception as e:
-        _log_failure('query_toggle_state', e)
-    return True  # Enabled by default: preference absent, or unreadable.
-
-
 _MCP_TOOL_PAGE_DEFAULT = 100
 # Held below `_MAX_EXTERNAL_COLLECTION_ITEMS` (256) on purpose: a page is
 # bounded per entry and then assembled, so a page can never be the thing that

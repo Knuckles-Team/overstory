@@ -133,7 +133,12 @@ function ServerDialog({ initial, onClose, onSaved }: { initial: Draft; onClose: 
         <DialogHeader>
           <DialogTitle>{draft.mode === 'add' ? 'Add MCP Server' : `Edit ${initial.name}`}</DialogTitle>
         </DialogHeader>
-        <form className="space-y-3" onSubmit={(event) => void submit(event)}>
+        <form
+          className="space-y-3"
+          onSubmit={(event) => {
+            void submit(event)
+          }}
+        >
           {field('name', 'Name', draft.mode === 'edit')}
           {field('url', 'Address (URL)')}
           {field('transport', 'Transport (optional)')}
@@ -231,8 +236,12 @@ export default function SkillsView() {
                 <ServerRow
                   key={server.name}
                   server={server}
-                  onEdit={() => void edit(server.name)}
-                  onRemove={() => void remove(server.name)}
+                  onEdit={() => {
+                    void edit(server.name)
+                  }}
+                  onRemove={() => {
+                    void remove(server.name)
+                  }}
                 />
               )}
             />
