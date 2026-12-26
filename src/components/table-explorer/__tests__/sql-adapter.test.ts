@@ -1,72 +1,20 @@
-/**
- * @file sql-adapter.test.ts
- * @description Tests for `src/lib/atlas/adapters/sql.ts` — the SQL/catalog Atlas
- * modality adapter this lane owns. Colocated under `table-explorer/__tests__/` (this
- * lane's owned directory) rather than `src/lib/atlas/adapters/__tests__/`, since
- * `src/lib/atlas/` beyond the one `adapters/sql.ts` file belongs to sibling lane
- * WD10-A-CORE — see `sql.ts`'s module doc for why this file only type-checks once
- * A-CORE's core Atlas files land on `main`.
- */
+// spec: OVERSTORY-API-R012.15
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { Refusal } from '@/__tests__/graph-ops'
+import { catalogAnswer, sqlFetch, type SqlAnswer } from '@/__tests__/sql-ops'
 import sqlAdapter, { compileSql } from '@/lib/atlas/adapters/sql'
 import { DEFAULT_ATLAS_CONTEXT, EMPTY_FILTER_SET, type FilterSet } from '@/lib/atlas/types'
 
 const ctx = DEFAULT_ATLAS_CONTEXT
 const signal = new AbortController().signal
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: () => Promise.resolve(body),
-    text: () => Promise.resolve(JSON.stringify(body)),
-  } as unknown as Response
-}
-
-function stubFetch(handler: (url: string) => Response): void {
-  global.fetch = vi.fn((input: RequestInfo | URL) => Promise.resolve(handler(String(input)))) as typeof fetch
-}
-
-const schemaBody = {
-  status: 'success',
-  catalogs: [
-    {
-      catalog: 'eg',
-      schemas: [
-        {
-          schema: 'public',
-          tables: [
-            {
-              catalog: 'eg',
-              schema: 'public',
-              name: 'widgets',
-              kind: 'table',
-              table_type: 'BASE TABLE',
-              columns: [
-                { name: 'id', position: 1, data_type: 'text', udt_name: 'text', nullable: false, primary_key: true },
-                {
-                  name: 'owner_id',
-                  position: 2,
-                  data_type: 'text',
-                  udt_name: 'text',
-                  nullable: true,
-                  primary_key: null,
-                },
-                { name: 'title', position: 3, data_type: 'text', udt_name: 'text', nullable: true, primary_key: null },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-  ],
-  capabilities: { primary_keys: true, nullability: false },
-  counts: { catalogs: 1, schemas: 1, tables: 1, columns: 3 },
+function stubSql(answer: (query: string) => SqlAnswer): void {
+  vi.stubGlobal('fetch', sqlFetch(answer))
 }
 
 afterEach(() => {
-  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe('capability declarations are structurally honest', () => {
@@ -97,11 +45,10 @@ describe('compileSql', () => {
     expect(query.text).toContain("table_schema = 'o''brien'")
   })
 
-  it('pushes free-text search into an ILIKE fragment across table_name/table_schema', () => {
+  it('pushes free-text search into a literal match across table_name/table_schema', () => {
     const filters: FilterSet = { ...EMPTY_FILTER_SET, search: 'widget' }
     const query = compileSql({ filters, ctx })
-    expect(query.text).toContain('table_name ILIKE')
-    expect(query.text).toContain("'widget'")
+    expect(query.text).toContain("lower(table_name) LIKE lower('%widget%')")
   })
 
   it('ignores a clause on a field the catalog-listing query does not recognize', () => {
@@ -115,54 +62,35 @@ describe('compileSql', () => {
 })
 
 describe('introspect', () => {
-  it('shapes the /graph/sql-schema response into a schema/table/column tree with a seedQuery', () => {
-    stubFetch(() => jsonResponse({ status: 'success', result: schemaBody }))
-    return sqlAdapter.introspect({ ctx, signal }).then((tree) => {
-      expect(tree.unavailable).toBe(false)
-      const schema = tree.roots[0]
-      expect(schema.label).toBe('public')
-      const table = schema.children?.[0]
-      expect(table?.label).toBe('public.widgets')
-      expect(table?.seedQuery).toBe('SELECT * FROM "public"."widgets" LIMIT 500')
-      expect(table?.children?.map((c) => c.label)).toEqual(['id', 'owner_id', 'title'])
-    })
+  it('gives a schema, table and column tree with a query for each table', async () => {
+    stubSql(catalogAnswer)
+    const tree = await sqlAdapter.introspect({ ctx, signal })
+    expect(tree.unavailable).toBe(false)
+    expect(tree.roots[0].label).toBe('public')
+    const table = tree.roots[0].children?.[1]
+    expect(table?.label).toBe('public.widgets')
+    expect(table?.seedQuery).toBe('SELECT * FROM "public"."widgets" LIMIT 500')
+    expect(table?.children?.map((c) => c.label)).toEqual(['id', 'owner_id', 'title'])
   })
 
-  it('degrades to unavailable, not an error, when the route 404s', () => {
-    stubFetch(() => jsonResponse({}, 404))
-    return sqlAdapter.introspect({ ctx, signal }).then((tree) => {
-      expect(tree.unavailable).toBe(true)
-      expect(tree.roots).toEqual([])
-    })
+  it('shows the reason of a refusal', async () => {
+    stubSql(() => new Refusal(403, 'no catalog for you'))
+    const tree = await sqlAdapter.introspect({ ctx, signal })
+    expect(tree).toMatchObject({ unavailable: true, note: 'no catalog for you', roots: [] })
   })
 })
 
 describe('execute', () => {
-  it('runs a SELECT through /graph/table {action:query} and shapes rows', () => {
-    stubFetch(() => jsonResponse({ status: 'success', result: [{ id: '1', owner_id: '2', title: 'a' }] }))
-    return sqlAdapter.execute({ query: { text: 'SELECT * FROM widgets' }, ctx, signal }).then((result) => {
-      expect(result.shape).toBe('rows')
-      expect(result.payload).toHaveLength(1)
-      expect(result.degraded).toBeNull()
-    })
+  it('runs the text of the person and shapes the rows', async () => {
+    stubSql(() => [{ id: '1', owner_id: '2', title: 'a' }])
+    const result = await sqlAdapter.execute({ query: { text: 'SELECT * FROM widgets' }, ctx, signal })
+    expect(result).toMatchObject({ shape: 'rows', degraded: null, payload: [{ id: '1', owner_id: '2', title: 'a' }] })
   })
 
-  it('refuses a non-read-only statement client-side before ever calling fetch', () => {
-    const fetchSpy = vi.fn()
-    global.fetch = fetchSpy as unknown as typeof fetch
-    return sqlAdapter.execute({ query: { text: 'DELETE FROM widgets' }, ctx, signal }).then((result) => {
-      expect(result.shape).toBe('empty')
-      expect(result.degraded).toMatch(/SELECT/)
-      expect(fetchSpy).not.toHaveBeenCalled()
-    })
-  })
-
-  it('degrades honestly when the query route errors', () => {
-    stubFetch(() => jsonResponse({}, 500))
-    return sqlAdapter.execute({ query: { text: 'SELECT 1' }, ctx, signal }).then((result) => {
-      expect(result.shape).toBe('empty')
-      expect(result.degraded).not.toBeNull()
-    })
+  it('shows why arbora refused a text that is no read', async () => {
+    stubSql(() => new Refusal(400, 'DELETE is not a read'))
+    const result = await sqlAdapter.execute({ query: { text: 'DELETE FROM widgets' }, ctx, signal })
+    expect(result).toMatchObject({ shape: 'empty', degraded: 'DELETE is not a read' })
   })
 })
 

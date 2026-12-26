@@ -1,17 +1,14 @@
 /**
  * @file ColumnDetailPanel.tsx
- * @description Pane 2 (design §4) — per-column detail for the selected relation.
- * Structural facts (type, nullable, PK) come straight from the `CatalogRelation`
- * pane 1 already fetched; row count / distinct ratio / length histogram / sample
- * values are computed lazily, per selected column, via `catalog-api.ts`'s
- * {@link fetchColumnStats} (client-side SQL over `POST /graph/table
- * {action:'query'}` — there is no server-side "compute once, share with the
- * recommender" pass yet; see the lane report).
+ * @description The columns of the selected table. Type and primary key come from the catalog;
+ * row count, distinct ratio, length histogram and sample values are read when a person selects
+ * a column.
  */
 import { useEffect, useState } from 'react'
 import { AlertCircle, Key, Loader2 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { refusalText } from '@/lib/atlas/adapters/graph-rows'
 import { fetchColumnStats } from './catalog-api'
 import type { CatalogColumn, CatalogRelation, ColumnStats, LoadState } from './types'
 
@@ -41,12 +38,11 @@ function ColumnListRow({
       }
     >
       <span className="flex items-center gap-1.5 min-w-0">
-        {column.primaryKey === true && <Key className="size-3 shrink-0 text-amber-600 dark:text-amber-400" />}
+        {column.primaryKey && <Key className="size-3 shrink-0 text-amber-600 dark:text-amber-400" />}
         <span className="font-mono truncate">{column.name}</span>
       </span>
       <span className="flex items-center gap-1.5 shrink-0 text-muted-foreground">
         <span className="font-mono">{column.dataType || 'unknown'}</span>
-        {column.nullable && <Badge variant="outline">null</Badge>}
       </span>
     </button>
   )
@@ -137,14 +133,14 @@ export default function ColumnDetailPanel({ relation, selectedColumn, onSelectCo
     }
     setStats({ status: 'loading' })
     let cancelled = false
-    void fetchColumnStats({ schema: relation.schema, table: relation.name }, selectedColumn).then((result) => {
-      if (cancelled) return
-      setStats(
-        result === null
-          ? { status: 'error', message: 'The engine returned no readable statistics for this column.' }
-          : { status: 'loaded', data: result },
-      )
-    })
+    fetchColumnStats({ schema: relation.schema, table: relation.name }, selectedColumn).then(
+      (data) => {
+        if (!cancelled) setStats({ status: 'loaded', data })
+      },
+      (error: unknown) => {
+        if (!cancelled) setStats({ status: 'error', message: refusalText(error) })
+      },
+    )
     return () => {
       cancelled = true
     }

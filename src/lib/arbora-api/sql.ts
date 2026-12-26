@@ -13,11 +13,24 @@ export function sqlText(value: string): string {
   return `'${value.replace(/'/g, "''")}'`
 }
 
+/** A name of the catalog as a quoted SQL identifier; the dot-joined parts name a table in its schema. */
+export function sqlName(...parts: string[]): string {
+  return parts.map((part) => `"${part.replace(/"/g, '""')}"`).join('.')
+}
+
 /** The test "this column contains this text", without case; `%`, `_` and `\` in the text match themselves. */
 export function sqlContains(column: string, text: string): string {
-  const literal = text.replace(/[\\%_]/g, '\\$&')
-  return `lower(${column}) LIKE lower(${sqlText(`%${literal}%`)}) ESCAPE '\\'`
+  return likeText(column, `%${literalPattern(text)}%`)
 }
+
+/** The same test for a column that starts with this text. */
+export function sqlStartsWith(column: string, text: string): string {
+  return likeText(column, `${literalPattern(text)}%`)
+}
+
+const literalPattern = (text: string): string => text.replace(/[\\%_]/g, '\\$&')
+const likeText = (column: string, pattern: string): string =>
+  `lower(${column}) LIKE lower(${sqlText(pattern)}) ESCAPE '\\'`
 
 /** Run one SQL read and return its rows by column name. */
 export async function runSql(query: string, signal?: AbortSignal): Promise<Record<string, unknown>[]> {

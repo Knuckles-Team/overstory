@@ -103,7 +103,8 @@ const namedNode = (row: Record<string, unknown>): NamedNode => ({
   name: text(row.name, String(row.id)),
 })
 
-async function nodesById(ids: string[], signal?: AbortSignal): Promise<NamedNode[]> {
+/** The name and type of each of these nodes that the person may see. */
+export async function nodesById(ids: string[], signal?: AbortSignal): Promise<NamedNode[]> {
   const batches: string[][] = []
   for (let start = 0; start < ids.length; start += NAME_BATCH) batches.push(ids.slice(start, start + NAME_BATCH))
   const found: NamedNode[] = []

@@ -202,7 +202,7 @@ close the public transcript, nested-run or installed-producer requirements.
 
 An embedded WebUI with Logfire disabled does not configure or replace its host tracing pipeline. Explicitly enabled WebUI tracing retains its existing export and instrumentation policy and directs console diagnostics to stderr. Structured application logging stays unchanged. No setting, credential or export destination is provisioned by this repair.
 
-### Host route migration, route by route (OVERSTORY-API-R012.1 to R012.14)
+### Host route migration, route by route (OVERSTORY-API-R012.1 to R012.16)
 
 Pre-untangled design for these rows, one line per answer.
 

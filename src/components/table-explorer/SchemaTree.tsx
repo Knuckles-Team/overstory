@@ -1,17 +1,16 @@
 /**
  * @file SchemaTree.tsx
- * @description Pane 1 (design §4) — catalogs -> schemas -> tables/views, read from
- * `POST /graph/sql-schema` via `catalog-api.ts`'s {@link fetchSchemaTree}. Selecting a
- * table/view calls `onSelectRelation`; the parent (`TableExplorerView`) drives panes
- * 2–4 from that selection.
+ * @description The schemas with their tables and views. Selecting one calls `onSelectRelation`;
+ * `TableExplorerView` drives the other panes from that selection.
  */
 import { useEffect, useState } from 'react'
-import { AlertTriangle, ChevronDown, ChevronRight, Columns3, Database, Loader2, RefreshCw, Table2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, Columns3, Database, Loader2, RefreshCw, Table2 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { fetchSchemaTree } from './catalog-api'
-import type { CatalogRelation, RelationRef, SchemaTreeData } from './types'
+import { readCatalog } from '@/lib/arbora-api/catalog'
+import { refusalText } from '@/lib/atlas/adapters/graph-rows'
+import type { CatalogRelation, CatalogSchema, RelationRef } from './types'
 
 interface SchemaTreeProps {
   selected: RelationRef | null
@@ -107,30 +106,21 @@ function SchemaGroup({
   )
 }
 
-function flattenSchemas(data: SchemaTreeData): { schema: string; tables: CatalogRelation[] }[] {
-  const out: { schema: string; tables: CatalogRelation[] }[] = []
-  for (const catalog of data.catalogs) {
-    for (const s of catalog.schemas) {
-      out.push({ schema: s.schema, tables: s.tables })
-    }
-  }
-  return out
-}
-
 export default function SchemaTree({ selected, onSelectRelation }: SchemaTreeProps) {
   const [loading, setLoading] = useState(true)
-  const [unavailable, setUnavailable] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [tree, setTree] = useState<SchemaTreeData | null>(null)
+  const [schemas, setSchemas] = useState<CatalogSchema[] | null>(null)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
   const load = async () => {
     setLoading(true)
     setError(null)
-    const r = await fetchSchemaTree()
-    setUnavailable(r.unavailable)
-    setError(r.unavailable ? null : (r.error ?? null))
-    setTree(r.ok ? r.data : null)
+    try {
+      setSchemas(await readCatalog())
+    } catch (failure) {
+      setSchemas(null)
+      setError(refusalText(failure))
+    }
     setLoading(false)
   }
 
@@ -147,7 +137,7 @@ export default function SchemaTree({ selected, onSelectRelation }: SchemaTreePro
     })
   }
 
-  const schemas = tree ? flattenSchemas(tree) : []
+  const tables = schemas?.reduce((sum, schema) => sum + schema.tables.length, 0) ?? 0
 
   return (
     <Card className="h-full flex flex-col">
@@ -155,9 +145,7 @@ export default function SchemaTree({ selected, onSelectRelation }: SchemaTreePro
         <div>
           <CardTitle className="text-base">Catalog</CardTitle>
           <CardDescription>
-            {tree
-              ? `${String(tree.counts.schemas)} schema(s), ${String(tree.counts.tables)} table/view(s)`
-              : 'Schema tree'}
+            {schemas ? `${String(schemas.length)} schema(s), ${String(tables)} table/view(s)` : 'Schema tree'}
           </CardDescription>
         </div>
         <Button
@@ -177,18 +165,11 @@ export default function SchemaTree({ selected, onSelectRelation }: SchemaTreePro
             <Loader2 className="size-4 animate-spin" />
             Loading catalog…
           </div>
-        ) : unavailable ? (
-          <div className="rounded-md border border-amber-500/50 bg-amber-50/50 dark:bg-amber-500/10 p-3 flex items-start gap-2 text-sm">
-            <AlertTriangle className="size-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
-            <p className="text-muted-foreground">
-              <span className="font-mono">/graph/sql-schema</span> is not serving on this backend yet.
-            </p>
-          </div>
         ) : error ? (
           <pre className="rounded border border-destructive/50 bg-destructive/5 p-3 text-xs text-destructive whitespace-pre-wrap break-words">
             {error}
           </pre>
-        ) : schemas.length === 0 ? (
+        ) : !schemas?.length ? (
           <p className="text-muted-foreground text-sm">No schemas or tables reported — the catalog is empty.</p>
         ) : (
           schemas.map(({ schema, tables }) => (

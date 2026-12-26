@@ -9,21 +9,40 @@ import { runEgOp, runFleetCall, runNlQuery } from '../query-kinds'
 
 const signal = new AbortController().signal
 
+/** The planner's answer, then the names of its rows. */
+function answerQuestion(): void {
+  invokeMock.mockImplementation((op: string) =>
+    Promise.resolve(
+      op === 'query.sql'
+        ? { columns: ['id', 'name', 'node_type'], rows: [['a1', 'Ada', 'Agent']] }
+        : { uql: 'MATCH (:Agent)', rows: [['a1', 0.5]], steps: [], certified_terms: [] },
+    ),
+  )
+}
+
 // spec: OVERSTORY-DASH-R005
 describe('query_kinds', () => {
   beforeEach(() => {
     invokeMock.mockReset()
   })
 
-  it('runs a natural-language query through eg.query.NlQuery', async () => {
-    invokeMock.mockResolvedValue({ rows: [{ name: 'a', total: 3 }] })
+  it('runs a natural-language query and names the nodes', async () => {
+    answerQuestion()
     const outcome = await runNlQuery({ kind: 'nl', text: 'how many agents' }, signal)
-    expect(invokeMock).toHaveBeenCalledWith('eg.query.NlQuery', { text: 'how many agents' }, expect.anything(), {
-      signal,
-    })
+    expect(invokeMock).toHaveBeenCalledWith(
+      'eg.query.NlQueryExplain',
+      { text: 'how many agents' },
+      expect.anything(),
+      {
+        signal,
+      },
+    )
     expect(outcome).toEqual({
       state: 'ok',
-      data: { columns: ['name', 'total'], rows: [{ name: 'a', total: 3 }] },
+      data: {
+        columns: ['id', 'name', 'type', 'score'],
+        rows: [{ id: 'a1', name: 'Ada', type: 'Agent', score: 0.5 }],
+      },
     })
   })
 
@@ -50,10 +69,10 @@ describe('query_kinds', () => {
   })
 
   it('dispatches from runPanelQuery by kind', async () => {
-    invokeMock.mockResolvedValue({ rows: [{ a: 1 }] })
+    answerQuestion()
     const outcome = await runPanelQuery({ query: { kind: 'nl', text: 'q' } }, [], signal)
     expect(outcome.state).toBe('ok')
-    expect(invokeMock).toHaveBeenCalledWith('eg.query.NlQuery', { text: 'q' }, expect.anything(), { signal })
+    expect(invokeMock).toHaveBeenCalledWith('eg.query.NlQueryExplain', { text: 'q' }, expect.anything(), { signal })
   })
 
   it('refuses arguments that fail the strict schema, before any call', async () => {

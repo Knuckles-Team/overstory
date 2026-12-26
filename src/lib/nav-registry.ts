@@ -862,11 +862,11 @@ export const ROUTES: readonly RouteDef[] = [
     section: 'knowledge',
     navigation: 'atlas',
     atlasTier: 'guided',
-    blurb: 'Ask a question in plain English and get back a chart or table of the answer.',
+    blurb: 'Ask a question in plain language and get back the query and its rows.',
     icon: Database,
     minRole: 'user',
     mobile: 'adapted',
-    actions: [{ id: 'knowledge.data-analyst.analyst', role: 'tab', name: 'Analyst' }],
+    actions: [{ id: 'knowledge.data-analyst.ask', role: 'button', name: 'Ask' }],
     element: lazy(() => import('@/components/views/DataAnalystView')),
   },
   {
@@ -876,13 +876,9 @@ export const ROUTES: readonly RouteDef[] = [
     section: 'knowledge',
     navigation: 'atlas',
     atlasTier: 'expert',
-    blurb: 'Browse the SQL catalog, inspect column statistics, and manage per-column vector search.',
+    blurb: 'Browse the SQL catalog, inspect column statistics, and compare vector and keyword search.',
     icon: Table2,
-    // Raw SQL execution surface (`POST /graph/table {action:'query'}`, engine-side
-    // guarded only by a client-side SELECT/WITH/EXPLAIN prefix check, not a parse --
-    // see the WD10-A-SQL lane report). Matches `knowledge.cypher`'s precedent for a
-    // comparably raw execution surface; not `reader`/`user` per the wave brief
-    // ("this is a raw-SQL surface; do not give it to reader").
+    // A person writes SQL reads here; arbora refuses a text that is no read.
     minRole: 'admin',
     mobile: 'adapted',
     actions: [],

@@ -1,38 +1,18 @@
 /**
  * @file TableExplorerView.tsx
- * @description The four-pane SQL/catalog explorer
- * (`plans/semantic-indexing/DESIGN-embedding-bindings.md` §4): a schema tree
- * (pane 1) drives a selected relation, which feeds column detail (pane 2),
- * vectorization control (pane 3), and a "try it" vector-vs-BM25-vs-RRF query box
- * (pane 4) via tabs.
- *
- * Wired to real backend routes where they exist:
- *  - Pane 1/structural pane 2 -> `POST /graph/sql-schema` (no caller SQL; see
- *    `table-explorer/catalog-api.ts`'s module doc).
- *  - Statistical pane 2 + pane 4 -> `POST /graph/table {action:'query'}` (the
- *    engine's read-only SQL surface; see the lane report for the authz caveat
- *    on that route, which is why this whole view is nav-gated at `minRole:
- *    'admin'` in `nav-registry.ts`, matching `knowledge.cypher`'s precedent for
- *    a comparably raw execution surface).
- *  - Pane 3 -> a plausible-but-not-yet-existing `POST /graph/embedding-binding`
- *    route; degrades honestly to "capability not yet activated" (see
- *    `table-explorer/VectorizationPanel.tsx`'s module doc for why that route
- *    does not exist yet).
- *
- * Split into `src/components/table-explorer/` so each pane stays independently
- * testable and under the cyclomatic/cognitive caps — see the lane report for the
- * per-file complexity numbers.
+ * @description The SQL catalog: a schema tree drives the selected table, which feeds the column
+ * statistics and a "try it" search that compares vector, lexical and fused results. All of it
+ * reads through `query.sql` (OVERSTORY-API-R012.15).
  */
 import { useState } from 'react'
 import { Database, Table2 } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import SchemaTree from '@/components/table-explorer/SchemaTree'
 import ColumnDetailPanel from '@/components/table-explorer/ColumnDetailPanel'
-import VectorizationPanel from '@/components/table-explorer/VectorizationPanel'
 import TryItPanel from '@/components/table-explorer/TryItPanel'
 import type { CatalogRelation, RelationRef } from '@/components/table-explorer/types'
 
-type DetailTab = 'columns' | 'vectorization' | 'try-it'
+type DetailTab = 'columns' | 'try-it'
 
 function relationRef(relation: CatalogRelation): RelationRef {
   return { schema: relation.schema, table: relation.name }
@@ -51,16 +31,12 @@ function DetailPanes({ relation }: { relation: CatalogRelation }) {
     >
       <TabsList>
         <TabsTrigger value="columns">Columns</TabsTrigger>
-        <TabsTrigger value="vectorization">Vectorization</TabsTrigger>
         <TabsTrigger value="try-it" disabled={!selectedColumn}>
           Try it
         </TabsTrigger>
       </TabsList>
       <TabsContent value="columns" className="h-[32rem]">
         <ColumnDetailPanel relation={relation} selectedColumn={selectedColumn} onSelectColumn={setSelectedColumn} />
-      </TabsContent>
-      <TabsContent value="vectorization" className="h-[32rem]">
-        <VectorizationPanel relation={relation} />
       </TabsContent>
       <TabsContent value="try-it" className="h-[32rem]">
         {selectedColumn ? (
@@ -84,8 +60,7 @@ export default function TableExplorerView() {
           Table Explorer
         </h1>
         <p className="text-muted-foreground text-sm">
-          Browse the SQL catalog, inspect column statistics, manage per-column vectorization, and compare vector vs.
-          BM25 search — over the engine's read-only SQL surface.
+          Browse the SQL catalog, inspect column statistics, and compare vector and keyword search.
         </p>
       </div>
       <div className="grid grid-cols-[20rem_1fr] gap-4 items-start">

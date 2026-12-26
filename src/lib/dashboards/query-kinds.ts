@@ -7,6 +7,7 @@
  */
 import { z } from 'zod'
 import { invoke } from '@/lib/arbora-api/invoke'
+import { askQuestion } from '@/lib/arbora-api/nl'
 import { uqlRows } from '@/lib/arbora-api/uql'
 import { QuerySchema, type PanelQuery } from './model'
 import type { Cell, QueryOutcome } from './query'
@@ -34,11 +35,11 @@ export function outcomeFromValue(value: unknown): QueryOutcome {
   return { state: 'ok', data: { columns: [...new Set(rows.flatMap((row) => Object.keys(row)))], rows } }
 }
 
-/** `eg.query.NlQuery`: the engine's natural-language planner; the graph comes from the session. */
+/** The engine's natural-language planner; each row names its node. */
 export async function runNlQuery(query: NlQuery, signal: AbortSignal): Promise<QueryOutcome> {
   const checked = QuerySchema.parse(query)
   if (checked.kind !== 'nl') throw new Error('not a natural-language query')
-  return outcomeFromValue(await invoke('eg.query.NlQuery', { text: checked.text }, resultSchema, { signal }))
+  return outcomeFromValue((await askQuestion(checked.text, signal)).rows)
 }
 
 /** `fleet.call`: one named tool of one fleet server; the result is projected onto rows. */
