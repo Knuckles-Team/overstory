@@ -552,3 +552,4 @@ R005.4.1 local source work: delete obsolete request-mode controls and state; add
   - Outcome: The test must show a program with six calls in six states, and one that waits.
   - Refusal triggers: n/a: the row states no refusal.
   - Accept: `src/components/chat/CallGroup.test.tsx::shows a program and its calls as one group`.
+- [ ] T310 [US1] OVERSTORY-APPS-R065 Show the served sentence for a tool with an unstated effect.
