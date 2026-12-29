@@ -62,7 +62,14 @@ function AgentRow({ agent, onRetired }: { agent: ListedAgent; onRetired: () => v
   return (
     <li className="rounded-md border border-border p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="font-medium text-left" aria-expanded={open} onClick={() => void toggle()}>
+        <button
+          type="button"
+          className="font-medium text-left"
+          aria-expanded={open}
+          onClick={() => {
+            void toggle()
+          }}
+        >
           {agent.agent_id}
         </button>
         <Badge variant="outline">{agent.lifecycle}</Badge>
@@ -73,7 +80,9 @@ function AgentRow({ agent, onRetired }: { agent: ListedAgent; onRetired: () => v
             size="sm"
             className="ml-auto"
             aria-label={`Retire ${agent.agent_id}`}
-            onClick={() => void retire()}
+            onClick={() => {
+              void retire()
+            }}
           >
             Retire
           </Button>

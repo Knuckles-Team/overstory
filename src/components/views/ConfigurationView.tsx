@@ -117,7 +117,13 @@ export default function ConfigurationView() {
           >
             <RefreshCw className="size-4" /> Refresh
           </Button>
-          <Button variant="outline" size="sm" onClick={() => void reloadWorkers()}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void reloadWorkers()
+            }}
+          >
             Reload Engine
           </Button>
         </div>
