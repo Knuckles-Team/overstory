@@ -53,6 +53,12 @@ repos:
   - id: mypy
     additional_dependencies: [pydantic==2.13.4, types-PyYAML==6.0.12.20260518, types-requests==2.33.0.20260518]
     args: ["--ignore-missing-imports"]
+    # e2e/fixtures/ holds standalone browser-harness apps ("test only" by their
+    # own docstrings); two of them ship a same-named top-level host.py, and
+    # --all-files invocations map both to the module name "host" (a hard mypy
+    # error) — while the hyphenated host-log-view directory can never be a
+    # valid package. Test scaffolding is not app code; scope the gate to it.
+    exclude: ^e2e/fixtures/
     stages: [pre-commit, pre-push, manual]
 - repo: https://github.com/jendrikseipp/vulture
   rev: b0f67ba0044693aa9ec0d38fe460590facc98004 # v2.16
