@@ -48,7 +48,13 @@ export function PagedList<T>({ load, what, row }: { load: Load<T>; what: string;
     <div className="space-y-2">
       <ul className="space-y-2">{rows.map(row)}</ul>
       {next !== null && (
-        <Button variant="outline" size="sm" onClick={() => void more(next)}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            void more(next)
+          }}
+        >
           Load more
         </Button>
       )}
