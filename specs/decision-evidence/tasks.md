@@ -11,7 +11,7 @@ Each task line reads `- [x] T001 [P] [US1] <ID>-R012.4 description`. The task nu
 - [x] T004 [US1] OVERSTORY-DECIDE-R004 Why-not explanations run on demand within a bounded budget.
 - [x] T005 [US2] OVERSTORY-DECIDE-R005 Dashboard labels each evaluation field independently.
 - [x] T006 [US2] OVERSTORY-DECIDE-R006 No coverage claim shown for inadequate evaluation data.
-- [x] T007 [US2] OVERSTORY-DECIDE-R007 Tenant or purpose change invalidates cached decision queries.
+- [ ] T007 [US2] OVERSTORY-DECIDE-R007 Tenant or purpose change invalidates cached decision queries.
 - [x] T008 [US2] OVERSTORY-DECIDE-R008 Explanation views work without color, hover or pointer.
 - [ ] T009 [US3] OVERSTORY-DECIDE-R009 Proposal review view (rollup).
 - [x] T010 [US3] OVERSTORY-DECIDE-R009.1 Typed kinds and evidence.

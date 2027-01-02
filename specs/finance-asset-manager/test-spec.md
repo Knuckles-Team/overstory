@@ -59,6 +59,10 @@ Run `python3 scripts/check_complexity_staged.py` through the staged hook for sup
 | FIN-T21 | OVERSTORY-R002.2 | Planned in src/apps/markets/__tests__/chart-contract.test.ts against the rendered `OhlcChart` | Full and decimated views give identical finalized output |
 | FIN-T22 | OVERSTORY-R003 | src/apps/markets/__tests__/webmcp.test.ts and MarketsPages.test.tsx with fixture market data | Scanner, search and chart views work and tool calls return expected results |
 | FIN-T23 | OVERSTORY-R008.2 | Planned in src/apps/markets/__tests__/MarketsPages.test.tsx | Unsupported options are hidden or explained |
+- `OVERSTORY-R012.1`: `e2e/markets-strategy.spec.ts::the panel shows evidence or the reason to abstain` (planned): the served way of the row.
+- `OVERSTORY-R013.1`: `e2e/markets-deliveries.spec.ts::a repeated receipt shows once` (planned): the served way of the row.
+- `OVERSTORY-R014.1`: `e2e/markets-import.spec.ts::a file is checked then imported once` (planned): the served way of the row.
+- `OVERSTORY-R015.1`: `e2e/markets-offline.spec.ts::stale data is marked and actions are off` (planned): the served way of the row.
 
 ## Failure modes
 

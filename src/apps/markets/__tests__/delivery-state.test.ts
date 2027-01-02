@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dedupeByEventId, isLiveFill, type DeliveryReceipt } from '../delivery-state'
 
-// spec: OVERSTORY-R013.1
 describe('delivery-state (OVERSTORY-R013.1)', () => {
   it('keeps every distinct delivery state distinct', () => {
     expect(isLiveFill('delivered')).toBe(true)

@@ -32,6 +32,7 @@ A denied or cross-tenant read must show a generic access state with no existence
 Run `pnpm run typecheck`, `pnpm run test`, `pnpm run test:e2e`, `pnpm run build` and `uv run --all-extras pytest agent/overstory/__tests__`.
 The E2E job starts its own browser, host, arbora fixture and test identity. An unavailable external deployment is not a pass.
 Run `pre-commit run --config .config/pre-commit.yaml --all-files` and hosted CI on the exact commit. Record the commit, CI URL and browser outcomes as evidence.
+- `OVERSTORY-DECIDE-R007`: `e2e/decisions-selection.spec.ts::a late answer of the old tenant never shows` (planned): the served way of the row.
 
 ## Failure modes
 

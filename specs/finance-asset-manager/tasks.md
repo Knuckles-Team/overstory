@@ -19,13 +19,13 @@ Generated from the active rows of [requirements.md](requirements.md); one line p
 - [x] T013 OVERSTORY-R010.2 implement and prove: Live chart overlay wiring
 - [x] T014 OVERSTORY-R011.1 implement and prove: Performance/benchmark card verbatim-value contract
 - [ ] T015 OVERSTORY-R011.2 implement and prove: Live performance/benchmark card wiring (remaining)
-- [x] T016 OVERSTORY-R012.1 implement and prove: Strategy view evidence/abstain contract type
+- [ ] T016 OVERSTORY-R012.1 implement and prove: Strategy view evidence/abstain contract type
 - [ ] T017 OVERSTORY-R012.2 implement and prove: Live strategy/recommendation view wiring (remaining)
-- [x] T018 OVERSTORY-R013.1 implement and prove: DCA/alert delivery-receipt dedupe contract
+- [ ] T018 OVERSTORY-R013.1 implement and prove: DCA/alert delivery-receipt dedupe contract
 - [ ] T019 OVERSTORY-R013.2 implement and prove: Live DCA/alert delivery-state wiring (remaining)
-- [x] T020 OVERSTORY-R014.1 implement and prove: CSV import preview contract mirroring the SDK
+- [ ] T020 OVERSTORY-R014.1 implement and prove: CSV import preview contract mirroring the SDK
 - [ ] T021 OVERSTORY-R014.2 implement and prove: Live CSV import preview wiring (remaining)
-- [x] T022 OVERSTORY-R015.1 implement and prove: Offline cache staleness contract
+- [ ] T022 OVERSTORY-R015.1 implement and prove: Offline cache staleness contract
 - [ ] T023 OVERSTORY-R015.2 implement and prove: Live offline PWA shell wiring (remaining)
 - [x] T024 OVERSTORY-R016.1 implement and prove: Chart accessibility text-summary contract
 - [x] T025 OVERSTORY-R016.2 implement and prove: Live chart/control accessibility wiring
