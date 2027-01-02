@@ -27,6 +27,37 @@ User stories: a tenant reader can browse graph and Atlas results without changin
 
 Out of scope: creating new graph, ontology, finance or agent algorithms, or exposing every Arbora administrative operation in UI navigation. Generated API coverage is still required for operations the WebUI consumes.
 
+### Saved workflows
+
+The words of saved workflows are written here once; every front door uses them
+(rows `OVERSTORY-API-R012.50` to `R012.52`).
+
+What a person may do is read from arbora and never guessed (rows `OVERSTORY-API-R012.53` to `R012.55`).
+
+| Place | Words |
+|---|---|
+| Save a finished run | "Save as workflow"; field "Name of the workflow" (small letters, digits and hyphens) |
+| While saving | "Saving: {done} of {total} steps" |
+| End of a save | "Saved" or "Not saved: {arbora's reason}" |
+| List | "Saved workflows"; empty: "You have saved no workflow yet." |
+| Start | "Start"; after it "Started."; a field per input with the last values; "Your message" when a program reads it |
+| Beside Start | "These values are kept with the run. Do not enter passwords or keys." |
+| Details | each step: "Done by a program" or "Needs the model: {why}" |
+| Delete | "Delete", then a question |
+| Go on after a run | "Continue"; field "What should happen next?" |
+| `name_not_allowed` | "Small letters, digits and hyphens." |
+| `run_did_not_end_right` | "Only a run that ended right can be saved." |
+| `run_followed_no_graph` | "This run followed no steps, so there is nothing to save." |
+| `workflow_is_saving` | "This workflow is still being saved. Start it when the save is done." |
+| `workflow_was_not_saved` | "This workflow was not saved." and arbora's reason |
+| `SAVED_PROGRAM_CHANGED` | "The saved program of this step is gone or another one now, so nothing of the step ran. Start the workflow as a normal run and save that run again." |
+| `SAVED_TOOL_CHANGED` | "A tool that the saved program of this step calls is described in another way now, or it is gone. Nothing of the step ran. Start the workflow as a normal run and save that run again." |
+| `SAVED_PROGRAM_FAILED` | "The saved program of this step failed, and no model went on in its place. Start the workflow as a normal run and save that run again." |
+| `SAVED_CALL_REFUSED` | "A call of the saved program of this step was refused, by a person or by the system behind it. Nothing after it was sent. Start the workflow again when the call is allowed." |
+| `SAVED_RESULT_NOT_HANDED_ON` | "The saved program of this step did its calls, but its result is too large or not whole, so no later step got it. Start the workflow with other values, or start it as a normal run and save that run again." |
+
+Secret inputs follow with `ARBORA-FLEET-R099.22`; until then every input is an ordinary field.
+
 ## Completion
 
 ## Delivery slices and dependency decisions

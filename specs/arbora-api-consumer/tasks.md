@@ -58,10 +58,134 @@
 - [ ] T047 [US1] OVERSTORY-API-R012.14 Pages without an operation are not in the navigation. Size: S, 1 PR, 2 hours. Depends: OVERSTORY-API-R012.12.
 - [x] T048 [US1] OVERSTORY-API-R012.15 The SQL catalog pages read through `query.sql`. Size: S, 1 PR, 4 hours. Depends: OVERSTORY-API-R012.13.
 - [x] T049 [US1] OVERSTORY-API-R012.16 A question in plain language goes to the engine's planner. Size: S, 1 PR, 3 hours. Depends: OVERSTORY-API-R012.13.
+- [x] T052 [US1] OVERSTORY-API-R012.17 The list of conversations is the one that arbora keeps. Size: M, 1 PR, 1 day. Depends: ARBORA-OPS-R909.
 - [ ] T041 [US1] OVERSTORY-API-R011.6 Say why a chat message got no answer. Size: S, 1 PR, 2 hours.
 - [ ] T042 [US1] OVERSTORY-API-R011.7 Ask before arbora changes something. Size: M, 1 PR, 5 hours.
 - [ ] T050 [US1] OVERSTORY-API-R011.8 Start a chat turn without waiting and follow its task.
+- [ ] T051 [US1] OVERSTORY-API-R011.9 Stop a chat turn in the chat and come back to its answer. Depends: OVERSTORY-API-R011.8.
   - Files: `agent/overstory/orchestrator_model.py`.
   - Outcome: A turn that takes longer than one call must end with the answer of its run.
   - Refusal triggers: n/a: the row states no refusal.
   - Accept: `pytest agent/overstory/__tests__/test_host.py::test_a_long_turn_is_followed_to_its_end -q`.
+- [x] T053 [US1] OVERSTORY-API-R012.18 A part without an operation says so in one sentence and asks for nothing. Size: S, 1 PR, 4 hours.
+  - Files: `src/components/views/ObservabilityView.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/NotOffered.test.tsx`.
+- [x] T054 [US1] OVERSTORY-API-R012.19 Workspace files are read and written through arbora. Size: S, 1 PR, 4 hours.
+  - Files: `src/components/views/FilesView.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/FilesView.test.tsx`.
+- [x] T055 [US1] OVERSTORY-API-R012.20 The Ops page reads jobs and maintenance from arbora. Size: S, 1 PR, 3 hours.
+  - Files: `src/components/views/OpsPanelView.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/OpsPanelView.test.tsx`.
+- [x] T056 [US1] OVERSTORY-API-R012.21 A refusal is one sentence for a person. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/views/DefaultOverviewPanel.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/DefaultOverviewPanel.test.tsx`.
+- [x] T057 [US1] OVERSTORY-API-R012.22 The Work page has no list of technical traces. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/workspace/WorkWorkspace.tsx`.
+  - Accept: `pnpm exec vitest run src/components/workspace/__tests__/WorkWorkspace.test.tsx`.
+- [x] T058 [US1] OVERSTORY-API-R012.23 No page blames a person with internals. Size: S, 1 PR, 1 hour.
+  - Files: `src/components/views/SkillsView.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/SkillsView.test.tsx`.
+- [x] T059 [US1] OVERSTORY-API-R012.24 One page offers every operation of arbora that the person may use. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/views/EverythingView.tsx`, `src/components/served/SchemaForm.tsx`, `src/components/served/ResultView.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/EverythingView.test.tsx`.
+- [x] T060 [US1] OVERSTORY-API-R012.25 A person connects a chat account. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/views/ConnectedChatsView.tsx`.
+  - Accept: `pnpm exec vitest run src/components/served/__tests__/daily-pages.test.tsx`.
+- [x] T061 [US1] OVERSTORY-API-R012.26 A person stops all their agents and allows them again. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/served/StopAllAgents.tsx`.
+  - Accept: `pnpm exec vitest run src/components/served/__tests__/daily-pages.test.tsx`.
+- [x] T062 [US1] OVERSTORY-API-R012.27 A run shows its tool calls and steps and can be steered. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/served/RunPanel.tsx`.
+  - Accept: `pnpm exec vitest run src/components/served/__tests__/daily-pages.test.tsx`.
+- [x] T063 [US1] OVERSTORY-API-R012.28 A person sees and corrects what arbora remembers about them. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/views/AboutMeView.tsx`.
+  - Accept: `pnpm exec vitest run src/components/served/__tests__/daily-pages.test.tsx`.
+- [x] T064 [US1] OVERSTORY-API-R012.29 A person manages their schedules. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/served/MySchedules.tsx`.
+  - Accept: `pnpm exec vitest run src/components/served/__tests__/daily-pages.test.tsx`.
+- [x] T065 [US1] OVERSTORY-API-R012.30 Standing approval rules can be seen and removed. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/served/StandingRules.tsx`.
+  - Accept: `pnpm exec vitest run src/components/served/__tests__/daily-pages.test.tsx`.
+- [x] T066 [US1] OVERSTORY-API-R012.31 A connector is admitted, enabled and disabled from the Tools page. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/views/SkillsView.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/SkillsView.test.tsx`.
+- [x] T067 [US1] OVERSTORY-API-R012.32 Connector accounts are listed, added and removed. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/served/ConnectorAccounts.tsx`.
+  - Accept: `pnpm exec vitest run src/components/served/__tests__/daily-pages.test.tsx`.
+- [x] T068 [US1] OVERSTORY-API-R012.34 Prompts are read and written through arbora. Size: S, 1 PR, 1 hour.
+  - Files: `src/lib/arbora-api/prompts.ts`.
+  - Accept: `pnpm exec vitest run src/components/__tests__/AppWorkspaceEntry.test.tsx`.
+- [x] T069 [US1] OVERSTORY-API-R012.35 Usage is read from arbora. Size: S, 1 PR, 1 hour.
+  - Files: `src/components/usage/UsageAnalytics.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/UsageView.test.tsx`.
+- [x] T070 [US1] OVERSTORY-API-R012.36 Goals are started and cancelled through arbora. Size: S, 1 PR, 1 hour.
+  - Files: `src/components/views/GoalsView.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/GoalsView.test.tsx`.
+- [x] T071 [US1] OVERSTORY-API-R012.37 A symbol is looked up through arbora. Size: S, 1 PR, 1 hour.
+  - Files: `src/components/views/CodeGraphView.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/CodeGraphView.test.tsx`.
+- [ ] T072 [US1] OVERSTORY-API-R012.38 The atlas source connection and sync calls are served. Size: S, 1 PR, 1 hour.
+  - Files: `src/lib/atlas/sources/api.ts`.
+  - Accept: `pnpm exec vitest run src/components/atlas/__tests__/SourceConnection.test.tsx`.
+- [x] T073 [US1] OVERSTORY-API-R012.39 The Fleet tiles count the registered connectors. Size: S, 1 PR, 1 hour.
+  - Files: `src/lib/arbora-api/fleet-work.ts`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/FleetView.test.tsx`.
+- [x] T074 [US1] OVERSTORY-API-R012.40 A page has one title and fits a phone. Size: S, 1 PR, 1 hour.
+  - Files: `src/App.tsx`.
+  - Accept: `pnpm exec vitest run src/lib/__tests__/nav-registry.test.ts`.
+- [x] T075 [US1] OVERSTORY-API-R012.41 A state that is no answer is said in plain words. Size: S, 1 PR, 1 hour.
+  - Files: `src/components/served/ServedState.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/UsageView.test.tsx`.
+- [ ] T076 [US1] OVERSTORY-API-R012.42 A person limits the steps of a goal. Size: S, 1 PR, 1 hour.
+  - Files: `src/components/views/GoalsView.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/GoalsView.test.tsx`.
+- [x] T077 [US1] OVERSTORY-API-R012.43 The question before a change shows what arbora says about its plan. Size: S, 1 PR, 1 hour.
+  - Files: `src/components/served/ConfirmDialog.tsx`.
+  - Accept: `pnpm exec vitest run src/components/served/__tests__/ConfirmDialog.test.tsx`.
+- [ ] T078 [US1] OVERSTORY-API-R012.44 A person continues a finished child run. Size: S, 1 PR, 1 hour.
+  - Files: `src/components/served/RunPanel.tsx`.
+  - Accept: `pnpm exec vitest run src/components/served/__tests__/daily-pages.test.tsx`.
+- [ ] T079 [US1] OVERSTORY-API-R012.45 A person traces callees and the impact of a change. Size: S, 1 PR, 1 hour.
+  - Files: `src/components/views/CodeGraphView.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/CodeGraphView.test.tsx`.
+- [ ] T080 [US1] OVERSTORY-API-R012.46 A person reads which tools were called and how they did. Size: S, 1 PR, 1 hour.
+  - Files: `src/components/usage/UsagePanels.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/UsageView.test.tsx`.
+- [ ] T081 [US1] OVERSTORY-API-R012.47 A person opens one indexed session. Size: S, 1 PR, 1 hour.
+  - Files: `src/components/usage/UsagePanels.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/UsageView.test.tsx`.
+- [ ] T082 [US1] OVERSTORY-API-R012.48 A person searches the words of sessions. Size: S, 1 PR, 1 hour.
+  - Files: `src/components/usage/UsagePanels.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/UsageView.test.tsx`.
+- [ ] T083 [US1] OVERSTORY-API-R012.49 A person filters usage by model, project, agent or origin. Size: S, 1 PR, 1 hour.
+  - Files: `src/components/usage/UsageAnalytics.tsx`.
+  - Accept: `pnpm exec vitest run src/components/views/__tests__/UsageView.test.tsx`.
+- [x] T170 [US1] OVERSTORY-API-R012.50 A person saves a finished run as a workflow. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/served/__tests__/saved-workflows.test.tsx`.
+  - Outcome: At a run that ended right the person names it; the progress shows and then "Saved" or the reason in arbora's words. Leaving the page loses nothing.
+  - Accept: `pnpm exec vitest run src/components/served/__tests__/saved-workflows.test.tsx`.
+- [x] T171 [US1] OVERSTORY-API-R012.51 A person starts, reads and deletes their saved workflows. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/served/__tests__/saved-workflows.test.tsx`.
+  - Outcome: One field for each input with the last values; a secret input (by its name, as arbora marks none) is masked and never filled, kept or shown; details say which steps need the model; delete asks first; refusals and the ends of a saved run are plain words.
+  - Accept: `pnpm exec vitest run src/components/served/__tests__/saved-workflows.test.tsx`.
+- [x] T172 [US1] OVERSTORY-API-R012.52 A person goes on after an ended run. Size: S, 1 PR, 2 hours.
+  - Files: `src/components/served/__tests__/saved-workflows.test.tsx`.
+  - Outcome: One more turn starts after the ended run, with the history revision that was just read.
+  - Accept: `pnpm exec vitest run src/components/served/__tests__/saved-workflows.test.tsx`.
+- [x] T173 [US1] OVERSTORY-API-R012.53 A person's rights are read, not guessed. Size: S, 1 PR, 2 hours.
+  - Files: `src/__tests__/own-rights.test.tsx`.
+  - Outcome: A change of a person's rights must show without a new sign-in.
+  - Accept: `pnpm exec vitest run src/__tests__/own-rights.test.tsx`.
+- [x] T174 [US1] OVERSTORY-API-R012.54 A screen hides what a person can not do, or says who can. Size: S, 1 PR, 2 hours.
+  - Files: `src/__tests__/own-rights.test.tsx`.
+  - Outcome: A person must never meet a raw refusal, an empty page or a dead button.
+  - Accept: `pnpm exec vitest run src/__tests__/own-rights.test.tsx`.
+- [x] T175 [US1] OVERSTORY-API-R012.55 All operations are shown only on request. Size: S, 1 PR, 2 hours.
+- [x] T316 [US1] OVERSTORY-API-R012.56 An Arbora that just started is waited for. Size: S, 1 PR, 1 hour.
+  - Files: `src/__tests__/own-rights.test.tsx`.
+  - Outcome: A person must be able to learn whom to ask.
+  - Accept: `pnpm exec vitest run src/__tests__/own-rights.test.tsx`.
+- [x] T317 [US1] OVERSTORY-API-R012.57 No page calls an address that nobody serves. Size: S, 1 PR, 2 hours.
+  - Files: `src/__tests__/served-addresses.test.ts`, `src/lib/served-features.ts`.
+  - Outcome: A person must not meet a button or a page that reaches nobody.
+  - Accept: `pnpm exec vitest run src/__tests__/served-addresses.test.ts`.

@@ -553,3 +553,23 @@ R005.4.1 local source work: delete obsolete request-mode controls and state; add
   - Refusal triggers: n/a: the row states no refusal.
   - Accept: `src/components/chat/CallGroup.test.tsx::shows a program and its calls as one group`.
 - [ ] T310 [US1] OVERSTORY-APPS-R065 Show the served sentence for a tool with an unstated effect.
+- [ ] T312 [US1] OVERSTORY-APPS-R066 Every enabled connector has its own app in the browser. Size: L, 2 PRs, 12 hours.
+  - Files: new: `src/apps/connector/__tests__/ConnectorAppView.test.tsx`.
+  - Outcome: The person must be able to read and do there what their rights allow.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `src/apps/connector/__tests__/ConnectorAppView.test.tsx::a_description_becomes_lists_details_and_forms`.
+- [ ] T313 [US1] OVERSTORY-APPS-R066.1 Each action of a connector app is a WebMCP tool. Size: M, 1 PR, 6 hours.
+  - Files: new: `src/apps/connector/__tests__/connector-tools.test.ts`.
+  - Outcome: An agent in the browser must be able to do what the person can do there.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `src/apps/connector/__tests__/connector-tools.test.ts::the_form_and_the_tool_send_the_same_call`.
+- [ ] T314 [US1] OVERSTORY-APPS-R066.2 A person and an agent work side by side in one app. Size: M, 1 PR, 6 hours.
+  - Files: new: `e2e/connector-app.browser.ts`.
+  - Outcome: Both must see the same state of the app.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `e2e/connector-app.browser.ts::an_agent_fills_a_form_and_the_person_sends_it`.
+- [ ] T315 [US1] OVERSTORY-APPS-R066.3 The browser opens and gives addresses of the other front doors, and names what it offers. Size: S, 1 PR, 4 hours.
+  - Files: new: `src/lib/__tests__/door-address.test.ts`.
+  - Outcome: The same thing must be open in the browser.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `src/lib/__tests__/door-address.test.ts::each_kind_of_address_has_a_route_or_a_named_door`.

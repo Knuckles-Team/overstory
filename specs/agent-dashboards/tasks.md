@@ -23,3 +23,9 @@ Producer first.
   - Outcome: The test must show three agents, use each control once, and show an empty fleet, a refusal and a gateway that does not answer.
   - Refusal triggers: n/a: the row states no refusal.
   - Accept: `pytest src/components/dashboards/__tests__/FleetPanel.test.tsx::shows every agent once and controls it by one call -q`.
+- [ ] T312 [US1] OVERSTORY-DASH-R018 The dashboard pages are the app pages. Size: L, 1 PR, 12 hours.
+- [ ] T313 [US1] OVERSTORY-DASH-R019 All block kinds, linked values and own records. Size: L, 1 PR, 12 hours.
+- [ ] T314 [US1] OVERSTORY-DASH-R020 Each block tells its own state. Size: M, 1 PR, 6 hours.
+- [ ] T315 [US1] OVERSTORY-DASH-R021 Publish, share, take back, export and import. Size: M, 1 PR, 6 hours.
+- [ ] T318 [US1] OVERSTORY-DASH-R022 Each open app is wired to WebMCP. Size: L, 1 PR, 12 hours.
+- [ ] T319 [US1] OVERSTORY-DASH-R023 The adapter follows the present WebMCP draft. Size: S, 1 PR, 4 hours.

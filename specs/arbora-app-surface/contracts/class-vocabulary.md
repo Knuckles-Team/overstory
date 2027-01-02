@@ -5,7 +5,7 @@ Consumer: overstory OVERSTORY-APPS-R030.11.7
 
 ## Wire shape
 
-The engine owns the ontology class vocabulary that node colour and shape (R030.11) depend on. The browser calls the served Arbora operation `eg.reasoning.GraphSchemaClasses` through `src/lib/arbora-api/invoke.ts` and renders the answer. Overstory holds no copy of the data and makes no decision about it.
+The engine owns the ontology class vocabulary that node colour and shape (R030.11) depend on. The browser calls the served Arbora operation `ontology.schema.classes` through `src/lib/arbora-api/invoke.ts` and renders the answer. Overstory holds no copy of the data and makes no decision about it.
 
 ## Refusal codes
 
@@ -13,7 +13,7 @@ A refused or unavailable operation reaches the browser as the typed Arbora refus
 
 ## Authoritative types
 
-The generated Arbora schemas for `eg.reasoning.GraphSchemaClasses`; the browser reads them through the existing operation client.
+The generated Arbora schemas for `ontology.schema.classes`; the browser reads them through the existing operation client.
 
 ## Test vectors
 
