@@ -573,3 +573,6 @@ R005.4.1 local source work: delete obsolete request-mode controls and state; add
   - Outcome: The same thing must be open in the browser.
   - Refusal triggers: n/a: the row states no refusal.
   - Accept: `src/lib/__tests__/door-address.test.ts::each_kind_of_address_has_a_route_or_a_named_door`.
+- [ ] T316 [US1] OVERSTORY-APPS-R070 A connectors page shows and manages every connector. Size: M, 1 PR, 6 hours.
+- [ ] T317 [US1] OVERSTORY-APPS-R068 Every build records how the pages are used, without what people type. Size: M, 1 PR, 6 hours.
+- [ ] T318 [US1] OVERSTORY-APPS-R069 The person sees their used and free storage and is warned early. Size: M, 1 PR, 6 hours.

@@ -1072,6 +1072,9 @@ mutable parent storage alone is not a reason to require a new EG API.
 | `OVERSTORY-APPS-R066.1` | OVERSTORY-APPS-R066.1 (a value outside the schema is refused before the form, planned) | OVERSTORY-APPS-R066.1 (without WebMCP the app works as before, planned) | OVERSTORY-APPS-R066.1 (a tool of a closed app is refused, planned) | OVERSTORY-APPS-R066.1 (a tool that is stopped leaves the form, planned) | OVERSTORY-APPS-R066.1 (the same call twice fills one form, planned) | n/a: no limit of its own | OVERSTORY-APPS-R066.1 (a tool never confirms a change itself, planned) | n/a: nothing is kept |
 | `OVERSTORY-APPS-R066.2` | OVERSTORY-APPS-R066.2 (a view that does not fit the app is left out, planned) | OVERSTORY-APPS-R066.2 (a lost stream shows that and reads again, planned) | OVERSTORY-APPS-R066.2 (the word of the person stays when both change a field, planned) | OVERSTORY-APPS-R066.2 (taking back leaves the form as it was, planned) | n/a: covered by the operation | n/a: the stream has its own limit | OVERSTORY-APPS-R066.2 (a secret field is never shared with the agent, planned) | n/a: nothing is kept |
 | `OVERSTORY-APPS-R066.3` | OVERSTORY-APPS-R066.3 (a broken address shows what is wrong with it, planned) | OVERSTORY-APPS-R066.3 (without arbora the page says so, planned) | n/a: a read | n/a: nothing is written | n/a: a read | n/a: no limit of its own | OVERSTORY-APPS-R066.3 (a foreign thing shows as not found, planned) | n/a: nothing is kept |
+| `OVERSTORY-APPS-R070` | OVERSTORY-APPS-R070 (a refusal of arbora is shown with its reason) | OVERSTORY-APPS-R070 (without the operations the page says what is missing) | n/a: not part of this row | n/a: not part of this row | n/a: not part of this row | n/a: not part of this row | OVERSTORY-APPS-R070 (a person without the right sees no actions) | n/a: not part of this row |
+| `OVERSTORY-APPS-R068` | OVERSTORY-APPS-R068 (a field outside the list is never sent) | OVERSTORY-APPS-R068 (without the operation nothing is collected) | n/a: not part of this row | OVERSTORY-APPS-R068 (an event that cannot be sent is dropped and the page works on) | n/a: not part of this row | n/a: not part of this row | n/a: not part of this row | n/a: not part of this row |
+| `OVERSTORY-APPS-R069` | OVERSTORY-APPS-R069 (no quota shows used room only) | OVERSTORY-APPS-R069 (without the operation the view says so) | n/a: not part of this row | n/a: not part of this row | n/a: not part of this row | n/a: not part of this row | n/a: not part of this row | n/a: not part of this row |
 
 ## Row test entries
 
@@ -1122,3 +1125,9 @@ Each row and the test that proves it, as its Verification cell states.
 - `OVERSTORY-APPS-R066.1`: L2 `src/apps/connector/__tests__/connector-tools.test.ts::the_form_and_the_tool_send_the_same_call` (planned).
 - `OVERSTORY-APPS-R066.2`: L3 `e2e/connector-app.browser.ts::an_agent_fills_a_form_and_the_person_sends_it` (planned).
 - `OVERSTORY-APPS-R066.3`: L2 `src/lib/__tests__/door-address.test.ts::each_kind_of_address_has_a_route_or_a_named_door` (planned).
+
+- `OVERSTORY-APPS-R070`: `src/__tests__/connectors-page.test.tsx::shows state and asks approval for each change` (planned).
+
+- `OVERSTORY-APPS-R068`: `src/__tests__/usage-events.test.ts::sends only the allowed fields and honours the switch` (planned).
+
+- `OVERSTORY-APPS-R069`: `src/__tests__/files-quota.test.tsx::warns at eighty percent and shows the refusal` (planned).
